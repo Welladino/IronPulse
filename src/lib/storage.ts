@@ -144,6 +144,10 @@ function createDefaultStrengthProfile(): UserProfile {
     id: "profile_strength",
     name: "Strength & Hypertrophy",
     age: 30,
+    weightKg: 74,
+    heightCm: 176,
+    biologicalSex: "male",
+    dietaryPreference: "High-Protein",
     experienceLevel: "Intermediate",
     unit: "kg",
     goals: ["Hypertrophy", "Strength", "Core Stability"],
@@ -327,6 +331,10 @@ function createDefaultRehabStaminaProfile(): UserProfile {
     id: "profile_rehab_stamina",
     name: "Fat Loss, Rehab & Stamina",
     age: 35,
+    weightKg: 70,
+    heightCm: 170,
+    biologicalSex: "neutral",
+    dietaryPreference: "Balanced",
     experienceLevel: "Beginner",
     unit: "kg",
     goals: ["Fat Loss", "Stamina & Cardio", "Flexibility & Mobility", "Injury Rehab"],
@@ -391,6 +399,10 @@ export function createBlankProfile(
     id: uid("profile"),
     name: name.trim() || "New Training Profile",
     age: Math.max(13, Math.min(95, age || 30)),
+    weightKg: 72,
+    heightCm: 174,
+    biologicalSex: "neutral",
+    dietaryPreference: "Balanced",
     experienceLevel: "Intermediate",
     unit: "kg",
     goals: goals.length ? goals : ["Hypertrophy"],
@@ -409,6 +421,8 @@ export function createBlankProfile(
     activeSession: null,
     workoutHistory: [],
     chatHistory: [],
+    foodLogs: [],
+    savedDietPlan: null,
   };
 }
 
@@ -469,6 +483,10 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     ...base,
     ...raw,
     age: Number(raw.age) > 0 ? Number(raw.age) : 30,
+    weightKg: Number(raw.weightKg) > 25 ? Number(raw.weightKg) : 72,
+    heightCm: Number(raw.heightCm) > 90 ? Number(raw.heightCm) : 174,
+    biologicalSex: raw.biologicalSex ?? "neutral",
+    dietaryPreference: raw.dietaryPreference ?? "Balanced",
     experienceLevel: raw.experienceLevel ?? "Intermediate",
     goals,
     quarterPlan,
@@ -478,6 +496,8 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     workoutHistory: Array.isArray(raw.workoutHistory) ? raw.workoutHistory : [],
     chatHistory: Array.isArray(raw.chatHistory) ? raw.chatHistory : [],
     activeSession: raw.activeSession ?? null,
+    foodLogs: Array.isArray(raw.foodLogs) ? raw.foodLogs : [],
+    savedDietPlan: raw.savedDietPlan ?? null,
   };
 }
 

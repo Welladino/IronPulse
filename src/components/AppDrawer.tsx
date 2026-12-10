@@ -14,6 +14,8 @@ import {
   Layers,
   CalendarRange,
   BookOpen,
+  Utensils,
+  Compass,
 } from "lucide-react";
 import { PlanSubTab, TabId, UserProfile } from "../types";
 
@@ -49,6 +51,18 @@ export const APP_NAV_ITEMS: NavItem[] = [
     icon: CalendarDays,
   },
   {
+    id: "diet",
+    label: "Diet & Fuel",
+    subtitle: "Session-based nutrition & food log",
+    icon: Utensils,
+  },
+  {
+    id: "guide",
+    label: "Training Guide",
+    subtitle: "PNF, Arnold split, cardio & tips",
+    icon: Compass,
+  },
+  {
     id: "dashboard",
     label: "Progress Dashboard",
     subtitle: "Volume, 1RM & joint recovery",
@@ -63,7 +77,7 @@ export const APP_NAV_ITEMS: NavItem[] = [
   {
     id: "gear",
     label: "Profile, Injuries & Gear",
-    subtitle: "Age, goals, limits & equipment",
+    subtitle: "Age, body stats, limits & gear",
     icon: ShieldAlert,
   },
 ];

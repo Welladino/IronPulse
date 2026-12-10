@@ -34,6 +34,8 @@ import { RoutinePlannerTab } from "./components/RoutinePlannerTab";
 import { ActiveWorkoutTab } from "./components/ActiveWorkoutTab";
 import { DashboardTab } from "./components/DashboardTab";
 import { AiCoachTab } from "./components/AiCoachTab";
+import { DietNutritionTab } from "./components/DietNutritionTab";
+import { TrainingGuideTab } from "./components/TrainingGuideTab";
 
 export default function App() {
   const [store, setStore] = useState<AppStore>(() => loadStore());
@@ -430,6 +432,15 @@ export default function App() {
             onStartDayWorkout={handleStartDayWorkout}
           />
         )}
+
+        {activeTab === "diet" && (
+          <DietNutritionTab
+            profile={activeProfile}
+            onUpdateProfile={updateProfile}
+          />
+        )}
+
+        {activeTab === "guide" && <TrainingGuideTab />}
 
         {activeTab === "dashboard" && (
           <DashboardTab

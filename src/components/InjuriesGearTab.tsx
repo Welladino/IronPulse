@@ -11,6 +11,8 @@ import {
   User,
 } from "lucide-react";
 import {
+  BiologicalSex,
+  DietaryPreference,
   EquipmentOption,
   ExerciseDBItem,
   ExperienceLevel,
@@ -237,8 +239,82 @@ export const InjuriesGearTab: React.FC<InjuriesGearTabProps> = ({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label className="block">
+              <span className="block text-xs text-zinc-400 mb-1">Weight (kg)</span>
+              <input
+                type="number"
+                min={35}
+                max={220}
+                value={profile.weightKg ?? 72}
+                onChange={(e) =>
+                  onUpdateProfile((prev) => ({
+                    ...prev,
+                    weightKg: Math.max(35, Math.min(220, Number(e.target.value) || 72)),
+                  }))
+                }
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 font-mono-num text-sm font-bold text-white focus:outline-none focus:border-lime-400"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs text-zinc-400 mb-1">Height (cm)</span>
+              <input
+                type="number"
+                min={120}
+                max={230}
+                value={profile.heightCm ?? 174}
+                onChange={(e) =>
+                  onUpdateProfile((prev) => ({
+                    ...prev,
+                    heightCm: Math.max(120, Math.min(230, Number(e.target.value) || 174)),
+                  }))
+                }
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 font-mono-num text-sm font-bold text-white focus:outline-none focus:border-lime-400"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs text-zinc-400 mb-1">Metabolic Sex</span>
+              <select
+                value={profile.biologicalSex ?? "neutral"}
+                onChange={(e) =>
+                  onUpdateProfile((prev) => ({
+                    ...prev,
+                    biologicalSex: e.target.value as BiologicalSex,
+                  }))
+                }
+                aria-label="Metabolic baseline"
+                className="w-full min-h-[44px] px-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-lime-400"
+              >
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="neutral">Neutral</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-xs text-zinc-400 mb-1">Diet Style</span>
+              <select
+                value={profile.dietaryPreference ?? "Balanced"}
+                onChange={(e) =>
+                  onUpdateProfile((prev) => ({
+                    ...prev,
+                    dietaryPreference: e.target.value as DietaryPreference,
+                  }))
+                }
+                aria-label="Dietary preference"
+                className="w-full min-h-[44px] px-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-lime-400"
+              >
+                <option value="Balanced">Balanced</option>
+                <option value="High-Protein">High-Protein</option>
+                <option value="Vegetarian">Vegetarian</option>
+                <option value="Vegan">Vegan</option>
+                <option value="Low-Carb">Low-Carb</option>
+                <option value="Dairy-Free">Dairy-Free</option>
+              </select>
+            </label>
+          </div>
+
           <p className="text-xs text-zinc-400 leading-relaxed">
-            Age and experience guide warm-up volume, joint-friendly exercise choices, rest intervals, and deload pacing across the 12-week quarter.
+            Age, weight, height, and experience guide warm-up volume, joint-friendly exercise choices, rest intervals, and daily nutrition targets.
           </p>
         </section>
 

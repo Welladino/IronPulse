@@ -1,7 +1,17 @@
-export type TabId = "workout" | "plan" | "dashboard" | "coach" | "gear";
+export type TabId = "workout" | "plan" | "diet" | "guide" | "dashboard" | "coach" | "gear";
 export type PlanSubTab = "tracks" | "calendar" | "routine" | "library";
 
 export type WeightUnit = "kg" | "lbs";
+
+export type BiologicalSex = "male" | "female" | "neutral";
+
+export type DietaryPreference =
+  | "Balanced"
+  | "High-Protein"
+  | "Vegetarian"
+  | "Vegan"
+  | "Low-Carb"
+  | "Dairy-Free";
 
 export type ExperienceLevel = "Beginner" | "Intermediate" | "Advanced";
 
@@ -194,10 +204,78 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+export interface FoodItem {
+  id: string;
+  name: string;
+  brand?: string;
+  source: "Whole Food" | "Open Food Facts";
+  servingLabel: string;
+  servingGrams: number;
+  per100g: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+    fiber?: number;
+  };
+}
+
+export type MealWindow =
+  | "Morning / Breakfast"
+  | "Pre-Workout"
+  | "Post-Workout"
+  | "Midday / Lunch"
+  | "Evening / Dinner"
+  | "Snack";
+
+export interface LoggedFoodEntry {
+  id: string;
+  date: string; // YYYY-MM-DD local date
+  mealWindow: MealWindow;
+  name: string;
+  source: "Whole Food" | "Open Food Facts" | "Custom";
+  grams: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+}
+
+export interface DietMealWindowPlan {
+  timing: string;
+  title: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatsG: number;
+  foods: string[];
+  why: string;
+}
+
+export interface DietAdvicePlan {
+  generatedAt: string;
+  date: string; // YYYY-MM-DD
+  mode: "ai" | "estimate";
+  sessionCountUsed: number;
+  headline: string;
+  strategySummary: string;
+  calorieTarget: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  hydrationLiters: number;
+  mealPlan: DietMealWindowPlan[];
+  recoveryTips: string[];
+}
+
 export interface UserProfile {
   id: string;
   name: string;
   age: number;
+  weightKg?: number;
+  heightCm?: number;
+  biologicalSex?: BiologicalSex;
+  dietaryPreference?: DietaryPreference;
   experienceLevel: ExperienceLevel;
   unit: WeightUnit;
   goals: FitnessGoal[];
@@ -208,6 +286,8 @@ export interface UserProfile {
   activeSession: ActiveSession | null;
   workoutHistory: LoggedWorkout[];
   chatHistory: ChatMessage[];
+  foodLogs?: LoggedFoodEntry[];
+  savedDietPlan?: DietAdvicePlan | null;
 }
 
 export interface AppStore {

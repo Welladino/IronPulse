@@ -575,7 +575,252 @@ ${
     }
   });
 
-  // 5. Google Sheets Apps Script DB Sync Proxy (SSRF-hardened host allowlist)
+  // 5. Open Food Facts Free Food Search (No API Key, No USDA)
+  app.get("/api/food/search", async (req, res) => {
+    try {
+      const query = String(req.query.q ?? "").trim();
+      if (query.length < 2) {
+        return res.json({ items: [] });
+      }
+
+      const url = new URL("https://world.openfoodfacts.org/cgi/search.pl");
+      url.searchParams.set("search_terms", query);
+      url.searchParams.set("search_simple", "1");
+      url.searchParams.set("action", "process");
+      url.searchParams.set("json", "1");
+      url.searchParams.set("page_size", "14");
+      url.searchParams.set(
+        "fields",
+        "code,product_name,brands,nutriments,serving_size,serving_quantity"
+      );
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          "User-Agent": "IronPulseGymCoach/1.0 (fitness tracker)",
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(6500),
+      });
+
+      if (!response.ok) {
+        return res.status(502).json({
+          error: "Open Food Facts is temporarily unavailable.",
+          items: [],
+        });
+      }
+
+      const data = (await response.json()) as {
+        products?: Array<{
+          code?: string;
+          product_name?: string;
+          brands?: string;
+          serving_size?: string;
+          serving_quantity?: number;
+          nutriments?: Record<string, number | string | undefined>;
+        }>;
+      };
+
+      const items = (data.products ?? [])
+        .map((p) => {
+          const n = p.nutriments ?? {};
+          const rawKcal =
+            Number(n["energy-kcal_100g"]) ||
+            (Number(n["energy_100g"]) ? Number(n["energy_100g"]) / 4.184 : 0);
+          const protein = Number(n["proteins_100g"]) || 0;
+          const carbs = Number(n["carbohydrates_100g"]) || 0;
+          const fats = Number(n["fat_100g"]) || 0;
+          const fiber = Number(n["fiber_100g"]);
+          const name = (p.product_name ?? "").trim();
+
+          if (!name || (!rawKcal && !protein && !carbs && !fats)) {
+            return null;
+          }
+
+          const servingGramsRaw = Number(p.serving_quantity);
+          const servingGrams =
+            servingGramsRaw > 0 && servingGramsRaw <= 600 ? Math.round(servingGramsRaw) : 100;
+
+          return {
+            id: `off_${p.code || Math.random().toString(36).slice(2, 9)}`,
+            name,
+            brand: p.brands ? String(p.brands).split(",")[0].trim() : undefined,
+            source: "Open Food Facts" as const,
+            servingLabel: p.serving_size ? String(p.serving_size).trim() : `${servingGrams}g`,
+            servingGrams,
+            per100g: {
+              calories: Math.round(rawKcal),
+              protein: Math.round(protein * 10) / 10,
+              carbs: Math.round(carbs * 10) / 10,
+              fats: Math.round(fats * 10) / 10,
+              fiber: Number.isFinite(fiber) ? Math.round(fiber * 10) / 10 : undefined,
+            },
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+        .slice(0, 10);
+
+      return res.json({ items });
+    } catch (err) {
+      return res.status(502).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to query Open Food Facts.",
+        items: [],
+      });
+    }
+  });
+
+  // 6. AI Session-Aware Daily Diet & Recovery Plan
+  app.post("/api/ai/diet-advice", async (req, res) => {
+    try {
+      const {
+        age = 30,
+        weightKg = 72,
+        heightCm = 174,
+        biologicalSex = "neutral",
+        dietaryPreference = "Balanced",
+        goals = ["Hypertrophy"],
+        injuries = [],
+        dayLoad = {},
+        loggedFoodsToday = [],
+      } = req.body ?? {};
+
+      const activeInjuries = (injuries as InjuryInput[]).filter((i) => i.active);
+      const sessions = Array.isArray(dayLoad?.sessions) ? dayLoad.sessions : [];
+      const sessionCount = Number(dayLoad?.sessionCount ?? sessions.length) || 0;
+
+      const sessionSummaryText =
+        sessions.length > 0
+          ? sessions
+              .map(
+                (
+                  s: {
+                    dayName?: string;
+                    durationMinutes?: number;
+                    completedSets?: number;
+                    blocks?: string[];
+                  },
+                  idx: number
+                ) =>
+                  `${idx + 1}. ${s.dayName ?? "Training Session"} (${s.durationMinutes ?? 45} min, ${s.completedSets ?? 0} sets, blocks: ${(s.blocks ?? []).join(", ")})`
+              )
+              .join("\n")
+          : "0 sessions logged today (Rest & Recovery Day).";
+
+      const loggedFoodSummary =
+        Array.isArray(loggedFoodsToday) && loggedFoodsToday.length > 0
+          ? loggedFoodsToday
+              .map(
+                (f: { name: string; calories: number; protein: number; carbs: number; fats: number }) =>
+                  `${f.name} (${f.calories} kcal, P ${f.protein}g / C ${f.carbs}g / F ${f.fats}g)`
+              )
+              .join("; ")
+          : "None logged yet today.";
+
+      const prompt = `Create a practical, session-aware daily nutrition & recovery plan for today.
+
+ATHLETE STATS:
+- Age: ${age} yrs
+- Weight: ${weightKg} kg
+- Height: ${heightCm} cm
+- Baseline Sex Formula Reference: ${biologicalSex}
+- Dietary Preference: ${dietaryPreference}
+- Training Goals: ${Array.isArray(goals) && goals.length ? goals.join(", ") : "Hypertrophy"}
+- Active Injuries: ${
+        activeInjuries.length
+          ? activeInjuries.map((i) => `${i.area} (${i.severity}): ${i.notes}`).join(" | ")
+          : "None"
+      }
+
+TODAY'S WORKOUT LOAD (${sessionCount} session${sessionCount === 1 ? "" : "s"}, ${dayLoad?.totalMinutes ?? 0} total minutes, ~${dayLoad?.estimatedBurnKcal ?? 0} active kcal):
+${sessionSummaryText}
+
+FOODS ALREADY LOGGED TODAY:
+${loggedFoodSummary}
+
+REQUIREMENTS:
+1. Scale calories, carbs, protein, and hydration specifically to the ${sessionCount} session(s) done/active today (if 2 or 3+ sessions today, include clear between-session carb/protein/electrolyte fueling windows; if 0 sessions, focus on steady rest-day protein & recovery).
+2. Respect the ${dietaryPreference} preference strictly in all suggested food examples.
+3. Factor age (${age}) and any active injuries into the recovery tips.
+4. Keep meal food examples practical, everyday whole foods or easily found groceries.`;
+
+      const ai = getGeminiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config: {
+          systemInstruction:
+            "You are a sports nutritionist and recovery coach. Return structured JSON matching the schema with realistic calorie/macro math and practical daily meal timing.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              headline: { type: Type.STRING },
+              strategySummary: { type: Type.STRING },
+              calorieTarget: { type: Type.INTEGER },
+              proteinGrams: { type: Type.INTEGER },
+              carbsGrams: { type: Type.INTEGER },
+              fatGrams: { type: Type.INTEGER },
+              hydrationLiters: { type: Type.NUMBER },
+              mealPlan: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    timing: { type: Type.STRING },
+                    title: { type: Type.STRING },
+                    calories: { type: Type.INTEGER },
+                    proteinG: { type: Type.INTEGER },
+                    carbsG: { type: Type.INTEGER },
+                    fatsG: { type: Type.INTEGER },
+                    foods: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    why: { type: Type.STRING },
+                  },
+                  required: [
+                    "timing",
+                    "title",
+                    "calories",
+                    "proteinG",
+                    "carbsG",
+                    "fatsG",
+                    "foods",
+                    "why",
+                  ],
+                },
+              },
+              recoveryTips: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: [
+              "headline",
+              "strategySummary",
+              "calorieTarget",
+              "proteinGrams",
+              "carbsGrams",
+              "fatGrams",
+              "hydrationLiters",
+              "mealPlan",
+              "recoveryTips",
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? "{}").trim());
+      return res.json(parsed);
+    } catch (err) {
+      const { status, message } = formatGeminiError(err);
+      return res.status(status).json({ error: message });
+    }
+  });
+
+  // 7. Google Sheets Apps Script DB Sync Proxy (SSRF-hardened host allowlist)
   const ALLOWED_SCRIPT_HOSTS = new Set([
     "script.google.com",
     "script.googleusercontent.com",
