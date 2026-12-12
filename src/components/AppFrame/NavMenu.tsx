@@ -37,7 +37,7 @@ export function NavOverlay({
         </div>
         <div className="ip-nav-acts">
           <ThemeToggle />
-          <Button size="sm" variant="danger-ghost" icon={LogOut} onClick={onSignOut}>{signOutLabel}</Button>
+          <Button size="sm" variant="danger-ghost" className="ip-nav-out" icon={LogOut} onClick={onSignOut}>{signOutLabel}</Button>
         </div>
       </div>
     </nav>
