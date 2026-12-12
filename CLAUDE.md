@@ -18,6 +18,7 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 - `src/styles/tokens.css`: colours, spacing and sizes for the Sun and Night themes. Use tokens, not hard-coded colours.
 - `src/lib/`: logic (plan, storage, sync, bridge to Apps Script, health import, glossary, guide).
 - `src/content/guide/`: Guide articles, one file per article, collected automatically. Glossary terms are in `src/lib/glossary.ts`.
+- `src/content/blog/`: public blog posts, one file each, collected automatically (`src/lib/blog.ts`, pages in `src/components/Blog/`). Posts are the user-facing version of `docs/runbook/`; when a change makes a post wrong, fix it in the same commit.
 - `src/ai/prompts/`: AI prompts. They ship with the app; users never edit their script for them.
 - `src/demo/`: sample data for demo mode.
 - `apps-script/`: the script each user copies into their sheet.

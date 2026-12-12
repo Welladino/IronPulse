@@ -231,3 +231,21 @@ From the user's iPhone screenshots (Safari and Chrome):
 - Bug caught while checking: the feedback state hooks first sat after the pop-up's `if (!isOpen) return null`, which crashed the app (React error 310) when Settings opened. Moved above it.
 - Checked on a local build at 390×844: landing nav, Settings → feedback page, Progress → Apple Watch. Typecheck, build and 68 tests pass.
 - **Docs on the landing page (open question d):** not built. See the reply in chat.
+
+## Follow-up: GitHub link and blog mockup
+
+- Pushed the previous section as `c49cbf0`.
+- **GitHub link:** icon button in the landing nav, beside the theme toggle, and a "GitHub" link in the landing footer (`REPO_URL` in `Landing.tsx`). The repo is still private; the user is making it public in a few days, so the links go live with it. On phones (≤480px) the nav has no room, so only the footer link shows. Checked at 390×844 and 1440×900.
+- **Blog:** mockup only, `docs/planning/research/mockups/2026-12-12_blog.html`. A "Blog" link next to Guide; a list with a featured post and cards, filtered by "How it works" and "Behind the build"; one sample post ("Your training lives in a Google Sheet you own"). Posts would be user-facing rewrites of runbook pages, one file each in `src/content/blog/`. Waiting on the user's decision.
+
+## Follow-up: nav icons, feedback card, and the blog
+
+- **Landing nav (desktop):** GitHub and the theme toggle moved to the left, beside the title. On phones (≤760px) the toggle stays on the right and GitHub is only in the footer; at ≤480px the wordmark hides so Guide and Blog fit next to the logo. The theme toggle now follows the page's `data-theme` (`useSyncExternalStore` + `MutationObserver`), so the two toggle instances never disagree.
+- **Settings → Feedback:** the bare button became a full-width card: lime icon, "Send feedback", one line of text, and an arrow. Opens the same feedback page.
+- **Blog (built from the mockup, with the user's go-ahead):** a "Blog" link in the landing nav opens a list (featured post, filters for "How it works" and "Behind the build") and post pages with a contents list on desktop.
+  - Posts are data files in `src/content/blog/`, drawn by `src/components/Blog/figures.tsx`: flow charts, swim lanes, a Google Sheet view (column letters, row numbers, hidden columns, tab bar), tables, a 12-week timeline, code, stats, callouts. Plain text links glossary terms; `[text](post:slug)` links posts.
+  - Eight posts, written from the runbook and checked against the code: your sheet; the 12-week plan; your Gemini key; Apple Watch; a session; a gym app with no server (sign-in swim lane, headers); sync (merge decision table); testing (the security-test table matches real test names, the 32k vs 100k AI runs).
+  - `tests/unit/blog.test.ts` checks links and figure shapes (17 tests). Runbook page: `04-features/blog.md`.
+  - Checked on a local build at 1440×900 and 390×844: list, swim lanes, sheet view, timeline, flow chart, nav fit, no sideways scroll. Typecheck, build and 85 tests pass.
+- Not done: posts have no URL of their own (the app has no routes), so a post can't be shared as a link yet.
+- **Then:** the user dropped Guide from the landing nav ("Blog will do"). The public Guide view stays only as the target of "Read in the Guide" on a glossary term in a post, so that button still works. The blog page now has the landing page's dot-field background.

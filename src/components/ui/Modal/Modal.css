@@ -103,7 +103,15 @@
 .ip-set-view { display: grid; gap: var(--space-5); align-content: start; min-width: 0; animation: ip-set-in 260ms cubic-bezier(.2, .8, .2, 1); }
 @keyframes ip-set-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ip-set-view { animation: none; } }
-.ip-set-fb { justify-self: start; }
+/* The feedback entry: a full-width card that opens the feedback page. */
+.ip-set-fbcard { display: flex; align-items: center; gap: var(--space-4); width: 100%; padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms, background 160ms; }
+.ip-set-fbcard:hover { border-color: var(--ink-faint); background: var(--card-hover); }
+.ip-set-fbcard-ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-set-fbcard-ic svg { width: 20px; height: 20px; }
+.ip-set-fbcard-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ip-set-fbcard-t b { font-size: 15px; }
+.ip-set-fbcard-t span { font-size: 13px; line-height: 1.45; color: var(--ink-muted); }
+.ip-set-fbcard-go { width: 18px; height: 18px; flex: none; color: var(--ink-faint); }
 .ip-set-sent { display: grid; justify-items: center; text-align: center; gap: var(--space-2); padding: var(--space-8) 0; }
 .ip-set-sent-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--volt); color: var(--on-volt); margin-bottom: var(--space-2); }
 .ip-set-sent-ic svg { width: 24px; height: 24px; }

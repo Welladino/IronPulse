@@ -1,0 +1,145 @@
+/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/04-features/plan.md, 06-ai/ai-requests.md. */
+import type { BlogPost } from "../../lib/blog";
+
+const post: BlogPost = {
+  slug: "ai-plan",
+  order: 20,
+  kind: "How it works",
+  art: "plan",
+  title: "How the AI builds your 12-week plan",
+  summary: "Your goals, days, gear and injuries go in; phases, training days and exercises come out. What we send to Gemini, what comes back, and how the app checks it before you see it.",
+  blocks: [
+    { type: "p", text: "A good plan isn't one workout repeated for three months. It changes as you get fitter: more volume, then heavier weights, then a lighter week so your body catches up. IronPulse plans a **12-week block** split into phases, and gives each phase its own training days. The AI does the heavy lifting, but it works inside limits the app sets, and the app checks its answer before you ever see it." },
+
+    { type: "h", text: "Four steps, in order" },
+    { type: "p", text: "The Plan page is first in the menu because everything else depends on it. You go through four steps:" },
+    {
+      type: "flow",
+      nodes: [
+        { title: "1 · Profile", body: "Age, experience, units. Goals, the gear you have, and any injuries in your own words.", tone: "mine" },
+        { title: "2 · Tracks", body: "The kinds of training you want (strength, yoga, cardio, rehab) and how the 12 weeks split into phases." },
+        { title: "3 · Routine", body: "The AI builds the days and exercises for every phase. You can edit any of it." },
+        { title: "4 · Calendar", body: "The 12 weeks by date: which day trains what, and moving or skipping a day." },
+      ],
+    },
+
+    { type: "h", text: "Tracks and phases" },
+    { type: "p", text: "A **track** is a kind of training. A track can have its own days (yoga on Saturdays) or be an add-on that adds a block to every session (prehab before each lift). The app spreads dedicated days through the week so no two tracks land on the same day." },
+    { type: "p", text: "Then the 12 weeks are split into phases. You pick a pattern, or describe what you want and let the AI suggest one. Whatever you choose, the app makes sure the phases cover weeks 1 to 12 with no gaps or overlaps. Here's the recommended pattern, **Ease in**:" },
+    {
+      type: "timeline",
+      weeks: 12,
+      spans: [
+        { from: 1, to: 3, label: "Foundation", note: "Full body" },
+        { from: 4, to: 7, label: "Build", note: "Upper / Lower" },
+        { from: 8, to: 10, label: "Peak", note: "Your chosen split" },
+        { from: 11, to: 12, label: "Lighter weeks", note: "Full body, easier", light: true },
+      ],
+      caption: "**Ease in**: full-body days first, then more focused splits as you get fitter, and two lighter weeks to finish. Each phase gets its own days.",
+    },
+    {
+      type: "table",
+      head: ["Pattern", "What it does"],
+      rows: [
+        ["Ease in (recommended)", "Full-body days first, then more focused splits as you get fitter."],
+        ["Same split all quarter", "Your chosen split from week 1. Only sets and rest change by phase."],
+        ["Strength block", "Same split; reps drop and weights climb each phase, then a test week."],
+        ["Switch every 4 weeks", "Swap between two splits to keep it fresh, with a lighter week after each."],
+        ["Custom", "Set each phase yourself: how many weeks, which split, and lighter weeks."],
+        ["Ask the AI", "Describe what you want in your own words, and the AI plans the 12 weeks."],
+      ],
+    },
+
+    { type: "h", text: "What happens when you press Build my routine" },
+    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to Gemini with your key." },
+    {
+      type: "lanes",
+      lanes: ["Your browser", "Your script", "Gemini"],
+      steps: [
+        { lane: 0, text: "Builds the prompt", note: "Profile, tracks, phases, injuries, an exercise shortlist, and the exact shape the answer must have" },
+        { lane: 0, text: "Sends it with your sign-in pass" },
+        { lane: 1, text: "Checks the pass, the hourly limit and the size", note: "60 AI requests an hour; nothing over 400,000 characters" },
+        { lane: 1, text: "Adds your key and calls Gemini" },
+        { lane: 2, text: "Thinks, then writes every day of every phase", note: "Usually 1–2 minutes for a whole plan" },
+        { lane: 1, text: "Returns the answer, or a plain error", note: "If Gemini ran out of room, you're told rather than given half a plan" },
+        { lane: 0, text: "Checks and repairs the answer", note: "Unknown exercises dropped, names matched to the library" },
+        { lane: 0, text: "Shows your routine", tone: "ok" },
+      ],
+      caption: "One request builds the whole 12 weeks. The prompts ship with the website, so improving them never means editing your script.",
+    },
+    { type: "stats", items: [
+      { value: "1–3 min", label: "for a whole plan" },
+      { value: "17k–40k", label: "tokens of thinking and answer, in our tests" },
+      { value: "100k", label: "token ceiling, so big plans aren't cut off" },
+      { value: "60/hr", label: "AI requests allowed per sheet" },
+    ] },
+    { type: "p", text: "While it runs you see the steps, a progress bar and a clock. You can leave the page and come back; if the tab is in the background when it's done, its title changes to **✓ Routine ready**." },
+
+    { type: "h", text: "What comes back" },
+    { type: "p", text: "Gemini is told the exact shape its answer must have, so it can't reply with a chatty paragraph. Here's that shape, shortened:" },
+    {
+      type: "code",
+      text: `{
+  "quarterTitle": "Strength base",
+  "phases": [
+    {
+      "name": "Build", "startWeek": 4, "endWeek": 7,
+      "splitName": "Upper / Lower", "setsDelta": 1,
+      "days": [
+        {
+          "dayName": "Day 1: Upper Strength", "weekday": 0,
+          "exercises": [
+            { "exerciseId": "Barbell_Bench_Press_-_Medium_Grip",
+              "exerciseName": "Barbell Bench Press - Medium Grip",
+              "section": "main", "block": "Compound",
+              "targetSets": 4, "targetReps": "6-8",
+              "restSeconds": 120, "transitionRestSeconds": 180 }
+          ]
+        }
+      ]
+    }
+  ]
+}`,
+      caption: "Simplified. The real answer has every phase and day, warm-ups and finishers, and notes for each phase.",
+    },
+
+    { type: "h", text: "How the answer is checked" },
+    { type: "p", text: "An AI can be confidently wrong, so the app never trusts the answer as-is:" },
+    {
+      type: "list",
+      ordered: true,
+      items: [
+        "**The shape is enforced.** Gemini must answer in the structure above, and the app reads it strictly.",
+        "**Every exercise must exist.** An exercise the library doesn't know is dropped, so you never get a made-up movement with no pictures or instructions.",
+        "**Names are matched to the library**, so each exercise has its form demo and the right muscles for your charts.",
+        "**A cut-off answer is refused.** If Gemini runs out of room mid-answer, your script says so plainly instead of passing on half a plan.",
+        "**Nothing is lost on failure.** If the answer can't be used, you see why, and your profile and tracks stay saved.",
+      ],
+    },
+
+    { type: "h", text: "Injuries are part of every request" },
+    { type: "p", text: "For each injury you note where, how bad, what to avoid (if you know) and **what's going on, in your own words**. That description goes to the routine, to exercise swaps and to the coach, so the AI can work around \"my left knee aches going downstairs\" even if you don't know which movements to skip. Switch an injury off when it's healed; it's kept, but the AI stops planning around it." },
+    { type: "callout", tone: "warn", title: "Not medical advice", text: "The AI plans around what you tell it. If something hurts, stop and see a professional; don't rely on a training plan to diagnose it." },
+
+    { type: "h", text: "Changing your plan later" },
+    { type: "table", head: ["You want to…", "Do this"], rows: [
+      ["Redo everything", "Rebuild with AI → whole plan, with any extra requests."],
+      ["Change just part of it", "Rebuild a month, a week or a single day."],
+      ["Keep your own tweaks", "Tick **Keep movements I added or swapped by hand** before rebuilding."],
+      ["Build it yourself", "Start from blank days and pick exercises from the library."],
+      ["Change one week only", "A week can have its own version; the rest of its phase is untouched."],
+    ] },
+    { type: "p", text: "Changing something that affects the plan, like your gear or an injury, marks the routine as out of date. You choose whether to rebuild or keep it." },
+
+    { type: "h", text: "Other things the AI does" },
+    { type: "table", head: ["Feature", "What it does"], rows: [
+      ["Suggest phases", "Turns a description like \"build to a heavy squat by March\" into 12 weeks of phases."],
+      ["Swap an exercise", "Suggests replacements that suit your gear and injuries, with a reason for each."],
+      ["Log in words", "Turns \"3x8 at 60kg, last set hard\" into sets with weight, reps and effort."],
+      ["Coach chat", "Answers questions knowing your plan, your week, recent sessions and injuries."],
+    ] },
+    { type: "p", text: "All of them take the same path: your browser, your script, your key. More on the key in [Why you bring your own Gemini key](post:gemini-key)." },
+  ],
+};
+
+export default post;

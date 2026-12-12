@@ -52,4 +52,5 @@
 @import "../components/Welcome/Welcome.css";
 @import "../components/Welcome/Landing.css";
 @import "./pages/guide.css";
+@import "./pages/blog.css";
 @import "./pages/coach.css";

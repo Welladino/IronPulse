@@ -3,7 +3,10 @@
  * Styles: ./Landing.css */
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, CalendarDays, Check, Dumbbell, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
+
+/** The public repo. Private until it is opened up; the links go live with it. */
+export const REPO_URL = "https://github.com/Welladino/IronPulse";
+import { ArrowRight, CalendarDays, Check, Dumbbell, Github, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
 import { Callout, ThemeToggle } from "../ui";
 import { DotField } from "./DotField";
 import { DEMO_CHAT } from "../../demo/coach";
@@ -38,7 +41,7 @@ export function Landing({
   onDemo,
   onSetup,
   onSignIn,
-  onGuide,
+  onBlog,
   scrollTo,
 }: {
   /** This device has connected a sheet before, so signing in comes first. */
@@ -47,8 +50,8 @@ export function Landing({
   onDemo: () => void;
   onSetup: () => void;
   onSignIn: () => void;
-  /** Open the public Guide. */
-  onGuide: () => void;
+  /** Open the blog. */
+  onBlog: () => void;
   /** Section to scroll to on arrival (from the Guide page's nav). */
   scrollTo?: string | null;
 }) {
@@ -64,7 +67,7 @@ export function Landing({
       <div className="ip-lp-glow" aria-hidden />
       <DotField />
 
-      <LandingNav returning={returning} onLink={(id) => (id === "top" ? window.scrollTo({ top: 0, behavior: "smooth" }) : go(id))} onGuide={onGuide} onDemo={onDemo} onSignIn={onSignIn} />
+      <LandingNav returning={returning} onLink={(id) => (id === "top" ? window.scrollTo({ top: 0, behavior: "smooth" }) : go(id))} onBlog={onBlog} onDemo={onDemo} onSignIn={onSignIn} />
 
       <header className="ip-lp-hero" data-pattern="spiral">
         <div className="ip-lp-hero-in">
@@ -189,36 +192,41 @@ export function Landing({
             <button type="button" className="ip-btn ip-btn-lg" onClick={returning ? onSignIn : onSetup}>{returning ? "Sign in" : "Start setup"}</button>
           </div>
         </div>
-        <footer className="ip-lp-foot"><span>IronPulse · made by Welladino</span><span>Not medical advice. Train within your limits.</span></footer>
+        <footer className="ip-lp-foot"><span>IronPulse · made by Welladino · <a href={REPO_URL} target="_blank" rel="noreferrer noopener">GitHub</a></span><span>Not medical advice. Train within your limits.</span></footer>
       </section>
     </div>
   );
 }
 
-/** The top nav, a solid bar the page scrolls under: brand left, section links centred, sign-in and demo right. Shared with the public Guide page. */
-export function LandingNav({ returning, onLink, onGuide, onDemo, onSignIn, active }: {
+/** The top nav, a solid bar the page scrolls under: brand, GitHub and theme left, section links centred, sign-in and demo right. Shared with the Blog and Guide pages. */
+export function LandingNav({ returning, onLink, onBlog, onDemo, onSignIn, active }: {
   returning: boolean;
   onLink: (id: string) => void;
-  onGuide: () => void;
+  onBlog: () => void;
   onDemo: () => void;
   onSignIn: () => void;
-  active?: "guide";
+  active?: "blog";
 }) {
   return (
     <nav className="ip-lp-nav">
       <div className="ip-lp-navpill">
-        <button type="button" className="ip-lp-brand" onClick={() => onLink("top")}>
-          <span className="ip-lp-logo"><Dumbbell aria-hidden /></span>IronPulse
-        </button>
+        {/* Desktop: GitHub and the theme toggle sit beside the title. Phones: the toggle moves right, GitHub is in the footer. */}
+        <div className="ip-lp-left">
+          <button type="button" className="ip-lp-brand" onClick={() => onLink("top")} aria-label="IronPulse, back to the top">
+            <span className="ip-lp-logo"><Dumbbell aria-hidden /></span><span className="ip-lp-word">IronPulse</span>
+          </button>
+          <a className="ip-btn ip-iconbtn ip-btn-ghost ip-btn-sm ip-lp-gh" href={REPO_URL} target="_blank" rel="noreferrer noopener" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
+          <span className="ip-lp-theme-l"><ThemeToggle compact /></span>
+        </div>
         <div className="ip-lp-links">
           <button type="button" onClick={() => onLink("lp-product")}>Demo</button>
           <button type="button" onClick={() => onLink("lp-what")}>What it does</button>
           <button type="button" onClick={() => onLink("lp-data")}>Your data</button>
           <button type="button" onClick={() => onLink("lp-setup")}>Setup</button>
-          <button type="button" className={active === "guide" ? "ip-lp-gl is-on" : "ip-lp-gl"} aria-current={active === "guide" ? "page" : undefined} onClick={onGuide}>Guide</button>
+          <button type="button" className={active === "blog" ? "ip-lp-gl is-on" : "ip-lp-gl"} aria-current={active === "blog" ? "page" : undefined} onClick={onBlog}>Blog</button>
         </div>
         <div className="ip-lp-actions">
-          <ThemeToggle compact />
+          <span className="ip-lp-theme-r"><ThemeToggle compact /></span>
           {returning ? (
             <>
               <button type="button" className="ip-btn ip-btn-ghost ip-btn-sm ip-lp-hide-sm" onClick={onDemo}>Try the demo</button>

@@ -9,7 +9,7 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `main.tsx`, `App.tsx` | Start-up and the app shell. Navigation is state (`activeTab`, `planSubTab`), with no URL routes. Decides between the landing/sign-in screens and the app. |
 | `config.ts` | Settings to change before publishing: the template sheet link and where to get a Gemini key. |
 | `types.ts` | The data shapes: `UserProfile`, `LoggedWorkout`, `RoutineDay`, `Injury`, `QuarterPlanConfig`, and more. |
-| `components/Welcome/` | Landing page, the public Guide, and the set-up and sign-in steps. |
+| `components/Welcome/` | Landing page, the blog and public Guide views (the Guide opens from a glossary term in a post), and the set-up and sign-in steps. |
 | `components/AppFrame/` | The top bar and the page menu (`nav.ts` sets the menu order). The menu button opens it on every screen size; phones have no bottom dock, because mobile browsers float their own bar over the bottom of the page. |
 | `components/Plan/` | The Plan builder: Profile, Tracks, Routine, Calendar. `buildStore.ts` holds an AI build in progress. |
 | `components/ActiveWorkoutTab.tsx`, `components/Workout/` | The Workout page: day preview, then the live session set by set. |
@@ -29,6 +29,7 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `ai/client.ts` | One function per AI feature. Builds the request, sends it, checks the answer. |
 | `ai/prompts/` | The prompts: `routine`, `progression`, `swap`, `parseLog`, `coach`. |
 | `content/guide/` | Guide articles, one file each, collected automatically. |
+| `content/blog/` | Public blog posts, one file each, collected automatically (`lib/blog.ts`). Drawn by `components/Blog/`. |
 | `content/skills/` | Skills for users' own AI tools, one file each, listed in `index.ts`. |
 | `demo/` | Demo-mode sample data and canned coach replies. |
 

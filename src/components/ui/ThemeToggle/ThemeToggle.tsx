@@ -1,5 +1,5 @@
 /* ThemeToggle. Styles: ./ThemeToggle.css, loaded through src/styles/ui.css. */
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { IconButton } from "../Button/Button";
 
@@ -7,12 +7,19 @@ export type Theme = "sun" | "night";
 
 const THEME_KEY = "ironpulse-theme";
 
+const readTheme = (): Theme => (document.documentElement.getAttribute("data-theme") === "night" ? "night" : "sun");
+/** Follows the page's data-theme, so every toggle on screen shows the same state. */
+const subscribe = (fn: () => void) => {
+  const mo = new MutationObserver(fn);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+};
+
 export function useTheme(): [Theme, (t: Theme) => void] {
-  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.getAttribute("data-theme") === "night" ? "night" : "sun"));
+  const theme = useSyncExternalStore(subscribe, readTheme, () => "sun" as Theme);
   const pick = (t: Theme) => {
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem(THEME_KEY, t); } catch { /* storage unavailable */ }
-    setTheme(t);
   };
   return [theme, pick];
 }

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChevronRight,
   MessageSquare,
   Send,
   UserPlus,
@@ -381,8 +382,14 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
       {/* Feedback */}
       <section className="ip-modal-sec ip-modal-divide">
         <h3 className="ip-modal-h">Feedback</h3>
-        <p className="ip-modal-lede">Tell us what's broken or what you'd like next.</p>
-        <Button icon={MessageSquare} className="ip-set-fb" onClick={() => { setFbState("idle"); setView("feedback"); }}>Send feedback</Button>
+        <button type="button" className="ip-set-fbcard" onClick={() => { setFbState("idle"); setView("feedback"); }}>
+          <span className="ip-set-fbcard-ic"><MessageSquare aria-hidden /></span>
+          <span className="ip-set-fbcard-t">
+            <b>Send feedback</b>
+            <span>Found a bug, missing an exercise, or want something changed? It takes a minute.</span>
+          </span>
+          <ChevronRight className="ip-set-fbcard-go" aria-hidden />
+        </button>
       </section>
 
       {/* Sign out */}

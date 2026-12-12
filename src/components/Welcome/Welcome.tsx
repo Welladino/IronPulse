@@ -9,10 +9,13 @@ import { readOldSheet } from "../../lib/sync";
 import { UserProfile } from "../../types";
 import { Button, Tag, TextField } from "../ui";
 import { GuideNavProvider, GuideTarget } from "../ui";
+import { DotField } from "./DotField";
 import { Landing, LandingNav } from "./Landing";
 
 // The public Guide loads only when opened.
 const TrainingGuideTab = lazy(() => import("../TrainingGuideTab"));
+// The blog too.
+const BlogPage = lazy(() => import("../Blog/BlogPage"));
 
 export function Welcome({
   oldSheetUrl,
@@ -32,7 +35,8 @@ export function Welcome({
   startAt?: "home" | "setup";
 }) {
   const saved = getScriptUrl();
-  const [view, setView] = useState<"home" | "setup" | "guide">(startAt);
+  const [view, setView] = useState<"home" | "setup" | "guide" | "blog">(startAt);
+  const [blogSlug, setBlogSlug] = useState<string | null>(null);
   const [guideTarget, setGuideTarget] = useState<(GuideTarget & { at: number }) | null>(null);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
   const [url, setUrl] = useState(saved ?? "");
@@ -107,19 +111,42 @@ export function Welcome({
     setView("guide");
     window.scrollTo({ top: 0 });
   };
+  const openBlog = () => {
+    setBlogSlug(null);
+    setView("blog");
+    window.scrollTo({ top: 0 });
+  };
   const signInOrSetup = saved ? doSignIn : openSetup;
 
   if (view === "home") {
-    return <Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onGuide={openGuide} scrollTo={scrollTo} />;
+    return <Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} scrollTo={scrollTo} />;
   }
 
-  if (view === "guide") {
-    // Section links go back to the landing page at that section.
-    const toHome = (id: string) => { setScrollTo(id === "top" ? null : id); setView("home"); if (id === "top") window.scrollTo({ top: 0 }); };
+  // Section links on the Guide and Blog pages go back to the landing page at that section.
+  const toHome = (id: string) => { setScrollTo(id === "top" ? null : id); setView("home"); if (id === "top") window.scrollTo({ top: 0 }); };
+
+  if (view === "blog") {
     return (
       <div className="ip-lp">
         <div className="ip-lp-glow" aria-hidden />
-        <LandingNav returning={!!saved} onLink={toHome} onGuide={openGuide} onDemo={onDemo} onSignIn={signInOrSetup} active="guide" />
+        <DotField />
+        <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} active="blog" />
+        {/* A glossary term in a post opens the Guide at that term. */}
+        <GuideNavProvider value={(t) => { setGuideTarget({ ...t, at: Date.now() }); openGuide(); }}>
+          <Suspense fallback={null}>
+            <BlogPage slug={blogSlug} onOpen={setBlogSlug} onDemo={onDemo} />
+          </Suspense>
+        </GuideNavProvider>
+      </div>
+    );
+  }
+
+  // The Guide has no nav link; a glossary term's "Read in the Guide" in a blog post opens it.
+  if (view === "guide") {
+    return (
+      <div className="ip-lp">
+        <div className="ip-lp-glow" aria-hidden />
+        <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} />
         <main className="ip-lp-guide">
           <GuideNavProvider value={(t) => setGuideTarget({ ...t, at: Date.now() })}>
             <Suspense fallback={null}>
