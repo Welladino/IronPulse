@@ -163,7 +163,7 @@
   .ip-pl-head { padding: var(--space-4); }
   .ip-pl-h1 { font-size: 28px; }
   .ip-pl-ed-head, .ip-pl-ed-body, .ip-pl-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
-  .ip-pl-foot { bottom: var(--dock-height); }
+  .ip-pl-foot { bottom: var(--bottom-inset); }
   .ip-pl-grid2, .ip-pl-grid3 { grid-template-columns: minmax(0, 1fr); }
   .ip-pl-inj { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ip-pl-inj-sev { grid-column: 1 / -1; grid-row: 2; }

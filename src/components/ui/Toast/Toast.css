@@ -16,5 +16,5 @@
 .ip-toast-x { width: 30px; height: 30px; border: 0; border-radius: 2px; background: transparent; color: var(--bg); opacity: .6; display: grid; place-items: center; cursor: pointer; }
 .ip-toast-x:hover { opacity: 1; }
 .ip-toast-x svg { width: 15px; height: 15px; }
-@media (max-width: 767px) { .ip-toasts { bottom: calc(var(--dock-height) + var(--space-4)); } }
+@media (max-width: 767px) { .ip-toasts { bottom: calc(var(--bottom-inset) + var(--space-4)); } }
 @media (prefers-reduced-motion: reduce) { .ip-toast, .ip-toast.is-leaving { animation: none; } }

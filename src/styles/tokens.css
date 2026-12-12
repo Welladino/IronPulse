@@ -27,7 +27,8 @@
   --panel-third: 33.333%;
   --panel-half: 50%;
   --panel-min: 380px;
-  --dock-height: 72px;
+  /* Room at the bottom of the screen for the phone's home bar (0 elsewhere). There is no bottom dock: phones use the menu button. */
+  --bottom-inset: env(safe-area-inset-bottom, 0px);
   --content-max: 1600px;
   --reading-max: 720px;
   --bp-md: 768px;

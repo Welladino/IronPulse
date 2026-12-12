@@ -44,7 +44,6 @@
 @import "../components/AppFrame/AppShell.css";
 @import "../components/AppFrame/TopBar.css";
 @import "../components/AppFrame/NavMenu.css";
-@import "../components/AppFrame/Dock.css";
 
 /* Page-specific styles */
 @import "../components/Workout/Workout.css";

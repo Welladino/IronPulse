@@ -39,7 +39,7 @@
   .ip-coach { min-height: calc(100vh - 200px); }
   .ip-coach-hello { padding-top: var(--space-4); }
   .ip-coach-starters { grid-template-columns: minmax(0, 1fr); }
-  .ip-coach-box { bottom: calc(var(--dock-height) + var(--space-6)); }
+  .ip-coach-box { bottom: calc(var(--bottom-inset) + var(--space-6)); }
   .ip-coach-box { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 8px 8px 8px 16px; }
   .ip-coach-box-foot > span { display: none; }
   .ip-coach-msg.is-me .ip-coach-text { max-width: 92%; }

@@ -184,3 +184,30 @@ Built from `docs/planning/research/mockups/2026-12-12_guide-wiki-and-terms.html`
   - The build state moved to `Plan/buildStore.ts` (outside the page), so leaving the Plan page and coming back still shows the build. While building, the browser tab's title says "Building your routine…". If the tab is in the background when the build finishes, the title says "✓ Routine ready" (or "failed") until you look.
   - Known limit: a single-day rebuild started, then left on another page, finishes without being applied, because that day's edit lives in the page. Whole, week and month builds are saved to the profile either way.
 - Checked: typecheck, build, tests typecheck. The user checks the UI.
+
+## Follow-up: unit and security tests, and the runbook
+
+**Did we need more tests?** Yes. Before this there were only the AI integration scripts, so nothing checked sign-in, the session checks, sync merging or the plan logic, which are the places a bug would lose data or expose a sheet.
+
+**Added** (`npm test`, offline, about 1 second, 65 tests plus the skills check):
+- `tests/unit/`:
+  - Plan logic: dedicated tracks never share a weekday; every progression covers weeks 1–12; which routine a week uses; hand edits kept on rebuild.
+  - Workout CSV export and import round trip.
+  - Device and sheet merging (8 rules, e.g. "a workout deleted on another device is removed", "first link never deletes").
+  - Glossary links point at real sections; coach reply formatting.
+- `tests/security/`:
+  - `Code.gs` loaded as-is in a sandbox with fake Google services (`tests/helpers/appsScript.ts`). Covers: protected actions need a session; made-up, edited, expired, oversized and other-sheet sessions are refused; only the owner gets a session, and only for the app's address (look-alike addresses refused); the sheet name is escaped; the key goes in a header and never comes back in errors; the model name can't change the address; oversized requests, rate limits and cut-off answers are handled.
+  - The app: the CSP has no inline or eval scripts and its theme-script hash matches `index.html`; fetched hosts are allowed; the session is kept in sessionStorage only; AI replies can't inject HTML; no keys in tracked files; `.env` is ignored.
+- No new dependencies: Node's built-in test runner through `tsx`.
+
+**Found and fixed:** the workout CSV export wrote names as-is, so a name starting with `=` (exercise names come partly from a third-party yoga API) would run as a formula when the file was opened in Excel or Sheets. Risky cells now get a leading `'` (`csvSafe`), which the importer removes. The sheet itself was already safe: text cells are stored as plain text.
+
+**Runbook** in `docs/runbook/`, seven subfolders: overview and code map, development and tests, user setup, features (Plan, Workout, Progress and Apple Watch, Guide, AI coach and skills), data and security, AI requests, operations (deploy, script updates, troubleshooting). `CLAUDE.md` points to it and to `npm test`.
+
+**Not done:** tests don't run automatically on push. Netlify builds with `npm run build` only.
+
+## Follow-up: tests in the Netlify build, and no bottom dock on phones
+
+- `netlify.toml` build command is now `npm test && npm run build`, so a failing unit or security test stops a deploy. The file setting overrides the Netlify UI. `tsx` is a dev dependency; Netlify installs those by default.
+- **Phones: bottom dock removed.** Mobile browsers (Safari's bottom bar, Chrome's toolbar) float over the bottom of the page and covered it. Phones now use the same menu button as desktop, in the top bar, which opens the full-screen page menu. `Dock.tsx`/`Dock.css` are deleted. `--dock-height` became `--bottom-inset` (the phone's safe-area inset, 0 on desktop), so the page bottom, toasts, the coach message box, the Plan footer and the Workout pin sit just above the browser's bar instead of leaving room for a dock.
+- Not checked in the browser (the user checks UI).

@@ -1,0 +1,45 @@
+# Code map
+
+Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its reset only; styling is our own CSS), lucide-react icons, Recharts.
+
+## The app (`src/`)
+
+| Path | What it does |
+|---|---|
+| `main.tsx`, `App.tsx` | Start-up and the app shell. Navigation is state (`activeTab`, `planSubTab`), with no URL routes. Decides between the landing/sign-in screens and the app. |
+| `config.ts` | Settings to change before publishing: the template sheet link and where to get a Gemini key. |
+| `types.ts` | The data shapes: `UserProfile`, `LoggedWorkout`, `RoutineDay`, `Injury`, `QuarterPlanConfig`, and more. |
+| `components/Welcome/` | Landing page, the public Guide, and the set-up and sign-in steps. |
+| `components/AppFrame/` | The top bar and the page menu (`nav.ts` sets the menu order). The menu button opens it on every screen size; phones have no bottom dock, because mobile browsers float their own bar over the bottom of the page. |
+| `components/Plan/` | The Plan builder: Profile, Tracks, Routine, Calendar. `buildStore.ts` holds an AI build in progress. |
+| `components/ActiveWorkoutTab.tsx`, `components/Workout/` | The Workout page: day preview, then the live session set by set. |
+| `components/DashboardTab.tsx`, `components/Health/` | Progress page and the Apple Watch card. |
+| `components/TrainingGuideTab.tsx` | The Guide (articles and glossary). Loaded only when opened. |
+| `components/AiCoachTab.tsx`, `components/AiSkills.tsx` | AI coach chat, and the "Skills for your AI" pop-up. |
+| `components/ProfileBackupModal.tsx` | Settings: profiles, units, sheet, import and export. |
+| `components/ui/` | The UI kit: one folder per component with its own CSS, exported from `ui/index.ts`. Stylesheets are listed in `styles/ui.css`. |
+| `styles/tokens.css` | Colours, spacing and sizes for the Sun and Night themes. Use tokens, not hard-coded colours. |
+| `lib/plan.ts` | Plan logic: track days, phases, routines per week, turning AI answers into routines. |
+| `lib/storage.ts` | The local store, blank profiles, CSV import and export, phase lookup. |
+| `lib/bridge.ts` | Talking to the user's script: address, session, sign-in, `callBridge()`. |
+| `lib/sync.ts`, `lib/useSheetSync.ts` | Keeping the device and the sheet in step. |
+| `lib/exerciseDb.ts` | Loading and caching the exercise library and yoga poses, and choosing candidates for the AI. |
+| `lib/health.ts`, `lib/readiness.ts`, `lib/bodyMap.ts` | Apple Health import, recovery and weekly sets, the muscle map. |
+| `lib/glossary.ts`, `lib/guideArticles.ts`, `lib/guidePlan.ts` | Glossary terms, the article list, and the "In your plan" blocks. |
+| `ai/client.ts` | One function per AI feature. Builds the request, sends it, checks the answer. |
+| `ai/prompts/` | The prompts: `routine`, `progression`, `swap`, `parseLog`, `coach`. |
+| `content/guide/` | Guide articles, one file each, collected automatically. |
+| `content/skills/` | Skills for users' own AI tools, one file each, listed in `index.ts`. |
+| `demo/` | Demo-mode sample data and canned coach replies. |
+
+## Outside `src/`
+
+| Path | What it is |
+|---|---|
+| `apps-script/Code.gs` | The script each user copies into their sheet. |
+| `index.html` | The page shell, with the small inline theme script (its hash is in the CSP). |
+| `netlify.toml` | Build settings, the single-page redirect, and security headers (CSP). |
+| `tests/unit/`, `tests/security/` | Fast offline tests (`npm test`). |
+| `tests/integration/` | Real Gemini calls through the real script (`npm run test:ai:*`). Needs a key in `.env`. |
+| `tests/helpers/` | Browser stand-ins and an offline Apps Script sandbox for the tests. |
+| `docs/` | This runbook, architecture notes, and planning (research, mockups, notes). |

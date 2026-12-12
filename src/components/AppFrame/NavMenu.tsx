@@ -5,7 +5,7 @@ import { PlanSubTab, TabId } from "../../types";
 import { Button, ThemeToggle } from "../ui";
 import { NAV, PLAN_SUBS, initials } from "./nav";
 
-/** See-through overlay listing every page in Display type. Hover the handle on desktop; "More" in the dock on phones. */
+/** See-through overlay listing every page in Display type. Hover or click the menu button on desktop; tap it on phones. */
 export function NavOverlay({
   active, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onSignOut, signOutLabel = "Sign out",
 }: {

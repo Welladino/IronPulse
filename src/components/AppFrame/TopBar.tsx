@@ -1,4 +1,5 @@
-/* TopBar. Styles: ./TopBar.css, loaded through src/styles/ui.css. */
+/* TopBar. Styles: ./TopBar.css, loaded through src/styles/ui.css.
+ * The menu button opens the page menu on every screen size: hover or click on desktop, tap on phones. */
 import { useEffect, useRef } from "react";
 import { Menu, X, Zap } from "lucide-react";
 import { PlanSubTab, TabId } from "../../types";
@@ -38,7 +39,7 @@ export function TopBar({
       >
         <button
           type="button"
-          className="ip-btn ip-iconbtn ip-navhandle ip-navmenu-handle-desktop"
+          className="ip-btn ip-iconbtn ip-navhandle"
           aria-label={navOpen ? "Close menu" : "Open menu"}
           aria-expanded={navOpen}
           onClick={() => setNavOpen(!navOpen)}

@@ -32,7 +32,7 @@
 
 @media (max-width: 767px) {
   .ip-pop-scrim { background: var(--scrim); }
-  .ip-pop { top: calc(var(--demo-h) + var(--topbar-height-mobile) + var(--space-2)); left: var(--space-3); right: var(--space-3); width: auto; max-height: calc(100dvh - var(--demo-h) - var(--topbar-height-mobile) - var(--dock-height) - var(--space-6)); }
+  .ip-pop { top: calc(var(--demo-h) + var(--topbar-height-mobile) + var(--space-2)); left: var(--space-3); right: var(--space-3); width: auto; max-height: calc(100dvh - var(--demo-h) - var(--topbar-height-mobile) - var(--bottom-inset) - var(--space-6)); }
   .ip-info-body { gap: var(--space-6); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -321,6 +321,11 @@ export function estimateOneRepMax(weight: number, reps: number): number {
   return Math.round(weight * (1 + reps / 30) * 10) / 10;
 }
 
+/** Spreadsheet apps run a cell starting with = + - or @ as a formula. A leading ' keeps it as text (CSV injection).
+ *  parseCSVToWorkouts takes it off again. Names can come from outside sources (the exercise library, the AI). */
+export const csvSafe = (val: string) => (/^[=+\-@\t\r]/.test(val) ? `'${val}` : val);
+const csvUnsafe = (val: string) => val.replace(/^'(?=[=+\-@\t\r])/, "");
+
 export function exportProfileToCSV(profile: UserProfile): string {
   const rows: string[] = [
     ["Date", "Week", "Workout", "JointComfort", "Exercise", "Block", "PrimaryMuscles", "SetNumber", "Weight", "Unit", "Reps", "RPE", "Completed"].join(","),
@@ -330,7 +335,7 @@ export function exportProfileToCSV(profile: UserProfile): string {
     const dateStr = w.date.slice(0, 10);
     for (const ex of w.exercises) {
       ex.sets.forEach((set, idx) => {
-        const escape = (val: string) => `"${val.replace(/"/g, '""')}"`;
+        const escape = (val: string) => `"${csvSafe(val).replace(/"/g, '""')}"`;
         rows.push(
           [
             dateStr,
@@ -394,7 +399,7 @@ export function parseCSVToWorkouts(
   const isNewFormat = lines[0].toLowerCase().includes("jointcomfort");
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = parseLine(lines[i]);
+    const cols = parseLine(lines[i]).map(csvUnsafe);
     if (cols.length < 8) continue;
 
     let dateStr = cols[0];

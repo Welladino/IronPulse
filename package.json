@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "test": "tsx --test tests/unit/*.test.ts tests/security/*.test.ts && tsx tests/integration/skills.ts",
+    "test:unit": "tsx --test tests/unit/*.test.ts",
+    "test:security": "tsx --test tests/security/*.test.ts",
     "test:ai:routine": "tsx tests/integration/routine.ts",
     "test:ai:coach": "tsx tests/integration/coach.ts",
     "test:skills": "tsx tests/integration/skills.ts"

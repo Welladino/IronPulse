@@ -265,7 +265,7 @@
 .ip-wk-titlerow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ip-wk-flow { display: grid; gap: 10px; align-content: start; padding-bottom: var(--space-4); }
 .ip-wk-flow-label { margin: var(--space-4) 2px 0; }
-.ip-wk-pin { position: sticky; bottom: calc(var(--dock-height) + var(--space-6)); z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); overflow: hidden; }
+.ip-wk-pin { position: sticky; bottom: calc(var(--bottom-inset) + var(--space-6)); z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); overflow: hidden; }
 .ip-wk-pin .ip-wk-bar { border-top: 0; }
 .ip-wk-pin .ip-wk-sheet.is-open + .ip-wk-bar { border-top: 1px solid var(--line); }
 /* Days: keep the Up next / Ready tags; the "last done" note is in the preview. */

@@ -1,6 +1,6 @@
 # Netlify: build the static site. No server, no secrets: each user's own Apps Script does the private work.
 [build]
-  command = "npm run build"
+  command = "npm test && npm run build"
   publish = "dist"
 
 [build.environment]

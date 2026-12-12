@@ -26,7 +26,7 @@ import {
   saveStore,
   uid,
 } from "./lib/storage";
-import { Dock, NAV, TopBar } from "./components/AppFrame";
+import { NAV, TopBar } from "./components/AppFrame";
 import { Button, GuideNavProvider, GuideTarget, PageInfoProvider, PanelLayout, ToastProvider } from "./components/ui";
 import type { AppLink } from "./lib/guidePlan";
 // The Guide and its articles load only when opened.
@@ -448,7 +448,6 @@ export default function App() {
 
       {activeTab === "coach" && wrapped(<AiCoachTab profile={activeProfile} onUpdateProfile={updateProfile} />)}
 
-      <Dock active={activeTab} navOpen={navOpen} onSelect={selectTab} onMore={() => setNavOpen(!navOpen)} />
 
       <FormDemoModal exercise={demoExercise} onClose={() => setDemoExercise(null)} />
 
