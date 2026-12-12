@@ -215,7 +215,7 @@ export function LandingNav({ returning, onLink, onBlog, onDemo, onSignIn, active
           <button type="button" className="ip-lp-brand" onClick={() => onLink("top")} aria-label="IronPulse, back to the top">
             <span className="ip-lp-logo"><Dumbbell aria-hidden /></span><span className="ip-lp-word">IronPulse</span>
           </button>
-          <a className="ip-btn ip-iconbtn ip-btn-ghost ip-btn-sm ip-lp-gh" href={REPO_URL} target="_blank" rel="noreferrer noopener" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
+          <a className="ip-btn ip-iconbtn ip-btn-sm ip-lp-gh" href={REPO_URL} target="_blank" rel="noreferrer noopener" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
           <span className="ip-lp-theme-l"><ThemeToggle compact /></span>
         </div>
         <div className="ip-lp-links">

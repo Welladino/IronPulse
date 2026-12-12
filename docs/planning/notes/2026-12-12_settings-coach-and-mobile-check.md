@@ -249,3 +249,4 @@ From the user's iPhone screenshots (Safari and Chrome):
   - Checked on a local build at 1440×900 and 390×844: list, swim lanes, sheet view, timeline, flow chart, nav fit, no sideways scroll. Typecheck, build and 85 tests pass.
 - Not done: posts have no URL of their own (the app has no routes), so a post can't be shared as a link yet.
 - **Then:** the user dropped Guide from the landing nav ("Blog will do"). The public Guide view stays only as the target of "Read in the Guide" on a glossary term in a post, so that button still works. The blog page now has the landing page's dot-field background.
+- **Then:** Netlify's form email notifications turned out to be a Pro feature. The user chose to stay on Netlify Forms and read feedback in the dashboard (Forms → feedback); an Apps Script mailer was the alternative if email is wanted later. Runbook `07-operations/deploy.md` updated. The GitHub button on the landing nav is now a raised round button like the theme toggle.

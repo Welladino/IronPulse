@@ -46,6 +46,6 @@ Settings has a **Send feedback** page. It posts to Netlify Forms (`src/lib/feedb
 One-time setup in the Netlify dashboard:
 
 1. **Forms → Enable form detection**, then deploy again so Netlify picks up the form.
-2. **Forms → Form notifications → Add notification → Email notification**, for the `feedback` form, to the address that should get it.
+2. Check **Forms** lists a form called `feedback`.
 
-Messages also show under **Forms → feedback**. The free plan covers 100 submissions a month. Spam goes to the Spam tab; the hidden `bot-field` catches simple bots. Locally (`npm run dev`) sending fails, because only Netlify accepts the form.
+Read messages under **Forms → feedback**. Email notifications are a paid (Pro) feature, so on the free plan check the dashboard now and then. The free plan covers 100 submissions a month. Spam goes to the Spam tab; the hidden `bot-field` catches simple bots. Locally (`npm run dev`) sending fails, because only Netlify accepts the form.
