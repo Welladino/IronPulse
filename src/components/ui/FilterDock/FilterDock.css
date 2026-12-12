@@ -1,0 +1,17 @@
+.ip-fgroup { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+
+/* Filters part of the page pop-up (see PageInfo.css) */
+.ip-fflag-top { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6) 0; }
+.ip-fflag-meta { margin: 0; font-size: 13px; color: var(--ink-faint); }
+.ip-fflag-active { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ip-fflag-active .ip-chip { height: 30px; padding: 0 12px; font-size: 12px; }
+.ip-fflag-body { padding: var(--space-5) var(--space-6) var(--space-6); display: grid; gap: var(--space-6); }
+.ip-fflag-body .ip-chiprow { gap: var(--space-2); }
+.ip-fflag-body .ip-chip { height: 34px; padding: 0 14px; }
+.ip-fflag-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line); background: var(--card); }
+.ip-fflag-foot > * { flex: 1; }
+@media (max-width: 767px) {
+  .ip-fflag-top { padding: var(--space-4) var(--space-5) 0; }
+  .ip-fflag-body { padding: var(--space-4) var(--space-5) var(--space-5); }
+  .ip-fflag-foot { padding: var(--space-3) var(--space-5); }
+}

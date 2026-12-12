@@ -1,3 +1,4 @@
+import { InfoFacts, InfoSection, PageInfo, Select, StatTile, Tiles } from "./ui";
 import React, { useMemo, useState } from "react";
 import {
   ResponsiveContainer,
@@ -12,21 +13,16 @@ import {
   Legend,
 } from "recharts";
 import {
-  Flame,
-  TrendingUp,
-  CalendarCheck,
   ChevronDown,
   ChevronUp,
   Trash2,
   Edit3,
   Check,
-  Sparkles,
-  HeartPulse,
 } from "lucide-react";
-import { ExerciseDBItem, JointComfort, LoggedWorkout, UserProfile } from "../types";
+import { HealthCard } from "./Health/HealthCard";
+import { JointComfort, LoggedWorkout, UserProfile } from "../types";
 import { formatMuscleName } from "../lib/exerciseDb";
 import {
-  buildSampleWorkoutHistory,
   calculateVolume,
   estimateOneRepMax,
   getPhaseForWeek,
@@ -34,7 +30,6 @@ import {
 
 interface DashboardTabProps {
   profile: UserProfile;
-  exerciseMap: Map<string, ExerciseDBItem>;
   onUpdateProfile: (updater: (prev: UserProfile) => UserProfile) => void;
 }
 
@@ -42,7 +37,6 @@ const COMFORT_OPTIONS: JointComfort[] = ["Pain-Free", "Mild Tightness", "Flared 
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   profile,
-  exerciseMap,
   onUpdateProfile,
 }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -165,14 +159,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     return points;
   }, [history, activeExName]);
 
-  const handleLoadSample = () => {
-    const samples = buildSampleWorkoutHistory(exerciseMap);
-    onUpdateProfile((prev) => ({
-      ...prev,
-      workoutHistory: samples,
-    }));
-  };
-
   const handleDeleteWorkout = (id: string) => {
     onUpdateProfile((prev) => ({
       ...prev,
@@ -223,89 +209,41 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-            Progress Dashboard
-          </h1>
-          <p className="text-sm text-zinc-400 mt-1">
-            {profile.name} (Age {profile.age}) · Week {profile.quarterPlan.currentWeek}/12 ({activePhase.name})
-          </p>
-        </div>
-
+      <PageInfo eyebrow={`Week ${profile.quarterPlan.currentWeek} of 12 · ${activePhase.name}`} title="Progress">
+        <InfoSection label="Athlete">
+          <InfoFacts
+            items={[
+              { label: "Name", value: profile.name },
+              { label: "Age", value: profile.age },
+              { label: "Week", value: `${profile.quarterPlan.currentWeek} of 12` },
+              { label: "Sessions logged", value: history.length },
+            ]}
+          />
+        </InfoSection>
+        <InfoSection label="What this page is for">
+          <p>How your training is going: sessions this week, total volume, your streak and how many sessions were pain-free.</p>
+          <p>The charts below track volume and strength over time, and your recent sessions are listed at the bottom.</p>
+        </InfoSection>
         {history.length === 0 && (
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="min-h-[44px] px-4 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-lime-400 text-zinc-200 text-sm font-semibold flex items-center gap-2"
-          >
-            <Sparkles className="w-4 h-4 text-lime-400" />
-            Load Demo History
-          </button>
+          <InfoSection label="No history yet">
+            <p>Log a workout to start tracking. Your sessions, charts and streak will show up here.</p>
+          </InfoSection>
         )}
-      </div>
+      </PageInfo>
 
-      {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-xs text-zinc-400">This Week</div>
-            <div className="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1">
-              {stats.workoutsThisWeek}
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400 shrink-0">
-            <CalendarCheck className="w-5 h-5" />
-          </div>
-        </div>
+      <Tiles>
+        <StatTile size="xl" label="Sessions this week" value={stats.workoutsThisWeek} />
+        <StatTile label="Total volume" value={stats.totalVolume.toLocaleString()} unit={profile.unit} />
+        <StatTile tone="ember" label="Active streak" value={stats.streak} unit={stats.streak === 1 ? "session" : "sessions"} />
+        <StatTile
+          label="Pain-free sessions"
+          value={history.length > 0 ? `${Math.round((stats.comfortCounts.painFree / history.length) * 100)}%` : "—"}
+          delta={stats.comfortCounts.flared > 0 ? `${stats.comfortCounts.flared} flared` : undefined}
+          trend="down"
+        />
+      </Tiles>
 
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs text-zinc-400">Total Volume</div>
-            <div className="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1 truncate">
-              {stats.totalVolume.toLocaleString()}{" "}
-              <span className="text-xs font-normal text-zinc-400">{profile.unit}</span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-lime-400/10 flex items-center justify-center text-lime-400 shrink-0">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-xs text-zinc-400">Active Streak</div>
-            <div className="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1">
-              {stats.streak}{" "}
-              <span className="text-xs font-normal text-zinc-400">
-                {stats.streak === 1 ? "session" : "sessions"}
-              </span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-400/10 flex items-center justify-center text-amber-400 shrink-0">
-            <Flame className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-xs text-zinc-400">Pain-Free Sessions</div>
-            <div className="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1">
-              {history.length > 0
-                ? `${Math.round((stats.comfortCounts.painFree / history.length) * 100)}%`
-                : "—"}
-            </div>
-            {stats.comfortCounts.flared > 0 && (
-              <div className="text-[11px] text-rose-400 mt-0.5">
-                {stats.comfortCounts.flared} flared
-              </div>
-            )}
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center text-emerald-400 shrink-0">
-            <HeartPulse className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
+      <HealthCard profile={profile} onUpdateProfile={onUpdateProfile} />
 
       {/* Charts */}
       {history.length > 0 ? (
@@ -364,18 +302,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </p>
               </div>
 
-              <select
-                value={activeExName}
-                onChange={(e) => setSelectedExerciseName(e.target.value)}
-                aria-label="Select exercise for progression chart"
-                className="max-w-[210px] min-h-[40px] px-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-lime-400"
-              >
-                {loggedExerciseNames.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label="Exercise for the strength chart"
+                hideLabel
+                className="ip-db-exsel"
+                value={activeExName || null}
+                onChange={setSelectedExerciseName}
+                options={loggedExerciseNames.map((name) => ({ value: name, label: name }))}
+              />
             </div>
 
             <div className="h-64 w-full">
@@ -516,7 +450,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         type="button"
                         onClick={() => handleDeleteWorkout(w.id)}
                         aria-label="Delete workout"
-                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-zinc-800"
+                        className="ip-btn ip-iconbtn ip-btn-danger-ghost"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -540,46 +474,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                               className="w-full min-h-[40px] px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-lime-400"
                             />
                           </div>
-                          <div>
-                            <label className="block text-[11px] text-zinc-500 mb-1">
-                              Quarter Week
-                            </label>
-                            <select
-                              value={w.weekNumber ?? 1}
-                              onChange={(e) =>
-                                handleEditWorkoutMeta(w.id, {
-                                  weekNumber: Number(e.target.value),
-                                })
-                              }
-                              className="w-full min-h-[40px] px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-lime-400"
-                            >
-                              {Array.from({ length: 12 }).map((_, idx) => (
-                                <option key={idx + 1} value={idx + 1}>
-                                  Week {idx + 1}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-[11px] text-zinc-500 mb-1">
-                              Joint Comfort
-                            </label>
-                            <select
-                              value={comfort}
-                              onChange={(e) =>
-                                handleEditWorkoutMeta(w.id, {
-                                  jointComfort: e.target.value as JointComfort,
-                                })
-                              }
-                              className="w-full min-h-[40px] px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-lime-400"
-                            >
-                              {COMFORT_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          <Select
+                            label="Quarter week"
+                            block
+                            value={String(w.weekNumber ?? 1)}
+                            onChange={(v) => handleEditWorkoutMeta(w.id, { weekNumber: Number(v) })}
+                            options={Array.from({ length: 12 }, (_, idx) => ({ value: String(idx + 1), label: `Week ${idx + 1}` }))}
+                          />
+                          <Select
+                            label="Joint comfort"
+                            block
+                            value={comfort}
+                            onChange={(v) => handleEditWorkoutMeta(w.id, { jointComfort: v })}
+                            options={COMFORT_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                          />
                         </div>
                       )}
 

@@ -1,44 +1,30 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import {defineConfig} from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 
-export default defineConfig(() => {
+/** Fails the build if the inline theme script in index.html no longer matches the hash netlify.toml allows. */
+function checkThemeScriptHash(): Plugin {
   return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    name: 'check-theme-script-hash',
+    apply: 'build',
+    transformIndexHtml(html) {
+      const policy = readFileSync(new URL('./netlify.toml', import.meta.url), 'utf8');
+      for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        const hash = `sha256-${createHash('sha256').update(code).digest('base64')}`;
+        if (!policy.includes(`'${hash}'`)) {
+          throw new Error(`An inline script in index.html isn't allowed by netlify.toml. Put '${hash}' in script-src.`);
+        }
+      }
     },
   };
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), checkThemeScriptHash()],
+  server: {
+    port: 3000,
+    strictPort: true,
+  },
 });

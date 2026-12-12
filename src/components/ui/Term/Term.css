@@ -1,0 +1,23 @@
+/* --- Term: dotted underline, tooltip on hover, sheet on touch --- */
+.ip-term { border-bottom: 1.5px dotted currentColor; cursor: help; border-radius: 2px; transition: border-color 120ms, background 120ms; }
+.ip-term:hover { border-bottom-style: solid; }
+.ip-term:focus-visible { outline: 2px solid var(--focus-ring, var(--volt-edge)); outline-offset: 2px; }
+
+.ip-term-tip { position: fixed; z-index: 90; display: grid; gap: 8px; padding: 14px 16px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-float); font-size: 13px; font-weight: 500; line-height: 1.45; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; animation: ip-term-in 160ms cubic-bezier(.2, .8, .2, 1) both; }
+.ip-term-tip.is-above { transform: translateY(-100%); animation-name: ip-term-in-up; }
+@keyframes ip-term-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes ip-term-in-up { from { opacity: 0; translate: 0 -4px; } }
+.ip-term-k { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ip-term-k b { font-size: 14px; font-weight: 800; }
+.ip-term-p { color: var(--ink-muted); margin: 0; }
+.ip-term-f { display: flex; flex-wrap: wrap; gap: 6px; }
+.ip-term-go { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); width: 100%; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.ip-term-go:hover { text-decoration: underline; }
+.ip-term-go svg { width: 14px; height: 14px; }
+
+.ip-term-sheet { display: grid; gap: 12px; padding: 0 var(--space-4) var(--space-2); font-size: 14px; line-height: 1.5; }
+.ip-term-sheet .ip-term-k b { font-size: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ip-term-tip { animation: none; }
+}

@@ -1,0 +1,28 @@
+# Netlify: build the static site. No server, no secrets: each user's own Apps Script does the private work.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# One-page app: every path loads index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security headers for every page. The page may only run its own code (plus the theme
+# script in index.html, allowed by its hash) and only talk to the hosts IronPulse uses:
+# users' own Apps Scripts, the exercise and yoga catalogues, and Google Fonts.
+# Add a host here if the app starts loading from somewhere new.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-pQX8gpEldVb9cF6BHvGqpLvcNK1hVKSaR5GvgbF3/iQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com https://res.cloudinary.com https://www.dropbox.com https://*.dropboxusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://yoga-api-nzy4.onrender.com; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"

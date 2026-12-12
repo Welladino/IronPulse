@@ -1,0 +1,92 @@
+/* Coach chat: answers with the athlete's profile, plan and recent sessions in mind. */
+import { ChatMessage, LoggedWorkout, QuarterPlanConfig, RoutineDay } from "../../types";
+import { AiRequest, InjuryInput } from "../types";
+
+export interface CoachInput {
+  message: string;
+  history: Pick<ChatMessage, "role" | "text">[];
+  context: {
+    profileName?: string;
+    age?: number;
+    experienceLevel?: string;
+    goals?: string[];
+    unit?: string;
+    equipment?: string[];
+    injuries?: InjuryInput[];
+    quarterPlan?: QuarterPlanConfig | null;
+    currentRoutine?: RoutineDay[];
+    recentWorkouts?: LoggedWorkout[];
+  };
+}
+
+export function coachPrompt({ message, history, context }: CoachInput): AiRequest {
+  const {
+    profileName = "Athlete",
+    age = 30,
+    experienceLevel = "Intermediate",
+    goals = ["Hypertrophy"],
+    unit = "kg",
+    equipment = [],
+    injuries = [],
+    quarterPlan = null,
+    currentRoutine = [],
+    recentWorkouts = [],
+  } = context;
+
+  const activeInjuries = injuries.filter((i) => i.active);
+  const currentWeek = quarterPlan?.currentWeek ?? 1;
+  const activePhase = quarterPlan?.phases?.find((p) => currentWeek >= p.startWeek && currentWeek <= p.endWeek) ?? null;
+  const tracks = (quarterPlan?.tracks ?? []).filter((t) => t.enabled);
+
+  const system = `You are IronPulse AI Coach, a knowledgeable, pragmatic strength, conditioning, mobility, and rehab-aware gym coach speaking to ${profileName}.
+Keep answers practical, concise, mobile-readable (use short paragraphs or bullet points), and tailored to the user's real profile below. Factor their age (${age}) and joint comfort trends into recovery, rest, and movement safety advice.
+
+ATHLETE PROFILE:
+- Profile: ${profileName}
+- Age: ${age} · Experience: ${experienceLevel}
+- Training Goals: ${goals.length ? goals.join(", ") : "Hypertrophy"}
+- Preferred Weight Unit: ${unit}
+- Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}
+- Active Injuries: ${activeInjuries.length ? activeInjuries.map((i) => `${i.area} (${i.severity}): ${i.notes}`).join(" | ") : "None reported"}
+- Quarter Roadmap: ${
+    quarterPlan
+      ? `${quarterPlan.title} — Currently Week ${currentWeek}/12 (${activePhase ? `${activePhase.name}${activePhase.splitName ? ` [${activePhase.splitName}]` : ""}: ${activePhase.intensityGuidance}` : "Active"}) | Active Tracks: ${tracks.length ? tracks.map((t) => `${t.name} (${t.scheduleMode === "dedicated_days" ? `${t.daysPerWeek}d/wk` : "daily add-on"})`).join("; ") : "Default"}`
+      : "Not configured"
+  }
+
+CURRENT ROUTINE:
+${
+  currentRoutine.length
+    ? currentRoutine
+        .map((d) => `${d.dayName} (${d.focus}): ${d.exercises.map((e) => `${e.exerciseName} [${e.block ?? "Strength"}] ${e.targetSets}x${e.targetReps} (rest ${e.restSeconds ?? 90}s / next ${e.transitionRestSeconds ?? 90}s)`).join(", ")}`)
+        .join("\n")
+    : "No routine planned yet."
+}
+
+LAST ${Math.min(recentWorkouts.length, 10)} LOGGED WORKOUTS:
+${
+  recentWorkouts.length
+    ? recentWorkouts
+        .slice(0, 10)
+        .map(
+          (w) =>
+            `- ${w.date.slice(0, 10)} (W${w.weekNumber ?? 1}) | ${w.dayName} | Joint: ${w.jointComfort ?? "Pain-Free"} | Vol: ${Math.round(w.totalVolume)}${unit} | ${w.exercises
+              .map((ex) => {
+                const done = ex.sets.filter((s) => s.completed);
+                const top = done.length ? `${Math.max(...done.map((s) => s.weight))}${unit}x${done[0].reps}` : "0 sets";
+                return `${ex.exerciseName} (${done.length} sets, top ${top})`;
+              })
+              .join("; ")}`,
+        )
+        .join("\n")
+    : "No workouts logged yet."
+}`;
+
+  return {
+    system,
+    contents: [
+      ...history.slice(-12).map((m) => ({ role: m.role === "model" ? ("model" as const) : ("user" as const), parts: [{ text: String(m.text ?? "") }] })),
+      { role: "user" as const, parts: [{ text: message.slice(0, 4000) }] },
+    ],
+  };
+}

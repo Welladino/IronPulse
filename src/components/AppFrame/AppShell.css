@@ -1,0 +1,18 @@
+/* ================================================================ App frame */
+.ip-app { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
+
+/* Body: page + optional side panel that pushes the page */
+.ip-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ip-body.has-panel-third { grid-template-columns: minmax(0, 1fr) minmax(var(--panel-min), var(--panel-third)); }
+.ip-body.has-panel-half { grid-template-columns: minmax(0, 1fr) minmax(var(--panel-min), var(--panel-half)); }
+.ip-page { min-width: 0; width: 100%; max-width: var(--content-max); margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-12); display: grid; gap: var(--space-8); align-content: start; }
+@media (max-width: 767px) {
+  .ip-app--auto .ip-page { padding: var(--space-4) var(--space-4) calc(var(--dock-height) + var(--space-8)); gap: var(--space-6); }
+  .ip-app--auto .ip-body[class*="has-panel"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .ip-app--auto .ip-body.has-panel-third, .ip-app--auto .ip-body.has-panel-half { grid-template-columns: minmax(0, 1fr) minmax(var(--panel-min), 45%); }
+}
+.ip-body.has-panel-half .ip-posts { grid-template-columns: minmax(0, 1fr); }
+.ip-page { grid-template-columns: minmax(0, 1fr); }
+.ip-page > * { min-width: 0; }

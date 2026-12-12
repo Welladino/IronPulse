@@ -1,0 +1,65 @@
+/* Apple Watch card on the Progress page. Black header like the Plan cards. */
+.ip-hl { --hl-head: #121417; --hl-head-ink: #f3f4ef; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); overflow: hidden; display: grid; gap: var(--space-4); padding-bottom: var(--space-5); }
+[data-theme="night"] .ip-hl { --hl-head: #0d0f12; }
+.ip-hl > :not(.ip-hl-h) { margin: 0 var(--space-6); }
+.ip-hl-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 56px; padding: 8px var(--space-6); background: var(--hl-head); color: var(--hl-head-ink); }
+[data-theme="night"] .ip-hl-h { border-bottom: 1px solid var(--line); }
+.ip-hl-h > svg { width: 20px; height: 20px; }
+.ip-hl-h h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.ip-hl-h > span { font-size: 13px; color: color-mix(in srgb, var(--hl-head-ink) 62%, transparent); }
+/* Header buttons: plain text on black, like "Edit day" on the Plan cards. */
+.ip-hl-h .ip-btn-ghost { color: var(--hl-head-ink); background: transparent; box-shadow: none; }
+.ip-hl-h .ip-btn-danger-ghost { color: #ff7a7f; }
+.ip-hl-h .ip-btn-ghost:hover:not(:disabled), .ip-hl-h .ip-btn-danger-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+.ip-hl-grow { flex: 1; }
+.ip-hl-empty { display: grid; gap: var(--space-3); max-width: 70ch; }
+.ip-hl-empty p { margin: 0; color: var(--ink-muted); line-height: 1.55; }
+.ip-hl-steps { margin: 0; padding: 0; list-style: none; counter-reset: hl; display: grid; gap: 10px; }
+.ip-hl-steps li { counter-increment: hl; display: grid; grid-template-columns: 26px 1fr; align-items: start; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.ip-hl-steps li > span { padding-top: 2px; }
+.ip-hl-steps b { color: var(--ink); }
+.ip-hl-steps li::before { content: counter(hl); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 12px; font-weight: 700; background: var(--surface-2); }
+.ip-hl-fine { font-size: 12px; color: var(--ink-faint); }
+p.ip-hl-fine { margin: 0; }
+.ip-hl-stale { margin: 0; font-size: 13px; color: var(--ember-ink); background: var(--ember-soft); border-left: 4px solid var(--ember); padding: 10px 12px; border-radius: var(--radius-sharp); }
+.ip-hl-err { margin: 0; font-size: 13px; color: var(--danger); background: var(--danger-soft); border-left: 4px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sharp); }
+.ip-hl-prog { position: relative; display: grid; gap: 6px; font-size: 13px; color: var(--ink-muted); }
+.ip-hl-prog i { display: block; height: 6px; border-radius: 3px; background: var(--volt-edge); transition: width 200ms; }
+.ip-hl-prog::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 3px; background: var(--surface-2); z-index: -1; }
+.ip-hl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ip-hl-stat { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-sharp); padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.ip-hl-stat > span { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); }
+.ip-hl-ic { width: 14px; height: 14px; }
+.ip-hl-stat b { font-size: 22px; font-weight: 800; }
+.ip-hl-stat small { font-size: 12px; color: var(--ink-muted); }
+.ip-hl-ready { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-sharp); font-size: 13px; line-height: 1.45; color: var(--ink-muted); border-left: 4px solid; }
+.ip-hl-ready b { color: var(--ink); font-size: 14px; }
+.ip-hl-ready.is-ok { background: var(--surface-1); border-color: var(--success); }
+.ip-hl-ready.is-warn { background: var(--ember-soft); border-color: var(--ember); }
+.ip-hl-list { border: 1px solid var(--line); border-radius: var(--radius-sharp); }
+.ip-hl-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 14px; font-size: 13px; }
+.ip-hl-row + .ip-hl-row { border-top: 1px solid var(--line); }
+.ip-hl-when, .ip-hl-main { display: grid; min-width: 0; color: var(--ink-muted); }
+.ip-hl-when b, .ip-hl-main b { color: var(--ink); font-size: 14px; }
+.ip-hl-main span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ip-hl-hr { color: var(--ink-muted); white-space: nowrap; }
+.ip-hl-hr b { color: var(--ink); font-size: 15px; }
+@media (max-width: 1099px) { .ip-hl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .ip-hl > :not(.ip-hl-h) { margin: 0 var(--space-4); }
+  .ip-hl-h { padding: 8px var(--space-4); }
+  .ip-hl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ip-hl-when { grid-column: 1 / -1; display: flex; gap: 6px; }
+}
+
+/* Watch line in the Workout page's Ready? section */
+.ip-wk-watch { display: grid; gap: 8px; }
+.ip-wk-watch-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; }
+.ip-wk-watch-h svg { width: 14px; height: 14px; }
+.ip-wk-watch-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ip-wk-watch-g div { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-sharp); padding: 8px 10px; display: grid; gap: 1px; min-width: 0; }
+.ip-wk-watch-g div.is-flag { border-color: var(--ember); background: var(--ember-soft); }
+.ip-wk-watch-g span { font-size: 11px; font-weight: 700; color: var(--ink-faint); }
+.ip-wk-watch-g b { font-size: 15px; }
+.ip-wk-watch-g small { font-size: 11px; color: var(--ink-muted); }
+.ip-hl-h .ip-btn-primary { box-shadow: inset 0 0 0 1px var(--volt-edge); }

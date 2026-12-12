@@ -83,7 +83,6 @@ export function createDefaultTrainingTracks(
   const hasStrength = goals.includes("Strength") || goals.includes("Hypertrophy");
   const hasStamina = goals.includes("Stamina & Cardio") || goals.includes("Fat Loss");
   const hasFlex = goals.includes("Flexibility & Mobility");
-  const hasRehab = goals.includes("Injury Rehab");
 
   return [
     {
@@ -139,257 +138,6 @@ export function createDefaultTrainingTracks(
   ];
 }
 
-function createDefaultStrengthProfile(): UserProfile {
-  return {
-    id: "profile_strength",
-    name: "Strength & Hypertrophy",
-    age: 30,
-    weightKg: 74,
-    heightCm: 176,
-    biologicalSex: "male",
-    dietaryPreference: "High-Protein",
-    experienceLevel: "Intermediate",
-    unit: "kg",
-    goals: ["Hypertrophy", "Strength", "Core Stability"],
-    equipment: ["Full Gym"],
-    injuries: [
-      {
-        id: "inj_default_1",
-        area: "Left Shoulder",
-        severity: "Mild",
-        notes: "Mild impingement — avoid heavy overhead barbell pressing",
-        active: false,
-      },
-    ],
-    quarterPlan: {
-      title: "12-Week Strength, Core & Mobility Quarter",
-      currentWeek: 1,
-      phases: createDefaultQuarterPhases(),
-    },
-    routineDays: [
-      {
-        id: "day_push",
-        dayName: "Day 1: Push & Core",
-        focus: "Chest, Shoulders, Triceps & Bracing",
-        exercises: [
-          {
-            uid: uid("px"),
-            exerciseId: "Barbell_Bench_Press_-_Medium_Grip",
-            exerciseName: "Barbell Bench Press - Medium Grip",
-            block: "Compound",
-            targetSets: 4,
-            targetReps: "8-10",
-            restSeconds: 120,
-            transitionRestSeconds: 120,
-            notes: "Controlled 2s eccentric",
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Incline_Dumbbell_Press",
-            exerciseName: "Incline Dumbbell Press",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 90,
-            transitionRestSeconds: 105,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Side_Lateral_Raise",
-            exerciseName: "Side Lateral Raise",
-            block: "Targeted Isolation",
-            targetSets: 3,
-            targetReps: "12-15",
-            restSeconds: 60,
-            transitionRestSeconds: 75,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Triceps_Pushdown",
-            exerciseName: "Triceps Pushdown",
-            block: "Targeted Isolation",
-            targetSets: 3,
-            targetReps: "12-15",
-            restSeconds: 60,
-            transitionRestSeconds: 60,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Plank",
-            exerciseName: "Plank",
-            block: "Core",
-            targetSets: 3,
-            targetReps: "45s",
-            restSeconds: 45,
-            transitionRestSeconds: 45,
-          },
-        ],
-      },
-      {
-        id: "day_pull",
-        dayName: "Day 2: Pull & Mobility",
-        focus: "Back, Rear Delts, Biceps & Thoracic Mobility",
-        exercises: [
-          {
-            uid: uid("px"),
-            exerciseId: "Wide-Grip_Lat_Pulldown",
-            exerciseName: "Wide-Grip Lat Pulldown",
-            block: "Compound",
-            targetSets: 4,
-            targetReps: "8-12",
-            restSeconds: 90,
-            transitionRestSeconds: 120,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Seated_Cable_Rows",
-            exerciseName: "Seated Cable Rows",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 90,
-            transitionRestSeconds: 90,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Face_Pull",
-            exerciseName: "Face Pull",
-            block: "Targeted Isolation",
-            targetSets: 3,
-            targetReps: "15",
-            restSeconds: 60,
-            transitionRestSeconds: 75,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Dumbbell_Bicep_Curl",
-            exerciseName: "Dumbbell Bicep Curl",
-            block: "Targeted Isolation",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 60,
-            transitionRestSeconds: 60,
-          },
-        ],
-      },
-      {
-        id: "day_legs",
-        dayName: "Day 3: Legs & Stamina",
-        focus: "Quads, Hamstrings & Conditioning",
-        exercises: [
-          {
-            uid: uid("px"),
-            exerciseId: "Barbell_Full_Squat",
-            exerciseName: "Barbell Full Squat",
-            block: "Compound",
-            targetSets: 4,
-            targetReps: "6-8",
-            restSeconds: 150,
-            transitionRestSeconds: 150,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Romanian_Deadlift",
-            exerciseName: "Romanian Deadlift",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "8-10",
-            restSeconds: 120,
-            transitionRestSeconds: 120,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Leg_Press",
-            exerciseName: "Leg Press",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 90,
-            transitionRestSeconds: 90,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Seated_Leg_Curl",
-            exerciseName: "Seated Leg Curl",
-            block: "Targeted Isolation",
-            targetSets: 3,
-            targetReps: "12-15",
-            restSeconds: 60,
-            transitionRestSeconds: 60,
-          },
-        ],
-      },
-    ],
-    activeSession: null,
-    workoutHistory: [],
-    chatHistory: [],
-  };
-}
-
-function createDefaultRehabStaminaProfile(): UserProfile {
-  return {
-    id: "profile_rehab_stamina",
-    name: "Fat Loss, Rehab & Stamina",
-    age: 35,
-    weightKg: 70,
-    heightCm: 170,
-    biologicalSex: "neutral",
-    dietaryPreference: "Balanced",
-    experienceLevel: "Beginner",
-    unit: "kg",
-    goals: ["Fat Loss", "Stamina & Cardio", "Flexibility & Mobility", "Injury Rehab"],
-    equipment: ["Dumbbells", "Bodyweight", "Bands"],
-    injuries: [],
-    quarterPlan: {
-      title: "12-Week Conditioning & Joint Resilience",
-      currentWeek: 1,
-      phases: createDefaultQuarterPhases(),
-    },
-    routineDays: [
-      {
-        id: "day_rehab_fb",
-        dayName: "Day 1: Conditioning & Core",
-        focus: "Full-Body Dumbbell Circuit & Mobility",
-        exercises: [
-          {
-            uid: uid("px"),
-            exerciseId: "Goblet_Squat",
-            exerciseName: "Goblet Squat",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "12",
-            restSeconds: 75,
-            transitionRestSeconds: 90,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "Dumbbell_Bench_Press",
-            exerciseName: "Dumbbell Bench Press",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 75,
-            transitionRestSeconds: 90,
-          },
-          {
-            uid: uid("px"),
-            exerciseId: "One-Arm_Dumbbell_Row",
-            exerciseName: "One-Arm Dumbbell Row",
-            block: "Compound",
-            targetSets: 3,
-            targetReps: "10-12",
-            restSeconds: 60,
-            transitionRestSeconds: 60,
-          },
-        ],
-      },
-    ],
-    activeSession: null,
-    workoutHistory: [],
-    chatHistory: [],
-  };
-}
-
 export function createBlankProfile(
   name: string,
   age = 30,
@@ -399,10 +147,6 @@ export function createBlankProfile(
     id: uid("profile"),
     name: name.trim() || "New Training Profile",
     age: Math.max(13, Math.min(95, age || 30)),
-    weightKg: 72,
-    heightCm: 174,
-    biologicalSex: "neutral",
-    dietaryPreference: "Balanced",
     experienceLevel: "Intermediate",
     unit: "kg",
     goals: goals.length ? goals : ["Hypertrophy"],
@@ -421,13 +165,13 @@ export function createBlankProfile(
     activeSession: null,
     workoutHistory: [],
     chatHistory: [],
-    foodLogs: [],
-    savedDietPlan: null,
   };
 }
 
+const LEGACY_DIET_KEYS = new Set(["dietaryPreference", "foodLogs", "savedDietPlan", "weightKg", "heightCm", "biologicalSex"]);
+
 export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoal }): UserProfile {
-  const base = createDefaultStrengthProfile();
+  const base = createBlankProfile("Me");
   const goals: FitnessGoal[] = Array.isArray(raw.goals) && raw.goals.length > 0
     ? raw.goals
     : raw.goal
@@ -438,6 +182,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
 
   const quarterPlan: QuarterPlanConfig = raw.quarterPlan?.phases?.length
     ? {
+        ...raw.quarterPlan,
         title: raw.quarterPlan.title || "12-Week Training Quarter",
         currentWeek: Math.max(1, Math.min(12, raw.quarterPlan.currentWeek || 1)),
         summary: raw.quarterPlan.summary,
@@ -467,6 +212,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
         phases: createDefaultQuarterPhases(),
       };
 
+
   const routineDays: RoutineDay[] = Array.isArray(raw.routineDays)
     ? raw.routineDays.map((d) => ({
         ...d,
@@ -479,14 +225,14 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
       }))
     : [];
 
+  // Fields from the removed Diet page; dropped from older saved profiles.
+  const legacy = raw as Record<string, unknown>;
+  const kept = Object.fromEntries(Object.entries(legacy).filter(([k]) => !LEGACY_DIET_KEYS.has(k))) as typeof raw;
+
   return {
     ...base,
-    ...raw,
+    ...kept,
     age: Number(raw.age) > 0 ? Number(raw.age) : 30,
-    weightKg: Number(raw.weightKg) > 25 ? Number(raw.weightKg) : 72,
-    heightCm: Number(raw.heightCm) > 90 ? Number(raw.heightCm) : 174,
-    biologicalSex: raw.biologicalSex ?? "neutral",
-    dietaryPreference: raw.dietaryPreference ?? "Balanced",
     experienceLevel: raw.experienceLevel ?? "Intermediate",
     goals,
     quarterPlan,
@@ -495,9 +241,8 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     equipment: Array.isArray(raw.equipment) && raw.equipment.length ? raw.equipment : ["Full Gym"],
     workoutHistory: Array.isArray(raw.workoutHistory) ? raw.workoutHistory : [],
     chatHistory: Array.isArray(raw.chatHistory) ? raw.chatHistory : [],
+    health: raw.health && Array.isArray(raw.health.workouts) && raw.health.days && typeof raw.health.days === "object" ? raw.health : undefined,
     activeSession: raw.activeSession ?? null,
-    foodLogs: Array.isArray(raw.foodLogs) ? raw.foodLogs : [],
-    savedDietPlan: raw.savedDietPlan ?? null,
   };
 }
 
@@ -520,6 +265,8 @@ export function loadStore(): AppStore {
           sheetSyncUrl: parsed.sheetSyncUrl,
           autoSyncSheet: parsed.autoSyncSheet,
           lastSheetSyncAt: parsed.lastSheetSyncAt,
+          sheet: parsed.sheet && typeof parsed.sheet.id === "string" ? parsed.sheet : undefined,
+          dirtyAt: typeof parsed.dirtyAt === "string" ? parsed.dirtyAt : undefined,
         };
       }
       if (parsed?.profile) {
@@ -538,12 +285,11 @@ export function loadStore(): AppStore {
     // ignore corrupted storage
   }
 
-  const p1 = normalizeProfile(createDefaultStrengthProfile());
-  const p2 = normalizeProfile(createDefaultRehabStaminaProfile());
+  const p1 = normalizeProfile(createBlankProfile("Me"));
   return {
     version: 2,
     activeProfileId: p1.id,
-    profiles: [p1, p2],
+    profiles: [p1],
   };
 }
 
@@ -573,120 +319,6 @@ export function estimateOneRepMax(weight: number, reps: number): number {
   if (weight <= 0 || reps <= 0) return 0;
   if (reps === 1) return weight;
   return Math.round(weight * (1 + reps / 30) * 10) / 10;
-}
-
-export function buildSampleWorkoutHistory(exerciseMap: Map<string, ExerciseDBItem>): LoggedWorkout[] {
-  const now = Date.now();
-  const dayMs = 86400000;
-
-  const mkEx = (id: string, fallbackName: string, sets: { weight: number; reps: number; rpe?: number }[]) => {
-    const found = exerciseMap.get(id);
-    const block = classifyExerciseBlock(found);
-    const rest = getDefaultRestForBlock(block);
-    return {
-      uid: uid("sx"),
-      exerciseId: found?.id ?? id,
-      exerciseName: found?.name ?? fallbackName,
-      block,
-      primaryMuscles: found?.primaryMuscles ?? ["chest"],
-      equipment: found?.equipment ?? "barbell",
-      restSeconds: rest.restSeconds,
-      transitionRestSeconds: rest.transitionRestSeconds,
-      sets: sets.map((s) => ({
-        id: uid("set"),
-        weight: s.weight,
-        reps: s.reps,
-        rpe: s.rpe ?? 8,
-        completed: true,
-      })),
-    };
-  };
-
-  const w1Ex = [
-    mkEx("Barbell_Bench_Press_-_Medium_Grip", "Barbell Bench Press - Medium Grip", [
-      { weight: 70, reps: 8 },
-      { weight: 70, reps: 8 },
-      { weight: 70, reps: 7 },
-    ]),
-    mkEx("Incline_Dumbbell_Press", "Incline Dumbbell Press", [
-      { weight: 22.5, reps: 10 },
-      { weight: 22.5, reps: 10 },
-      { weight: 22.5, reps: 9 },
-    ]),
-    mkEx("Side_Lateral_Raise", "Side Lateral Raise", [
-      { weight: 10, reps: 14 },
-      { weight: 10, reps: 13 },
-      { weight: 10, reps: 12 },
-    ]),
-  ];
-
-  const w2Ex = [
-    mkEx("Wide-Grip_Lat_Pulldown", "Wide-Grip Lat Pulldown", [
-      { weight: 55, reps: 10 },
-      { weight: 55, reps: 10 },
-      { weight: 55, reps: 9 },
-    ]),
-    mkEx("Seated_Cable_Rows", "Seated Cable Rows", [
-      { weight: 50, reps: 12 },
-      { weight: 50, reps: 11 },
-      { weight: 50, reps: 10 },
-    ]),
-    mkEx("Dumbbell_Bicep_Curl", "Dumbbell Bicep Curl", [
-      { weight: 12.5, reps: 12 },
-      { weight: 12.5, reps: 10 },
-    ]),
-  ];
-
-  const w3Ex = [
-    mkEx("Barbell_Full_Squat", "Barbell Full Squat", [
-      { weight: 90, reps: 8 },
-      { weight: 95, reps: 6 },
-      { weight: 95, reps: 6 },
-    ]),
-    mkEx("Romanian_Deadlift", "Romanian Deadlift", [
-      { weight: 80, reps: 10 },
-      { weight: 80, reps: 10 },
-      { weight: 80, reps: 9 },
-    ]),
-  ];
-
-  const w4Ex = [
-    mkEx("Barbell_Bench_Press_-_Medium_Grip", "Barbell Bench Press - Medium Grip", [
-      { weight: 75, reps: 8 },
-      { weight: 75, reps: 8 },
-      { weight: 77.5, reps: 6 },
-    ]),
-    mkEx("Incline_Dumbbell_Press", "Incline Dumbbell Press", [
-      { weight: 25, reps: 10 },
-      { weight: 25, reps: 9 },
-      { weight: 25, reps: 9 },
-    ]),
-    mkEx("Triceps_Pushdown", "Triceps Pushdown", [
-      { weight: 25, reps: 14 },
-      { weight: 25, reps: 12 },
-      { weight: 25, reps: 12 },
-    ]),
-  ];
-
-  const sessions = [
-    { offsetDays: 10, dayName: "Day 1: Push & Core", weekNumber: 1, jointComfort: "Pain-Free" as const, durationMinutes: 54, exercises: w1Ex },
-    { offsetDays: 8, dayName: "Day 2: Pull & Mobility", weekNumber: 1, jointComfort: "Pain-Free" as const, durationMinutes: 48, exercises: w2Ex },
-    { offsetDays: 5, dayName: "Day 3: Legs & Stamina", weekNumber: 1, jointComfort: "Mild Tightness" as const, durationMinutes: 58, exercises: w3Ex },
-    { offsetDays: 2, dayName: "Day 1: Push & Core", weekNumber: 2, jointComfort: "Pain-Free" as const, durationMinutes: 52, exercises: w4Ex },
-  ];
-
-  return sessions
-    .map((s) => ({
-      id: uid("wk"),
-      date: new Date(now - s.offsetDays * dayMs).toISOString(),
-      dayName: s.dayName,
-      weekNumber: s.weekNumber,
-      jointComfort: s.jointComfort,
-      durationMinutes: s.durationMinutes,
-      totalVolume: calculateVolume({ exercises: s.exercises }),
-      exercises: s.exercises,
-    }))
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export function exportProfileToCSV(profile: UserProfile): string {

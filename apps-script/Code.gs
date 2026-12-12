@@ -1,0 +1,725 @@
+/**
+ * IronPulse bridge — runs inside your own Google Sheet.
+ *
+ * It is the only thing that can read your IronPulse sheet or use your Gemini key:
+ *  - Sign-in: only the sheet's owner gets a session (12 hours), checked by Google itself.
+ *  - Every other request must carry that session.
+ *  - Your Gemini key stays in Script Properties and is never sent to the browser.
+ *
+ * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
+ * Script Properties (Project Settings → Script properties):
+ *  GEMINI_API_KEY   your key from Google AI Studio (required for AI features)
+ *  GEMINI_MODEL     optional, overrides DEFAULT_MODEL below
+ *  AI_PER_HOUR      optional, AI calls allowed per hour (default 60)
+ *  ALLOWED_ORIGIN   optional, extra app addresses allowed to sign in, comma-separated (e.g. http://localhost:3000)
+ *  SESSION_SECRET   created automatically; never share it. Delete it to sign out everywhere.
+ *
+ * Tabs it keeps:
+ *  Profiles, Workouts, Chat   your data. The app reads only the hidden columns on the right (ids and json);
+ *                             the columns you see are a readable copy, rewritten on every save.
+ *  Sets, Routine, Injuries    readable copies, rebuilt from your data on every save.
+ *  Access                     sign-ins and refused requests, newest first (the last 500).
+ * Edit your data in the app: edits in the sheet are replaced on the next save.
+ */
+
+var BRIDGE_VERSION = 2;
+/** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
+var APP_ORIGIN = 'https://welladino-ironpulse.netlify.app';
+var SESSION_HOURS = 12;
+var DEFAULT_MODEL = 'gemini-4-hydrogen';
+var AI_PER_HOUR_DEFAULT = 60;
+var SYNC_PER_HOUR = 600;
+var MAX_OUTPUT_TOKENS = 32768;
+var MAX_REQUEST_CHARS = 400000;
+/** Google Sheets cells hold 50,000 characters; long JSON is split across cells below that. */
+var CELL_CHARS = 45000;
+
+var TAB_PROFILES = 'Profiles';
+var TAB_WORKOUTS = 'Workouts';
+var TAB_CHAT = 'Chat';
+var TAB_SETS = 'Sets';
+var TAB_ROUTINE = 'Routine';
+var TAB_INJURIES = 'Injuries';
+var TAB_ACCESS = 'Access';
+var MAX_ACCESS_ROWS = 500;
+
+/**
+ * Columns of each tab: [header, kind]. Kinds: t = plain text, n = number, b = true/false, d = date and time.
+ * The app finds columns by header name, so older sheets are converted on the next save.
+ */
+var COLS = {
+  Profiles: [['Name', 't'], ['Age', 'n'], ['Level', 't'], ['Unit', 't'], ['Goals', 't'], ['Equipment', 't'], ['Injuries', 't'],
+    ['Plan', 't'], ['Week', 'n'], ['Start date', 't'], ['Workouts', 'n'], ['Updated', 'd'], ['Deleted', 'b'],
+    ['profileId', 't'], ['parts', 'n'], ['json', 't']],
+  Workouts: [['Date', 'd'], ['Profile', 't'], ['Day', 't'], ['Week', 'n'], ['Minutes', 'n'], ['Volume', 'n'], ['Unit', 't'],
+    ['Exercises', 'n'], ['Sets done', 'n'], ['Joints', 't'], ['Deleted', 'b'], ['Updated', 'd'],
+    ['workoutId', 't'], ['profileId', 't'], ['json', 't']],
+  Chat: [['At', 'd'], ['Profile', 't'], ['Role', 't'], ['Text', 't'], ['Deleted', 'b'], ['messageId', 't'], ['profileId', 't'], ['timestamp', 't']],
+  Sets: [['Date', 'd'], ['Profile', 't'], ['Workout', 't'], ['Week', 'n'], ['#', 'n'], ['Exercise', 't'], ['Block', 't'], ['Set', 'n'],
+    ['Weight', 'n'], ['Unit', 't'], ['Reps', 'n'], ['RPE', 'n'], ['Done', 'b'], ['workoutId', 't']],
+  Routine: [['Profile', 't'], ['Phase', 't'], ['Weeks', 't'], ['Day', 't'], ['Weekday', 't'], ['#', 'n'], ['Section', 't'], ['Exercise', 't'],
+    ['Block', 't'], ['Sets', 'n'], ['Reps', 't'], ['Rest (s)', 'n'], ['Track', 't'], ['Notes', 't']],
+  Injuries: [['Profile', 't'], ['Area', 't'], ['Severity', 't'], ['Active', 'b'], ['Notes', 't']],
+  Access: [['At', 'd'], ['Event', 't'], ['Details', 't']],
+};
+/** Where the columns the app reads begin; they're hidden. */
+var RECORD_FROM = { Profiles: 'profileId', Workouts: 'workoutId', Chat: 'messageId' };
+var NOTE_DATA = 'Saved by IronPulse. The app reads the hidden columns on the right (ids and json). The rest is a readable copy, rewritten on every save. Make changes in the app.';
+var NOTE_COPY = 'Built by IronPulse from your data on every save. Edits here are replaced.';
+var NOTE_ACCESS = 'Sign-ins and refused requests, newest first. The last ' + MAX_ACCESS_ROWS + ' are kept.';
+var WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/* ======================= Entry points ======================= */
+
+function doGet(e) {
+  var params = (e && e.parameter) || {};
+  if (params.mode === 'signin') return signInPage_(params);
+  return json_(ping_());
+}
+
+function doPost(e) {
+  var body;
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (err) {
+    return json_({ ok: false, error: 'bad-request' });
+  }
+  if (!body || typeof body !== 'object') return json_({ ok: false, error: 'bad-request' });
+  if (body.action === 'ping') return json_(ping_());
+
+  var session = checkSession_(body.session);
+  if (!session) {
+    var action = /^[a-z]{1,20}$/.test(String(body.action)) ? body.action : 'other';
+    logAccess_('Request refused', sessionProblem_(body.session) + ' · ' + action);
+    return json_({ ok: false, error: 'not-signed-in' });
+  }
+
+  try {
+    switch (body.action) {
+      case 'whoami':
+        return json_({ ok: true, version: BRIDGE_VERSION, expiresAt: new Date(session.exp).toISOString(), sheet: sheetInfo_() });
+      case 'pull':
+        if (!allow_('sync', SYNC_PER_HOUR)) return json_({ ok: false, error: 'rate-limited' });
+        return json_(pull_());
+      case 'push':
+        if (!allow_('sync', SYNC_PER_HOUR)) return json_({ ok: false, error: 'rate-limited' });
+        return json_(push_(body));
+      case 'ai':
+        var limit = Number(props_().getProperty('AI_PER_HOUR')) || AI_PER_HOUR_DEFAULT;
+        if (!allow_('ai', limit)) return json_({ ok: false, error: 'rate-limited', message: 'AI limit reached (' + limit + ' an hour). Try again later.' });
+        return json_(ai_(body.request));
+      default:
+        return json_({ ok: false, error: 'unknown-action' });
+    }
+  } catch (err) {
+    return json_({ ok: false, error: 'script-error', message: String(err && err.message || err).slice(0, 200) });
+  }
+}
+
+/** Run once from the editor (select setup → Run) to create the tabs and grant permissions. Safe to run again. */
+function setup() {
+  secret_();
+  accessTab_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { save_(load_(), true); } finally { lock.releaseLock(); }
+}
+
+/* ======================= Helpers ======================= */
+
+function props_() {
+  return PropertiesService.getScriptProperties();
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function ping_() {
+  return { ok: true, app: 'ironpulse', version: BRIDGE_VERSION, hasKey: !!props_().getProperty('GEMINI_API_KEY') };
+}
+
+function sheetInfo_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss ? { id: ss.getId(), name: ss.getName() } : null;
+}
+
+function esc_(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+/* ======================= Sessions ======================= */
+
+function secret_() {
+  var p = props_();
+  var s = p.getProperty('SESSION_SECRET');
+  if (!s) {
+    s = Utilities.getUuid() + Utilities.getUuid();
+    p.setProperty('SESSION_SECRET', s);
+  }
+  return s;
+}
+
+function b64_(bytes) {
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+}
+
+function unb64_(s) {
+  while (s.length % 4) s += '=';
+  return Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString();
+}
+
+function hmac_(text) {
+  return b64_(Utilities.computeHmacSha256Signature(text, secret_()));
+}
+
+/** Compare without stopping at the first different character. */
+function same_(a, b) {
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function makeSession_() {
+  var now = Date.now();
+  var body = b64_(Utilities.newBlob(JSON.stringify({ v: 1, iat: now, exp: now + SESSION_HOURS * 3600 * 1000 })).getBytes());
+  return body + '.' + hmac_(body);
+}
+
+function checkSession_(token) {
+  if (typeof token !== 'string' || token.length > 500) return null;
+  var parts = token.split('.');
+  if (parts.length !== 2) return null;
+  if (!same_(hmac_(parts[0]), parts[1])) return null;
+  try {
+    var p = JSON.parse(unb64_(parts[0]));
+    return p && p.exp > Date.now() ? p : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+/** Why a session was refused, for the Access tab. */
+function sessionProblem_(token) {
+  if (typeof token !== 'string' || !token) return 'no session';
+  var parts = token.split('.');
+  if (token.length > 500 || parts.length !== 2 || !same_(hmac_(parts[0]), parts[1])) return 'invalid session (made up, or from before the secret changed)';
+  return 'expired session';
+}
+
+/** True only when the person viewing is the script's owner. */
+function visitorIsOwner_() {
+  var active = '';
+  var effective = '';
+  try { active = Session.getActiveUser().getEmail() || ''; } catch (err) {}
+  try { effective = Session.getEffectiveUser().getEmail() || ''; } catch (err) {}
+  return active !== '' && active === effective;
+}
+
+function allowedOrigins_() {
+  var list = [APP_ORIGIN];
+  var extra = props_().getProperty('ALLOWED_ORIGIN') || '';
+  extra.split(',').forEach(function (o) { if (o.trim()) list.push(o.trim()); });
+  return list.map(function (o) { return o.replace(/\/+$/, ''); });
+}
+
+function page_(title, html) {
+  return HtmlService.createHtmlOutput(
+    '<base target="_top"><div style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:48px auto;padding:0 20px;color:#111">' +
+      '<p style="font-weight:800;letter-spacing:.08em;font-size:12px;color:#666;margin:0 0 8px">IRONPULSE</p>' +
+      '<h2 style="margin:0 0 12px">' + esc_(title) + '</h2>' + html + '</div>'
+  ).setTitle('IronPulse sign-in');
+}
+
+/** Just the site part of an address, safe to write in the sheet. */
+function originOf_(s) {
+  var m = /^(https?:\/\/[a-z0-9.\-]+(:\d{1,5})?)/i.exec(String(s || ''));
+  return m ? m[1].toLowerCase() : '(no web address)';
+}
+
+function signInPage_(params) {
+  var from = originOf_(params['return']);
+  if (!visitorIsOwner_()) {
+    logAccess_('Sign-in refused: not the owner', 'to ' + from);
+    return page_('This isn\'t your IronPulse sheet',
+      '<p>Only the Google account that owns this sheet can sign in here.</p>' +
+      '<p style="color:#555">If it is yours: open this page in a browser window signed into <b>only</b> that Google account. ' +
+      'Several accounts in one window can confuse Google.</p>');
+  }
+  var ret = String(params['return'] || '');
+  var ok = allowedOrigins_().some(function (o) { return ret.indexOf(o + '/') === 0; });
+  if (!ok) {
+    logAccess_('Sign-in refused: unknown site', 'to ' + from);
+    return page_('Unknown app address',
+      '<p>This sheet only signs in to ' + allowedOrigins_().map(function (o) { return '<code>' + esc_(o) + '</code>'; }).join(', ') + '.</p>' +
+      '<p style="color:#555">To allow another address, add it to the <code>ALLOWED_ORIGIN</code> script property.</p>');
+  }
+  var url = ret.split('#')[0] + '#ip_session=' + encodeURIComponent(makeSession_());
+  var info = sheetInfo_();
+  logAccess_('Signed in', 'to ' + from);
+  return page_('You\'re signed in',
+    '<p>IronPulse can use <b>' + esc_(info ? info.name : 'your sheet') + '</b> for the next ' + SESSION_HOURS + ' hours.</p>' +
+    '<p><a href="' + esc_(url) + '" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:700">Continue to IronPulse</a></p>');
+}
+
+/* ======================= Rate limits ======================= */
+
+function allow_(bucket, perHour) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return false;
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = 'rl:' + bucket + ':' + Math.floor(Date.now() / 3600000);
+    var n = Number(cache.get(key)) || 0;
+    if (n >= perHour) return false;
+    cache.put(key, String(n + 1), 3700);
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ======================= Sheet storage ======================= */
+
+function heads_(name) {
+  return COLS[name].map(function (c) { return c[0]; });
+}
+
+function tab_(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(name) || ss.insertSheet(name);
+}
+
+/** A tab's rows, with its columns found by header name (any case). */
+function table_(name) {
+  var sh = tab_(name);
+  var n = sh.getLastRow();
+  var c = sh.getLastColumn();
+  var t = { sh: sh, at: {}, rows: [] };
+  if (n < 1 || c < 1) return t;
+  var all = sh.getRange(1, 1, n, c).getValues();
+  all[0].forEach(function (h, i) {
+    var k = String(h).trim().toLowerCase();
+    if (k && !(k in t.at)) t.at[k] = i;
+  });
+  t.rows = all.slice(1);
+  return t;
+}
+
+function cell_(t, row, name) {
+  var i = t.at[name.toLowerCase()];
+  return i === undefined ? '' : row[i];
+}
+
+function isDate_(v) {
+  return Object.prototype.toString.call(v) === '[object Date]';
+}
+
+/** A time read from the sheet, as ISO text. */
+function iso_(v) {
+  if (isDate_(v)) return isNaN(v.getTime()) ? '' : v.toISOString();
+  return String(v == null ? '' : v);
+}
+
+/** A time to show in the sheet (in the sheet's own time zone). */
+function date_(v) {
+  if (isDate_(v)) return v;
+  if (!v) return '';
+  var d = new Date(v);
+  return isNaN(d.getTime()) ? str_(v, 40) : d;
+}
+
+function num_(v) {
+  if (v === '' || v == null || typeof v === 'boolean') return '';
+  var n = Number(v);
+  return isFinite(n) ? n : '';
+}
+
+function list_(a) {
+  return Array.isArray(a) ? a.slice(0, 40).map(function (x) { return str_(x, 60); }).join(', ') : '';
+}
+
+function chunks_(text) {
+  var out = [];
+  for (var i = 0; i < text.length; i += CELL_CHARS) out.push(text.slice(i, i + CELL_CHARS));
+  return out.length ? out : [''];
+}
+
+function isTrue_(v) {
+  return v === true || v === 'TRUE' || v === 'true';
+}
+
+function str_(v, max) {
+  return String(v == null ? '' : v).slice(0, max || 200);
+}
+
+/** Everything saved in the sheet. Rows that no longer parse are kept as they are. */
+function load_() {
+  var P = table_(TAB_PROFILES);
+  var W = table_(TAB_WORKOUTS);
+  var C = table_(TAB_CHAT);
+  var d = { profiles: [], workouts: [], chat: [] };
+  P.rows.forEach(function (r) {
+    var id = str_(cell_(P, r, 'profileId'), 100);
+    var j = P.at.json;
+    if (!id || j === undefined) return;
+    var parts = Math.max(1, Number(cell_(P, r, 'parts')) || 1);
+    var text = r.slice(j, j + parts).join('');
+    var core = null;
+    try { core = JSON.parse(text); } catch (err) {}
+    d.profiles.push({ id: id, core: core && typeof core === 'object' ? core : null, text: text, deleted: isTrue_(cell_(P, r, 'deleted')), updated: iso_(cell_(P, r, 'updated') || cell_(P, r, 'updatedAt')) });
+  });
+  W.rows.forEach(function (r) {
+    var id = str_(cell_(W, r, 'workoutId'), 100);
+    if (!id) return;
+    var text = String(cell_(W, r, 'json'));
+    var w = null;
+    try { w = JSON.parse(text); } catch (err) {}
+    d.workouts.push({ id: id, profileId: str_(cell_(W, r, 'profileId'), 100), w: w && typeof w === 'object' ? w : null, text: text, deleted: isTrue_(cell_(W, r, 'deleted')), updated: iso_(cell_(W, r, 'updated') || cell_(W, r, 'updatedAt')) });
+  });
+  C.rows.forEach(function (r) {
+    var id = str_(cell_(C, r, 'messageId'), 100);
+    if (!id) return;
+    d.chat.push({ id: id, profileId: str_(cell_(C, r, 'profileId'), 100), ts: iso_(cell_(C, r, 'timestamp') || cell_(C, r, 'at')), role: cell_(C, r, 'role') === 'model' ? 'model' : 'user', text: String(cell_(C, r, 'text')), deleted: isTrue_(cell_(C, r, 'deleted')) });
+  });
+  return d;
+}
+
+function pull_() {
+  var d = load_();
+  var byProfile = {};
+  var profiles = [];
+  d.profiles.forEach(function (p) {
+    if (p.deleted || !p.core) return;
+    var core = p.core;
+    core.id = p.id;
+    core.workoutHistory = [];
+    core.chatHistory = [];
+    byProfile[p.id] = core;
+    profiles.push(core);
+  });
+  d.workouts.forEach(function (w) {
+    var p = byProfile[w.profileId];
+    if (p && !w.deleted && w.w) p.workoutHistory.push(w.w);
+  });
+  d.chat.forEach(function (m) {
+    var p = byProfile[m.profileId];
+    if (p && !m.deleted) p.chatHistory.push({ id: m.id, role: m.role, text: m.text, timestamp: m.ts });
+  });
+  profiles.forEach(function (p) {
+    p.workoutHistory.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    p.chatHistory.sort(function (a, b) { return String(a.timestamp).localeCompare(String(b.timestamp)); });
+    p.chatHistory = p.chatHistory.slice(-100);
+  });
+  return { ok: true, profiles: profiles, sheet: sheetInfo_(), syncedAt: new Date().toISOString() };
+}
+
+/**
+ * body.profiles: [{ id, name, core, workouts: [changed or new], workoutIds: [all current], chat: [new messages], clearChat }]
+ * Rows are never removed: a workout or profile missing from the request is marked deleted, so it can be restored.
+ */
+function push_(body) {
+  var list = Array.isArray(body.profiles) ? body.profiles.slice(0, 20) : null;
+  if (!list) return { ok: false, error: 'bad-request' };
+  var now = new Date().toISOString();
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  try {
+    var d = load_();
+    var setsChanged = false;
+    var pIndex = {};
+    d.profiles.forEach(function (p, i) { pIndex[p.id] = i; });
+    var wIndex = {};
+    d.workouts.forEach(function (w, i) { wIndex[w.id] = i; });
+    var cIndex = {};
+    d.chat.forEach(function (m, i) { cIndex[m.id] = i; });
+    var sentIds = {};
+
+    list.forEach(function (p) {
+      if (!p || typeof p.id !== 'string' || !p.id || !p.core || typeof p.core !== 'object') return;
+      var id = str_(p.id, 100);
+      sentIds[id] = true;
+      var rec = { id: id, core: p.core, text: JSON.stringify(p.core), deleted: false, updated: now };
+      var old = id in pIndex ? d.profiles[pIndex[id]] : null;
+      if (!old || old.deleted || !old.core || old.core.name !== p.core.name || old.core.unit !== p.core.unit) setsChanged = true;
+      if (old) d.profiles[pIndex[id]] = rec;
+      else { pIndex[id] = d.profiles.length; d.profiles.push(rec); }
+
+      (Array.isArray(p.workouts) ? p.workouts : []).forEach(function (w) {
+        if (!w || typeof w.id !== 'string' || !w.id) return;
+        var text = JSON.stringify(w);
+        if (text.length > CELL_CHARS) return; // a single workout this big is not real data
+        var wrec = { id: str_(w.id, 100), profileId: id, w: w, text: text, deleted: false, updated: now };
+        if (wrec.id in wIndex) d.workouts[wIndex[wrec.id]] = wrec;
+        else { wIndex[wrec.id] = d.workouts.length; d.workouts.push(wrec); }
+        setsChanged = true;
+      });
+      if (Array.isArray(p.workoutIds)) {
+        var keep = {};
+        p.workoutIds.forEach(function (x) { keep[x] = true; });
+        d.workouts.forEach(function (w) {
+          if (w.profileId === id && !keep[w.id] && !w.deleted) { w.deleted = true; w.updated = now; setsChanged = true; }
+        });
+      }
+
+      if (p.clearChat) d.chat.forEach(function (m) { if (m.profileId === id) m.deleted = true; });
+      (Array.isArray(p.chat) ? p.chat : []).forEach(function (m) {
+        if (!m || typeof m.id !== 'string' || !m.id) return;
+        var crec = { id: str_(m.id, 100), profileId: id, ts: str_(m.timestamp, 40), role: m.role === 'model' ? 'model' : 'user', text: str_(m.text, CELL_CHARS), deleted: false };
+        if (crec.id in cIndex) d.chat[cIndex[crec.id]] = crec;
+        else { cIndex[crec.id] = d.chat.length; d.chat.push(crec); }
+      });
+    });
+
+    if (body.allProfiles === true) {
+      d.profiles.forEach(function (p) {
+        if (!sentIds[p.id] && !p.deleted) { p.deleted = true; p.updated = now; setsChanged = true; }
+      });
+    }
+
+    save_(d, setsChanged);
+    return { ok: true, syncedAt: now, sheet: sheetInfo_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Write the data tabs and rebuild the readable ones. The Sets tab is only rebuilt when workouts changed. */
+function save_(d, rebuildSets) {
+  var names = {};
+  var units = {};
+  var live = [];
+  d.profiles.forEach(function (p) {
+    if (p.deleted || !p.core) return;
+    names[p.id] = str_(p.core.name, 100);
+    units[p.id] = p.core.unit === 'lbs' ? 'lbs' : 'kg';
+    live.push(p);
+  });
+  var counts = {};
+  d.workouts.forEach(function (w) { if (!w.deleted) counts[w.profileId] = (counts[w.profileId] || 0) + 1; });
+  var byDate = function (a, b) { return String(b.w ? b.w.date : '').localeCompare(String(a.w ? a.w.date : '')); };
+  var workouts = d.workouts.slice().sort(byDate);
+
+  write_(TAB_PROFILES, d.profiles.map(function (p) {
+    var c = p.core || {};
+    var plan = c.quarterPlan && typeof c.quarterPlan === 'object' ? c.quarterPlan : {};
+    var injuries = Array.isArray(c.injuries) ? c.injuries.filter(function (x) { return x && x.active !== false; }).map(function (x) { return str_(x.area, 60); }).join(', ') : '';
+    var parts = chunks_(p.text);
+    return [str_(c.name, 100), num_(c.age), str_(c.experienceLevel, 40), str_(c.unit, 10), list_(c.goals), list_(c.equipment), injuries,
+      str_(plan.title, 200), num_(plan.currentWeek), str_(plan.startDate, 20), counts[p.id] || 0, date_(p.updated), p.deleted,
+      p.id, parts.length].concat(parts);
+  }));
+
+  write_(TAB_WORKOUTS, workouts.map(function (r) {
+    var w = r.w || {};
+    var ex = Array.isArray(w.exercises) ? w.exercises : [];
+    var done = 0;
+    ex.forEach(function (e) { (Array.isArray(e && e.sets) ? e.sets : []).forEach(function (s) { if (s && s.completed) done++; }); });
+    return [date_(w.date), names[r.profileId] || '', str_(w.dayName, 100), num_(w.weekNumber), num_(w.durationMinutes), num_(w.totalVolume),
+      units[r.profileId] || '', ex.length, done, str_(w.jointComfort, 30), r.deleted, date_(r.updated), r.id, r.profileId, r.text];
+  }));
+
+  write_(TAB_CHAT, d.chat.slice().sort(function (a, b) { return a.ts.localeCompare(b.ts); }).map(function (m) {
+    return [date_(m.ts), names[m.profileId] || '', m.role, m.text, m.deleted, m.id, m.profileId, m.ts];
+  }));
+
+  if (rebuildSets || !sameHead_(TAB_SETS)) {
+    var sets = [];
+    workouts.forEach(function (r) {
+      if (r.deleted || !r.w || !(r.profileId in names)) return;
+      var w = r.w;
+      (Array.isArray(w.exercises) ? w.exercises : []).forEach(function (e, i) {
+        if (!e) return;
+        (Array.isArray(e.sets) ? e.sets : []).forEach(function (s, k) {
+          if (!s) return;
+          sets.push([date_(w.date), names[r.profileId], str_(w.dayName, 100), num_(w.weekNumber), i + 1, str_(e.exerciseName, 120), str_(e.block, 40), k + 1,
+            num_(s.weight), units[r.profileId], num_(s.reps), num_(s.rpe), !!s.completed, r.id]);
+        });
+      });
+    });
+    write_(TAB_SETS, sets);
+  }
+
+  var routine = [];
+  var injuries = [];
+  live.forEach(function (p) {
+    var c = p.core;
+    var plan = c.quarterPlan && typeof c.quarterPlan === 'object' ? c.quarterPlan : {};
+    var byPhase = plan.phaseRoutines && typeof plan.phaseRoutines === 'object' ? plan.phaseRoutines : {};
+    var weekdays = plan.dayWeekdays && typeof plan.dayWeekdays === 'object' ? plan.dayWeekdays : {};
+    var groups = (Array.isArray(plan.phases) ? plan.phases : []).filter(function (ph) {
+      return ph && Array.isArray(byPhase[ph.id]) && byPhase[ph.id].length;
+    }).map(function (ph) {
+      return { phase: str_(ph.name, 100), weeks: num_(ph.startWeek) + '–' + num_(ph.endWeek), days: byPhase[ph.id] };
+    });
+    if (!groups.length) groups = [{ phase: '', weeks: '', days: Array.isArray(c.routineDays) ? c.routineDays : [] }];
+    groups.forEach(function (g) {
+      g.days.forEach(function (day) {
+        if (!day) return;
+        var wd = typeof day.weekday === 'number' ? day.weekday : weekdays[day.id];
+        (Array.isArray(day.exercises) ? day.exercises : []).forEach(function (e, i) {
+          if (!e) return;
+          routine.push([names[p.id], g.phase, g.weeks, str_(day.dayName, 100), WEEKDAYS[wd] || '', i + 1, str_(e.section, 20), str_(e.exerciseName, 120),
+            str_(e.block, 40), num_(e.targetSets), str_(e.targetReps, 20), num_(e.restSeconds), str_(e.track, 60), str_(e.notes, 500)]);
+        });
+      });
+    });
+    (Array.isArray(c.injuries) ? c.injuries : []).forEach(function (x) {
+      if (x) injuries.push([names[p.id], str_(x.area, 100), str_(x.severity, 20), x.active !== false, str_(x.notes, 500)]);
+    });
+  });
+  write_(TAB_ROUTINE, routine);
+  write_(TAB_INJURIES, injuries);
+}
+
+function sameHead_(name) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!sh || sh.getLastColumn() < 1) return false;
+  var head = heads_(name);
+  return sh.getRange(1, 1, 1, head.length).getValues()[0].join('|') === head.join('|');
+}
+
+/** Make room for rows × cols of data (new sheets have 1,000 rows and 26 columns). */
+function fit_(sh, rows, cols) {
+  var maxR = sh.getMaxRows();
+  var maxC = sh.getMaxColumns();
+  if (maxR < rows) sh.insertRowsAfter(maxR, rows - maxR);
+  if (maxC < cols) sh.insertColumnsAfter(maxC, cols - maxC);
+  return maxC < cols;
+}
+
+/** Replace a tab's contents with these rows, in the layout from COLS. */
+function write_(name, rows) {
+  var cols = COLS[name];
+  var head = heads_(name);
+  var fresh = !sameHead_(name);
+  var sh = tab_(name);
+  var width = head.length;
+  rows.forEach(function (r) { if (r.length > width) width = r.length; });
+  var grew = fit_(sh, rows.length + 1, width);
+  var lastR = sh.getLastRow();
+  var lastC = sh.getLastColumn();
+  if (lastR > 0 && lastC > 0) sh.getRange(1, 1, lastR, lastC).clearContent();
+  sh.getRange(1, 1, 1, head.length).setValues([head]);
+  if (rows.length) {
+    var padded = rows.map(function (r) {
+      var out = r.slice();
+      while (out.length < width) out.push('');
+      return out;
+    });
+    // Text columns stay text (so "8-12" isn't read as a date or "=…" as a formula); times show as dates.
+    var start = 0;
+    for (var i = 1; i <= width; i++) {
+      var kind = i < width ? (i < cols.length ? cols[i][1] : 't') : null;
+      var prev = start < cols.length ? cols[start][1] : 't';
+      if (kind === prev) continue;
+      if (prev === 't' || prev === 'd') sh.getRange(2, start + 1, rows.length, i - start).setNumberFormat(prev === 't' ? '@' : 'yyyy-mm-dd hh:mm');
+      start = i;
+    }
+    sh.getRange(2, 1, padded.length, width).setValues(padded);
+  }
+  if (fresh) dress_(sh, name);
+  else if (grew && RECORD_FROM[name]) hideRecord_(sh, name);
+}
+
+function hideRecord_(sh, name) {
+  var i = heads_(name).indexOf(RECORD_FROM[name]);
+  sh.hideColumns(i + 1, sh.getMaxColumns() - i);
+}
+
+/** Header, note, hidden columns, and a warning before anyone edits the tab by hand. */
+function dress_(sh, name) {
+  var head = heads_(name);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+  sh.getRange(1, 1).setNote(RECORD_FROM[name] ? NOTE_DATA : name === TAB_ACCESS ? NOTE_ACCESS : NOTE_COPY);
+  sh.showColumns(1, sh.getMaxColumns());
+  if (RECORD_FROM[name]) hideRecord_(sh, name);
+  if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) sh.protect().setDescription('IronPulse').setWarningOnly(true);
+}
+
+/* ======================= Access log ======================= */
+
+function accessTab_() {
+  var sh = tab_(TAB_ACCESS);
+  if (!sameHead_(TAB_ACCESS)) {
+    sh.getRange(1, 1, 1, 3).setValues([heads_(TAB_ACCESS)]);
+    dress_(sh, TAB_ACCESS);
+  }
+  return sh;
+}
+
+/** Note a sign-in or a refused request. Refusals are capped at 60 an hour so nobody can flood the sheet. */
+function logAccess_(event, details) {
+  try {
+    if (event !== 'Signed in' && !allow_('log', 60)) return;
+    var sh = accessTab_();
+    sh.insertRowAfter(1);
+    sh.getRange(2, 1, 1, 3).setNumberFormats([['yyyy-mm-dd hh:mm:ss', '@', '@']]).setValues([[new Date(), str_(event, 80), str_(details, 200)]]);
+    var last = sh.getLastRow();
+    if (last > MAX_ACCESS_ROWS + 1) sh.deleteRows(MAX_ACCESS_ROWS + 2, last - MAX_ACCESS_ROWS - 1);
+  } catch (err) {
+    // Logging must never stop a sign-in or a request.
+  }
+}
+
+/* ======================= Gemini ======================= */
+
+function contents_(raw) {
+  if (typeof raw === 'string') return [{ role: 'user', parts: [{ text: raw }] }];
+  if (!Array.isArray(raw)) return null;
+  var out = [];
+  raw.slice(-30).forEach(function (m) {
+    if (!m || !Array.isArray(m.parts)) return;
+    var text = m.parts.map(function (p) { return p && typeof p.text === 'string' ? p.text : ''; }).join('');
+    if (text) out.push({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: text }] });
+  });
+  return out.length ? out : null;
+}
+
+function ai_(req) {
+  if (!req || typeof req !== 'object') return { ok: false, error: 'bad-request' };
+  var key = props_().getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'no-key', message: 'Add GEMINI_API_KEY in your script\'s Script Properties.' };
+  var model = props_().getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  if (!/^[a-z0-9.\-]+$/i.test(model)) model = DEFAULT_MODEL;
+
+  var contents = contents_(req.contents);
+  if (!contents) return { ok: false, error: 'bad-request' };
+  var config = { maxOutputTokens: MAX_OUTPUT_TOKENS };
+  if (typeof req.temperature === 'number') config.temperature = Math.max(0, Math.min(2, req.temperature));
+  if (req.schema && typeof req.schema === 'object') {
+    config.responseMimeType = 'application/json';
+    config.responseSchema = req.schema;
+  }
+  var payload = { contents: contents, generationConfig: config };
+  if (typeof req.system === 'string' && req.system) payload.systemInstruction = { parts: [{ text: req.system.slice(0, 20000) }] };
+  var text = JSON.stringify(payload);
+  if (text.length > MAX_REQUEST_CHARS) return { ok: false, error: 'too-large' };
+
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    payload: text,
+    muteHttpExceptions: true,
+  });
+  var code = res.getResponseCode();
+  var data = {};
+  try { data = JSON.parse(res.getContentText()); } catch (err) {}
+  if (code !== 200) {
+    var msg = (data.error && data.error.message) || ('Gemini returned ' + code);
+    var kind = code === 429 ? 'quota' : (code === 400 || code === 403) && /key/i.test(msg) ? 'bad-key' : 'ai-error';
+    return { ok: false, error: kind, message: String(msg).replace(key, '***').slice(0, 300) };
+  }
+  var cand = data.candidates && data.candidates[0];
+  var out = cand && cand.content && Array.isArray(cand.content.parts)
+    ? cand.content.parts.map(function (p) { return p.text || ''; }).join('')
+    : '';
+  if (!out) return { ok: false, error: 'ai-empty', message: 'Gemini returned no answer' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') + '.' };
+  return { ok: true, text: out };
+}

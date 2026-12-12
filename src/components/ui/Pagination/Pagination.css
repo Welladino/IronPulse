@@ -1,0 +1,7 @@
+/* --- Pagination --- */
+.ip-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ip-pager-pages { display: flex; gap: 8px; }
+.ip-pager-pages button { min-width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); font-family: var(--font-mono); font-weight: 700; font-size: 13px; cursor: pointer; }
+.ip-pager-pages button[aria-current="page"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.ip-pager-pages button { background: transparent; box-shadow: none; border: 1px solid var(--line); }
+.ip-pager-pages button[aria-current="page"] { border-color: var(--ink); }

@@ -1,0 +1,27 @@
+/* --- Select / MultiSelect: sharp dropdowns --- */
+.ip-select-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.ip-select-wrap { display: inline-grid; gap: 8px; min-width: 200px; max-width: 100%; }
+.ip-select-wrap.is-block { display: grid; width: 100%; min-width: 0; }
+.ip-select { display: flex; align-items: center; gap: 8px; height: 46px; width: 100%; padding: 0 12px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color 160ms; }
+.ip-select:hover, .ip-select[aria-expanded="true"] { border-color: var(--ink); }
+.ip-select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.ip-select > svg { width: 16px; height: 16px; flex: none; color: var(--ink-faint); transition: transform 200ms; }
+.ip-select[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.ip-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip-select-value.is-placeholder { color: var(--ink-faint); font-weight: 500; }
+.ip-select-count { min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-sharp); background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.ip-select-menu { position: fixed; z-index: 75; overflow-y: auto; padding: 4px; border: 1px solid var(--ink); border-radius: var(--radius-sharp); background: var(--card); box-shadow: var(--shadow-float); animation: ip-select-in 160ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes ip-select-in { from { opacity: 0; transform: translateY(-4px); } }
+.ip-select-menu [role="option"] { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 2px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ip-select-menu [role="option"]:hover, .ip-select-menu [role="option"]:focus-visible { background: var(--surface-2); outline: none; }
+.ip-select-menu [role="option"][aria-selected="true"] { font-weight: 700; }
+.ip-select-menu [role="option"]:disabled { opacity: .4; cursor: not-allowed; }
+.ip-select-menu [role="option"] > svg { width: 16px; height: 16px; margin-left: auto; flex: none; }
+.ip-select-opt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ip-select-opt b { font-weight: inherit; }
+.ip-select-opt span { font-size: 12px; color: var(--ink-faint); font-weight: 500; }
+.ip-select-box { width: 18px; height: 18px; flex: none; border: 1.5px solid var(--line-strong); border-radius: 2px; display: grid; place-items: center; }
+.ip-select-box svg { width: 13px; height: 13px; }
+[aria-selected="true"] > .ip-select-box { background: var(--volt); border-color: var(--volt-edge); color: var(--on-volt); }
+.ip-select-foot { position: sticky; bottom: -4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px -4px -4px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--card); font-size: 12px; color: var(--ink-faint); }
+.ip-select-done { height: 30px; padding: 0 12px; border: 0; border-radius: 2px; background: var(--ink); color: var(--bg); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }

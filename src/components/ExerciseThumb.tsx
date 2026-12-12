@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Dumbbell } from "lucide-react";
 import { ExerciseDBItem } from "../types";
-import { getExerciseImageUrl } from "../lib/exerciseDb";
+import { getExerciseImageFallbackUrl, getExerciseImageUrl } from "../lib/exerciseDb";
 
 interface ExerciseThumbProps {
   exercise?: ExerciseDBItem;
@@ -15,12 +15,15 @@ export const ExerciseThumb: React.FC<ExerciseThumbProps> = ({
   sizeClass = "w-14 h-14",
 }) => {
   const [failed, setFailed] = useState(false);
-  const url = exercise?.images?.[0] ? getExerciseImageUrl(exercise.images[0]) : null;
+  const [useFallback, setUseFallback] = useState(false);
+  const primaryUrl = exercise?.images?.[0] ? getExerciseImageUrl(exercise.images[0]) : null;
+  const fallbackUrl = primaryUrl ? getExerciseImageFallbackUrl(primaryUrl) : null;
+  const url = useFallback ? fallbackUrl : primaryUrl;
 
   if (!url || failed) {
     return (
       <div
-        className={`${sizeClass} shrink-0 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center text-zinc-500`}
+        className={`${sizeClass} shrink-0 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center text-[var(--ink-faint)]`}
         aria-hidden="true"
       >
         <Dumbbell className="w-5 h-5" />
@@ -32,16 +35,14 @@ export const ExerciseThumb: React.FC<ExerciseThumbProps> = ({
 
   return (
     <div
-      className={`${sizeClass} shrink-0 rounded-xl overflow-hidden border border-zinc-800 relative ${
-        isYoga ? "bg-zinc-100 p-1" : "bg-zinc-900"
-      }`}
+      className={`${sizeClass} shrink-0 rounded-xl overflow-hidden border border-[var(--line)] relative bg-white ${isYoga ? "p-1" : ""}`}
     >
       <img
         src={url}
         alt={name}
         loading="lazy"
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => (!useFallback && fallbackUrl ? setUseFallback(true) : setFailed(true))}
         className={`w-full h-full ${isYoga ? "object-contain" : "object-cover"} object-center`}
       />
     </div>

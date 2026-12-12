@@ -1,308 +1,344 @@
-import React, { useMemo, useState } from "react";
-import { Search, ChevronDown } from "lucide-react";
+/* Guide: a wiki of articles and glossary terms. Contents on the left, reading on the right.
+ * The landing view is the index (articles + glossary A–Z); opening an article shows it in the right panel.
+ * Terms across the app open this page at the right article and section. Styles: src/styles/pages/guide.css. */
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, Clock, List, Search } from "lucide-react";
+import {
+  GUIDE_ARTICLES, GUIDE_CATEGORY_LABELS, GUIDE_CATEGORY_ORDER, GuideArticle, GuideCategory, ArticleSection, readMinutes, sectionId,
+} from "../lib/guideArticles";
+import { GLOSSARY, GLOSSARY_AZ, GlossaryTerm, splitTerms, termTarget, termsForArticle } from "../lib/glossary";
+import { AppLink, inYourPlan } from "../lib/guidePlan";
+import { UserProfile } from "../types";
+import { BottomSheet, Button, Callout, Chip, GuideTarget, InfoSection, PageInfo, Tag, Term, TextField, cx } from "./ui";
 
-type GuideCategory = "all" | "methods" | "splits" | "fundamentals";
+type Tab = "all" | GuideCategory;
+type View = { kind: "index" } | { kind: "article"; id: string };
 
-interface GuideEntry {
-  id: string;
-  category: Exclude<GuideCategory, "all">;
-  categoryLabel: string;
-  title: string;
-  summary: string;
-  quickFacts: string;
-  howToSteps: string[];
-  bestFor: string;
-  caution?: string;
+const byId = new Map(GUIDE_ARTICLES.map((a) => [a.id, a]));
+/** Articles in the order the contents list them, for Previous / Next. */
+const ORDERED = GUIDE_CATEGORY_ORDER.flatMap((c) => GUIDE_ARTICLES.filter((a) => a.category === c));
+const articleText = (a: GuideArticle) =>
+  [a.title, a.excerpt, ...a.keyFacts, ...a.sections.flatMap((s) => [s.heading ?? "", ...(s.paragraphs ?? []), ...(s.steps ?? []), ...(s.bullets ?? [])])].join(" ").toLowerCase();
+const termText = (t: GlossaryTerm) => [t.name, ...t.aliases, t.short].join(" ").toLowerCase();
+
+/** Marks the first mention of each glossary term across a whole article (not once per paragraph). */
+function makeTermMarker(skip: string[]) {
+  const seen = new Set(skip);
+  return (text: string) =>
+    splitTerms(text, seen).map((p, i) => {
+      if (typeof p === "string") return <React.Fragment key={i}>{p}</React.Fragment>;
+      seen.add(p.id);
+      return <Term key={i} id={p.id}>{p.text}</Term>;
+    });
 }
 
-const GUIDE_ENTRIES: GuideEntry[] = [
-  {
-    id: "pnf-stretching",
-    category: "methods",
-    categoryLabel: "Training Method",
-    title: "PNF Stretching (Contract–Relax)",
-    summary:
-      "Proprioceptive Neuromuscular Facilitation unlocks deeper range of motion faster than passive stretching by briefly contracting the target muscle before relaxing into the stretch.",
-    quickFacts: "10s hold + 6s gentle push + 20–30s stretch · 2–3 rounds per side",
-    howToSteps: [
-      "Ease into a mild, pain-free passive stretch on the target muscle (e.g., hamstring or chest) and hold for 10 seconds.",
-      "Without moving the joint, gently contract the stretched muscle at 20–40% effort against a strap, wall, or your own hand for 6 seconds.",
-      "Exhale slowly and completely relax the tension for 2 seconds.",
-      "Sink smoothly into a deeper range of motion for 20–30 seconds. Repeat 2–3 rounds.",
-    ],
-    bestFor: "Tight hamstrings, hips, shoulders, and post-workout cooldowns.",
-    caution: "Never force to 100% effort or push through sharp joint pain; moderate tension is enough.",
-  },
-  {
-    id: "flexibility-vs-mobility",
-    category: "fundamentals",
-    categoryLabel: "How to Train",
-    title: "Flexibility vs. Mobility (and Yoga Flow)",
-    summary:
-      "Flexibility is how far a muscle or joint can stretch passively. Mobility is your active strength and control inside that full range of motion.",
-    quickFacts: "Passive stretch = Flexibility · Active end-range control = Mobility",
-    howToSteps: [
-      "Use dynamic mobility drills (arm circles, thoracic rotations, hip CARs) before lifting to lubricate joints without fatiguing muscles.",
-      "Use Yoga Flow & Breathwork on dedicated recovery days to coordinate nasal breathing (4s inhale / 6s exhale) with long muscle lines.",
-      "Use PNF or static stretching after training or at the end of a workout when muscles are warm.",
-    ],
-    bestFor: "Desk stiffness, squat depth, overhead shoulder comfort, and longevity.",
-  },
-  {
-    id: "arnold-split",
-    category: "splits",
-    categoryLabel: "Workout Split",
-    title: "Arnold Split (Chest & Back · Shoulders & Arms · Legs)",
-    summary:
-      "Popularized by Arnold Schwarzenegger, this 6-day split pairs opposing (antagonist) upper-body muscles together and trains legs separately so every major muscle group gets hit twice a week.",
-    quickFacts: "6 days/week · Antagonist supersets · High volume",
-    howToSteps: [
-      "Day 1 & 4 — Chest & Back: Alternate bench/incline presses with rows/pulldowns so one muscle rests while the opposite works.",
-      "Day 2 & 5 — Shoulders & Arms: Overhead presses, lateral raises, biceps curls, and triceps extensions in one focused upper session.",
-      "Day 3 & 6 — Legs & Core: Squats, hinges, leg presses, curls, calves, and core bracing, followed by Day 7 rest or light mobility.",
-    ],
-    bestFor: "Intermediate to advanced lifters wanting extra arm/shoulder focus and high training frequency.",
-    caution: "Demanding on joints and recovery—if sleep or joint comfort dips, switch to Upper/Lower or add a mid-week rest day.",
-  },
-  {
-    id: "stamina-cardio",
-    category: "fundamentals",
-    categoryLabel: "How to Train",
-    title: "Stamina & Cardio (Zone 2 Base vs. HIIT)",
-    summary:
-      "Stamina is built on two complementary engines: a steady aerobic base (Zone 2) that speeds recovery between sets, and high-intensity intervals (HIIT) that push peak work capacity.",
-    quickFacts: "Zone 2: 25–45 min conversational · HIIT: 10–20 min intervals",
-    howToSteps: [
-      "Zone 2 (Aerobic Base): Keep heart rate around 60–70% max—you should be able to speak in short sentences without gasping. Builds endurance and capillary recovery.",
-      "HIIT / Conditioning Circuits: Alternate 20–40s hard effort (sled, rower, assault bike, kettlebell swings) with 40–80s easy recovery for 6–10 rounds.",
-      "Keep heavy leg lifting and max-effort HIIT separated when possible, or put short finishers after lifting rather than exhausting legs right before squats.",
-    ],
-    bestFor: "Heart health, fat loss, better work capacity between heavy sets, and athletic endurance.",
-  },
-  {
-    id: "ppl-split",
-    category: "splits",
-    categoryLabel: "Workout Split",
-    title: "Push / Pull / Legs (PPL)",
-    summary:
-      "Groups movements by mechanical pattern so pressing, pulling, and lower-body muscles get clean focus and predictable recovery windows.",
-    quickFacts: "3 to 6 days/week · Clean movement synergy · Very adaptable",
-    howToSteps: [
-      "Push: Chest, front/side delts, triceps (presses, dips, lateral raises, pushdowns).",
-      "Pull: Lats, upper back, rear delts, biceps (pulldowns, rows, face pulls, curls).",
-      "Legs: Quads, hamstrings, glutes, calves, and core stability.",
-    ],
-    bestFor: "Strength and hypertrophy lifters who enjoy structured 3-day or 6-day rotations.",
-  },
-  {
-    id: "upper-lower-fullbody",
-    category: "splits",
-    categoryLabel: "Workout Split",
-    title: "Full Body & Upper / Lower Splits",
-    summary:
-      "Full Body hits all major patterns 2–3 times weekly in fewer gym visits; Upper / Lower splits work into 4 balanced sessions with plenty of rest days.",
-    quickFacts: "Full Body: 2–3 days/wk · Upper / Lower: 4 days/wk",
-    howToSteps: [
-      "Full Body (2–3 days): Pick 1 squat/hinge, 1 horizontal/vertical push, 1 pull, plus 1–2 core or mobility finishers per workout.",
-      "Upper / Lower (4 days): Alternate Upper A, Lower A, rest, Upper B, Lower B—easy to pair with dedicated Yoga or Stamina days.",
-    ],
-    bestFor: "Busy schedules, beginners, gradual 12-week quarter starts, and multi-track athletes.",
-  },
-  {
-    id: "slow-eccentric-isometric",
-    category: "methods",
-    categoryLabel: "Training Method",
-    title: "Slow Eccentric & Isometric Tempo",
-    summary:
-      "Controlling the lowering phase (3–4 seconds down) and pausing briefly at the hardest point removes momentum, builds tendon resilience, and spares sore joints.",
-    quickFacts: "3–1–1 tempo · Lower injury risk · Great mind–muscle control",
-    howToSteps: [
-      "Lower the weight smoothly for a full 3-second count (eccentric phase).",
-      "Pause for 1–2 seconds at the stretched or bottom position without bouncing.",
-      "Drive up cleanly under control for 1 second without locking joints aggressively.",
-    ],
-    bestFor: "Rehabbing tender shoulders/knees, hypertrophy with lighter loads, and mastering technique.",
-  },
-  {
-    id: "supersets-drop-plyo",
-    category: "methods",
-    categoryLabel: "Training Method",
-    title: "Supersets, Drop Sets & Plyometrics",
-    summary:
-      "Intensity and density techniques let you pack more work into less time or recruit fast-twitch muscle fibers—best used selectively.",
-    quickFacts: "Supersets save time · Drop sets finish isolation · Plyos train power",
-    howToSteps: [
-      "Supersets (A1/A2): Pair non-competing muscles (e.g., Dumbbell Row + Push-Up) with 30–45s between movements.",
-      "Drop Sets: Only on the final set of safe isolation exercises (curls, lateral raises, cable pushdowns)—reach near failure, drop weight 20–30%, and do 6–8 extra clean reps.",
-      "Plyometrics & Power: Do explosive jumps, throws, or light speed work early in the session right after warm-up while your nervous system is fresh.",
-    ],
-    bestFor: "Time-crunched workouts, breaking hypertrophy plateaus, and athletic explosiveness.",
-    caution: "Avoid drop sets on heavy spinal compounds like barbell squats or deadlifts.",
-  },
-  {
-    id: "how-to-train-overload",
-    category: "fundamentals",
-    categoryLabel: "How to Train",
-    title: "Progressive Overload, RPE & Deload Weeks",
-    summary:
-      "Muscles and stamina adapt when demand rises gradually over weeks—not from maxing out every single workout.",
-    quickFacts: "RPE 7–9 working sets · Track reps & weight · Deload Weeks 11–12",
-    howToSteps: [
-      "Order every workout smartly: Rehab/Warm-up first -> Heavy Compounds -> Targeted Isolation -> Core/Stamina -> Flexibility cooldown.",
-      "Aim for RPE 7–8.5 (leaving 1–3 clean reps in reserve) on most sets. Once you hit the top of your target rep range cleanly across all sets, add a small increment of weight next week.",
-      "Respect Dual Rest Timers: rest longer between heavy sets (90–180s) so performance stays high, and use transition rest to set up the next station.",
-      "Take Deload Weeks (Phase 4 in the 12-week calendar) seriously—cutting 1 set and easing intensity lets tendons and your nervous system rebound stronger.",
-    ],
-    bestFor: "Consistent long-term strength and physique progress without burnout.",
-  },
-];
-
-const CATEGORY_TABS: { id: GuideCategory; label: string }[] = [
-  { id: "all", label: "All Topics" },
-  { id: "methods", label: "Methods & PNF" },
-  { id: "splits", label: "Workout Splits" },
-  { id: "fundamentals", label: "How to Train" },
-];
-
-export const TrainingGuideTab: React.FC = () => {
-  const [category, setCategory] = useState<GuideCategory>("all");
-  const [query, setQuery] = useState("");
-  const [expandedId, setExpandedId] = useState<string>("pnf-stretching");
-
-  const filteredEntries = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return GUIDE_ENTRIES.filter((entry) => {
-      if (category !== "all" && entry.category !== category) return false;
-      if (!q) return true;
-      return (
-        entry.title.toLowerCase().includes(q) ||
-        entry.summary.toLowerCase().includes(q) ||
-        entry.bestFor.toLowerCase().includes(q) ||
-        entry.howToSteps.some((s) => s.toLowerCase().includes(q))
-      );
-    });
-  }, [category, query]);
-
+// ------------------------------------------------------------------ Contents (left panel, and the phone drawer)
+function Contents({ view, tab, query, onQuery, onIndex, onArticle, onSection }: {
+  view: View;
+  tab: Tab;
+  query: string;
+  onQuery: (q: string) => void;
+  onIndex: (tab: Tab) => void;
+  onArticle: (id: string) => void;
+  onSection: (id: string) => void;
+}) {
+  const openId = view.kind === "article" ? view.id : null;
   return (
-    <div className="space-y-7">
-      {/* Header */}
-      <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-          Training Guide
-        </h1>
-        <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
-          Clear breakdowns of PNF stretching, flexibility vs. mobility, the Arnold Split, stamina & cardio zones, and how to structure your sessions.
-        </p>
+    <nav className="ip-gd-contents" aria-label="Guide contents">
+      <TextField icon={Search} label="Search the guide" hideLabel placeholder="Search the guide" value={query} onChange={onQuery} />
+      <div className="ip-gd-navg">
+        <button type="button" className={cx("ip-gd-link", view.kind === "index" && tab === "all" && !query && "is-on")} onClick={() => onIndex("all")}>
+          <BookOpen aria-hidden />Glossary A–Z <small>{GLOSSARY.length}</small>
+        </button>
       </div>
-
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {CATEGORY_TABS.map((tab) => {
-            const active = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold whitespace-nowrap transition-colors ${
-                  active
-                    ? "bg-lime-400 text-zinc-950 border-lime-400"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative sm:w-72">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search PNF, Arnold, Zone 2..."
-            className="w-full min-h-[42px] pl-10 pr-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-lime-400"
-          />
-        </div>
-      </div>
-
-      {/* Guide List */}
-      {filteredEntries.length === 0 ? (
-        <div className="py-12 text-center text-sm text-zinc-500 border border-dashed border-zinc-800 rounded-3xl">
-          No topics match &ldquo;{query}&rdquo;. Try clearing your search.
-        </div>
-      ) : (
-        <section className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl divide-y divide-zinc-800/70">
-          {filteredEntries.map((entry) => {
-            const isOpen = expandedId === entry.id || query.trim().length > 0;
-            return (
-              <article key={entry.id} className="p-5 sm:p-6">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedId((prev) => (prev === entry.id ? "" : entry.id))
-                  }
-                  aria-expanded={isOpen}
-                  className="w-full text-left flex items-start justify-between gap-4"
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="text-xs font-medium text-lime-400">
-                      {entry.categoryLabel} · {entry.quickFacts}
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-semibold text-white">
-                      {entry.title}
-                    </h2>
-                    <p className="text-sm text-zinc-400 leading-relaxed max-w-3xl">
-                      {entry.summary}
-                    </p>
-                  </div>
-                  <ChevronDown
-                    className={`w-5 h-5 text-zinc-500 shrink-0 mt-1 transition-transform ${
-                      isOpen ? "rotate-180 text-lime-400" : ""
-                    }`}
-                  />
+      {GUIDE_CATEGORY_ORDER.map((cat) => {
+        const items = GUIDE_ARTICLES.filter((a) => a.category === cat);
+        if (!items.length) return null;
+        return (
+          <div key={cat} className="ip-gd-navg">
+            <button type="button" className={cx("ip-label ip-gd-cat", view.kind === "index" && tab === cat && "is-on")} onClick={() => onIndex(cat)}>
+              {GUIDE_CATEGORY_LABELS[cat]}
+            </button>
+            {items.map((a) => (
+              <React.Fragment key={a.id}>
+                <button type="button" className={cx("ip-gd-link", openId === a.id && "is-on")} aria-current={openId === a.id ? "page" : undefined} onClick={() => onArticle(a.id)}>
+                  {a.title}
                 </button>
-
-                {isOpen && (
-                  <div className="mt-5 pt-4 border-t border-zinc-800/70 space-y-4 max-w-3xl">
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-semibold text-zinc-300">
-                        How to Apply It
-                      </h3>
-                      <ol className="space-y-2 text-sm text-zinc-300">
-                        {entry.howToSteps.map((step, i) => (
-                          <li key={i} className="leading-relaxed">
-                            <span className="font-mono-num text-lime-400 mr-2">
-                              {i + 1}.
-                            </span>
-                            {step}
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-
-                    <div className="text-xs text-zinc-400 space-y-1">
-                      <div>
-                        <span className="font-semibold text-zinc-200">Best for:</span>{" "}
-                        {entry.bestFor}
-                      </div>
-                      {entry.caution && (
-                        <div className="text-amber-300/90">
-                          <span className="font-semibold">Watch out:</span>{" "}
-                          {entry.caution}
-                        </div>
-                      )}
-                    </div>
+                {openId === a.id && a.sections.some((s) => s.heading) && (
+                  <div className="ip-gd-sub">
+                    {a.sections.filter((s) => s.heading).map((s) => (
+                      <button key={s.heading} type="button" className="ip-gd-link" onClick={() => onSection(sectionId(s.heading!))}>{s.heading}</button>
+                    ))}
                   </div>
                 )}
-              </article>
-            );
-          })}
+              </React.Fragment>
+            ))}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+// ------------------------------------------------------------------ Index (landing view)
+function GuideIndex({ tab, query, onTab, onArticle, onTerm }: {
+  tab: Tab;
+  query: string;
+  onTab: (t: Tab) => void;
+  onArticle: (id: string) => void;
+  onTerm: (t: GlossaryTerm) => void;
+}) {
+  const q = query.trim().toLowerCase();
+  const articles = ORDERED.filter((a) => (tab === "all" || tab === a.category) && (!q || articleText(a).includes(q)));
+  const terms = GLOSSARY_AZ.filter((t) => (tab === "all" || byId.get(t.article)?.category === tab) && (!q || termText(t).includes(q)));
+  // The landing view is the glossary; articles are in the contents. A category or a search also lists its articles.
+  const showArticles = tab !== "all" || !!q;
+  const letters = [...new Set(terms.map((t) => t.name[0].toUpperCase()))];
+  const tabs: { id: Tab; label: string }[] = [{ id: "all", label: "All" }, ...GUIDE_CATEGORY_ORDER.map((c) => ({ id: c as Tab, label: GUIDE_CATEGORY_LABELS[c] }))];
+
+  return (
+    <div className="ip-gd-index">
+      <header className="ip-gd-head">
+        <div>
+          <span className="ip-label">Guide</span>
+          <h1>{q ? `Results for “${query.trim()}”` : tab === "all" ? "Glossary A–Z" : GUIDE_CATEGORY_LABELS[tab]}</h1>
+          <p>{tab === "all" && !q ? `${GLOSSARY.length} terms used across IronPulse, each linked to the article that explains it. Pick a topic on the left to read more.` : `Articles and terms in ${q ? "the guide" : GUIDE_CATEGORY_LABELS[tab as GuideCategory]}.`}</p>
+        </div>
+      </header>
+      <div className="ip-gd-tabs ip-chiprow">
+        {tabs.map((t) => <Chip key={t.id} selected={tab === t.id} onClick={() => onTab(t.id)}>{t.label}</Chip>)}
+      </div>
+
+      {showArticles && articles.length > 0 && (
+        <section className="ip-gd-block">
+          <h2 className="ip-gd-bh">Articles <small>{articles.length}</small></h2>
+          <div className="ip-gd-cards">
+            {articles.map((a) => (
+              <button key={a.id} type="button" className={cx("ip-gd-card", `is-${a.category}`)} onClick={() => onArticle(a.id)}>
+                <span className="ip-label">{GUIDE_CATEGORY_LABELS[a.category]} · {readMinutes(a)} min</span>
+                <b>{a.title}</b>
+                <span className="ip-gd-card-p">{a.excerpt}</span>
+              </button>
+            ))}
+          </div>
         </section>
       )}
+
+      {terms.length > 0 && (
+        <section className="ip-gd-block">
+          {showArticles && <h2 className="ip-gd-bh">Terms <small>{terms.length}</small></h2>}
+          {letters.length > 4 && (
+            <div className="ip-gd-az" aria-label="Jump to letter">
+              {letters.map((l) => (
+                <button key={l} type="button" onClick={() => document.getElementById(`gd-letter-${l}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{l}</button>
+              ))}
+            </div>
+          )}
+          <div className="ip-gd-terms">
+            {letters.map((l) => (
+              <React.Fragment key={l}>
+                <span id={`gd-letter-${l}`} className="ip-gd-letter">{l}</span>
+                {terms.filter((t) => t.name[0].toUpperCase() === l).map((t) => {
+                  const a = byId.get(t.article);
+                  return (
+                    <button key={t.id} id={`gd-term-${t.id}`} type="button" className="ip-gd-term" onClick={() => onTerm(t)}>
+                      <span className="ip-term-k"><b>{t.name}</b><Tag size="sm">{t.type}</Tag></span>
+                      <span className="ip-term-p">{t.short}</span>
+                      <span className="ip-gd-term-go">{t.section ? `In “${a?.title}”` : `Full article · ${a ? readMinutes(a) : 1} min`} <ArrowRight aria-hidden /></span>
+                    </button>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {articles.length === 0 && terms.length === 0 && <Callout>Nothing matches “{query.trim()}”. Try a shorter word, like “knee” or “RPE”.</Callout>}
     </div>
   );
-};
+}
+
+// ------------------------------------------------------------------ Article
+function SectionBody({ s, mark }: { s: ArticleSection; mark: (t: string) => React.ReactNode }) {
+  return (
+    <section className="ip-gd-sec" id={s.heading ? sectionId(s.heading) : undefined}>
+      {s.heading && <h2>{s.heading}</h2>}
+      {s.paragraphs?.map((p, j) => <p key={j}>{mark(p)}</p>)}
+      {s.steps && <ol className="ip-steps">{s.steps.map((st, j) => <li key={j}><span className="ip-steps-n">{j + 1}</span><span>{mark(st)}</span></li>)}</ol>}
+      {s.bullets && <ul>{s.bullets.map((b, j) => <li key={j}>{mark(b)}</li>)}</ul>}
+      {s.callout && <Callout tone={s.callout.tone}>{s.callout.text}</Callout>}
+    </section>
+  );
+}
+
+function ArticleView({ article, profile, onIndex, onArticle, onApp }: {
+  article: GuideArticle;
+  /** Absent on the public Guide (landing page): no "In your plan". */
+  profile?: UserProfile;
+  onIndex: (tab: Tab) => void;
+  onArticle: (id: string) => void;
+  onApp: (to: AppLink) => void;
+}) {
+  // Terms this article explains aren't underlined inside it.
+  const mark = makeTermMarker(termsForArticle(article.id).map((t) => t.id));
+  const yours = profile ? inYourPlan(article.id, profile) : null;
+  const idx = ORDERED.indexOf(article);
+  const prev = ORDERED[idx - 1], next = ORDERED[idx + 1];
+  const related = [...GUIDE_ARTICLES.filter((a) => a.category === article.category && a.id !== article.id), ...[next, prev].filter(Boolean)]
+    .filter((a, i, arr) => a && a.id !== article.id && arr.findIndex((x) => x.id === a.id) === i)
+    .slice(0, 2);
+  const explains = termsForArticle(article.id);
+
+  return (
+    <article className="ip-gd-article">
+      <header className="ip-gd-head">
+        <div>
+          <span className="ip-gd-crumbs">
+            <button type="button" onClick={() => onIndex("all")}>Guide</button> ›{" "}
+            <button type="button" onClick={() => onIndex(article.category)}>{GUIDE_CATEGORY_LABELS[article.category]}</button>
+          </span>
+          <h1>{article.title}</h1>
+          <p>{article.excerpt}</p>
+          <div className="ip-gd-facts">
+            {article.keyFacts.map((f) => <Tag key={f} tone="volt">{f}</Tag>)}
+            <Tag><Clock className="ip-gd-clock" aria-hidden />{readMinutes(article)} min read</Tag>
+          </div>
+        </div>
+      </header>
+      <div className="ip-gd-body ip-prose">
+        {article.sections.map((s, i) => <SectionBody key={i} s={s} mark={mark} />)}
+
+        {yours && (
+          <aside className="ip-gd-yours" aria-label="In your plan">
+            <span className="ip-label">In your plan</span>
+            <p>{yours.text}</p>
+            {yours.link && <div><Button size="sm" variant="primary" iconRight={ArrowRight} onClick={() => onApp(yours.link!.to)}>{yours.link.label}</Button></div>}
+          </aside>
+        )}
+
+        {explains.length > 0 && (
+          <section className="ip-gd-sec">
+            <h2>Terms explained here</h2>
+            <div className="ip-gd-facts">{explains.map((t) => <Tag key={t.id}>{t.name}</Tag>)}</div>
+          </section>
+        )}
+
+        {related.length > 0 && (
+          <section className="ip-gd-sec">
+            <h2>Related</h2>
+            <div className="ip-gd-related">
+              {related.map((a) => (
+                <button key={a.id} type="button" onClick={() => onArticle(a.id)}>
+                  <b>{a.title}</b>
+                  <span>{GUIDE_CATEGORY_LABELS[a.category]} · {readMinutes(a)} min</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+      <footer className="ip-gd-foot">
+        <Button variant="ghost" icon={ArrowLeft} disabled={!prev} onClick={() => prev && onArticle(prev.id)}>{prev ? "Previous" : "First article"}</Button>
+        <span className="ip-gd-grow" />
+        <Button variant="primary" iconRight={ArrowRight} disabled={!next} onClick={() => next && onArticle(next.id)}>{next ? "Next article" : "Last article"}</Button>
+      </footer>
+    </article>
+  );
+}
+
+// ------------------------------------------------------------------ Page
+export default function TrainingGuideTab({ profile, target, onApp, showInfo = true }: {
+  profile?: UserProfile;
+  /** Set when a Term elsewhere in the app opens the Guide. `at` changes on every open. */
+  target: (GuideTarget & { at: number }) | null;
+  onApp: (to: AppLink) => void;
+  /** The ⓘ page panel; off on the public Guide, which has no top bar. */
+  showInfo?: boolean;
+}) {
+  const [view, setView] = useState<View>({ kind: "index" });
+  const [tab, setTab] = useState<Tab>("all");
+  const [query, setQuery] = useState("");
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const [jump, setJump] = useState<{ id: string; at: number } | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  const toTop = () => {
+    mainRef.current?.scrollTo({ top: 0 });
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
+  };
+  const openArticle = (id: string, section?: string) => {
+    setView({ kind: "article", id });
+    setContentsOpen(false);
+    if (section) setJump({ id: section, at: Date.now() });
+    else toTop();
+  };
+  const openIndex = (t: Tab) => { setTab(t); setQuery(""); setView({ kind: "index" }); setContentsOpen(false); toTop(); };
+  const openTerm = (t: GlossaryTerm) => { const tg = termTarget(t); openArticle(tg.article, tg.section); };
+
+  // Opened from a Term elsewhere in the app.
+  useEffect(() => {
+    if (!target) return;
+    if (target.article && byId.has(target.article)) openArticle(target.article, target.section);
+    else openIndex("all");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.at]);
+
+  // Scroll to a section once the article has rendered; flash it so the eye finds it.
+  useEffect(() => {
+    if (!jump) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(jump.id);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.remove("is-flash");
+      void el.offsetWidth;
+      el.classList.add("is-flash");
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [jump]);
+
+  const onQuery = (q: string) => { setQuery(q); if (view.kind !== "index") setView({ kind: "index" }); };
+  const article = view.kind === "article" ? byId.get(view.id) : undefined;
+  const contents = (
+    <Contents
+      view={view}
+      tab={tab}
+      query={query}
+      onQuery={onQuery}
+      onIndex={openIndex}
+      onArticle={(id) => openArticle(id)}
+      onSection={(id) => { setContentsOpen(false); setJump({ id, at: Date.now() }); }}
+    />
+  );
+  const where = useMemo(() => (article ? GUIDE_CATEGORY_LABELS[article.category] : tab === "all" ? "Glossary A–Z" : GUIDE_CATEGORY_LABELS[tab]), [article, tab]);
+
+  return (
+    <div className="ip-gd">
+      {showInfo && <PageInfo eyebrow="Guide" title="Guide">
+        <InfoSection label="What this page is for">
+          <p>Short articles on how to train, plus a glossary of the terms used across IronPulse.</p>
+          <p>Dotted words anywhere in the app (like RPE, PNF or deload) show a short definition when you hover them. Click one to open its entry here.</p>
+        </InfoSection>
+      </PageInfo>}
+
+      <aside className="ip-gd-pane ip-gd-nav">{contents}</aside>
+
+      <section ref={mainRef} className="ip-gd-pane ip-gd-main" aria-label="Guide">
+        <div className="ip-gd-phbar">
+          <Button size="sm" icon={List} onClick={() => setContentsOpen(true)}>Contents</Button>
+          <span>{where}</span>
+        </div>
+        {article ? (
+          <ArticleView key={article.id} article={article} profile={profile} onIndex={openIndex} onArticle={(id) => openArticle(id)} onApp={onApp} />
+        ) : (
+          <GuideIndex tab={tab} query={query} onTab={(t) => { setTab(t); toTop(); }} onArticle={(id) => openArticle(id)} onTerm={openTerm} />
+        )}
+      </section>
+
+      <BottomSheet open={contentsOpen} onClose={() => setContentsOpen(false)}>
+        <div className="ip-gd-drawer">{contents}</div>
+      </BottomSheet>
+    </div>
+  );
+}

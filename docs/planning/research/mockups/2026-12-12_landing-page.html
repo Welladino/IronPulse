@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en" data-theme="sun">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IronPulse mockup: landing page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../../../src/styles/tokens.css" />
+<link rel="stylesheet" href="../../../../src/styles/ui.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  svg.i-sm { width: 14px; height: 14px; }
+  svg.i-lg { width: 22px; height: 22px; }
+
+  /* Mockup bar (not part of the design) */
+  .mk-bar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 20px; background: #111317; color: #e9ece6; font-size: 13px; }
+  .mk-bar b { font-family: var(--font-display); text-transform: uppercase; font-size: 18px; margin-right: 6px; }
+  .mk-bar .grp { display: flex; gap: 4px; padding: 3px; background: #23262d; border-radius: 999px; flex-wrap: wrap; }
+  .mk-bar button { border: 0; background: transparent; color: #b9bfc8; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .mk-bar button[aria-pressed="true"] { background: #d4ff3a; color: #0b0d10; }
+  .mk-bar .sp { flex: 1; }
+  .mk-bar .k { color: #7d838c; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .mk-notes { background: #1b1e24; color: #d5d9df; font-size: 13px; line-height: 1.55; padding: 14px 24px 18px; display: none; }
+  .mk-notes.on { display: block; }
+  .mk-notes h4 { margin: 12px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #d4ff3a; }
+  .mk-notes h4:first-child { margin-top: 0; }
+  .mk-notes ul { margin: 0; padding-left: 18px; }
+  .mk-notes li { margin: 3px 0; }
+
+  /* ---------- Landing ---------- */
+  .lp { --gutter: clamp(20px, 4vw, 64px); }
+  .lp-wrap { width: 100%; padding: 0 var(--gutter); }
+
+  /* Top bar */
+  .lp-nav { position: sticky; top: 44px; z-index: 50; height: 68px; display: flex; align-items: center; gap: var(--space-6); padding: 0 var(--gutter); background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .lp-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; text-decoration: none; }
+  .lp-logo { width: 36px; height: 36px; border-radius: 50%; background: var(--volt); color: var(--on-volt); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--volt-edge); }
+  .lp-links { display: flex; gap: var(--space-5); margin-left: var(--space-4); }
+  .lp-links a { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--ink-muted); }
+  .lp-links a:hover { color: var(--ink); }
+  .lp-nav .sp { flex: 1; }
+  .lp-nav-acts { display: flex; align-items: center; gap: var(--space-2); }
+
+  /* Hero: fills the first screen */
+  .lp-hero { min-height: calc(100vh - 44px - 68px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(32px, 5vw, 96px); padding: clamp(32px, 6vh, 80px) var(--gutter); }
+  .lp-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--volt-ink); }
+  .lp-eyebrow::before { content: ""; width: 24px; height: 3px; background: var(--volt-edge); border-radius: 2px; }
+  .lp-h1 { margin: 18px 0 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(48px, 6.4vw, 104px); line-height: .92; letter-spacing: -.01em; }
+  .lp-h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--volt) 62%, var(--volt) 92%, transparent 92%); }
+  .lp-lede { margin: 24px 0 0; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.6; color: var(--ink-muted); max-width: 54ch; }
+  .lp-ctas { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: 32px; }
+  .lp-fine { margin: 14px 0 0; font-size: 13px; color: var(--ink-faint); }
+  .lp-fine a { font-weight: 700; color: var(--ink); }
+  .lp-trust { list-style: none; margin: 36px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); display: flex; gap: var(--space-6); flex-wrap: wrap; }
+  .lp-trust li { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+  .lp-trust svg { color: var(--volt-ink); }
+  .lp-banner { display: none; margin-top: 20px; }
+  [data-visitor="ended"] .lp-banner { display: flex; }
+
+  /* App window used for previews */
+  .lp-stage { position: relative; }
+  .lp-win { background: var(--surface-1); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); border: 1px solid var(--line); overflow: hidden; }
+  .lp-win-bar { height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .lp-win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); opacity: .35; }
+  .lp-win-bar span { margin-left: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+  .lp-win-body { padding: 22px; display: grid; gap: 16px; }
+  .lp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lp-k { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .lp-day { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 30px; line-height: 1; }
+  .lp-ex { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: var(--radius-md); background: var(--card); box-shadow: var(--shadow-raised-sm); }
+  .lp-ex.on { box-shadow: var(--shadow-glow); }
+  .lp-thumb { width: 44px; height: 44px; border-radius: 10px; background: var(--surface-3); display: grid; place-items: center; color: var(--ink-faint); }
+  .lp-ex b { display: block; font-size: 14px; }
+  .lp-ex small { font-size: 12px; color: var(--ink-muted); }
+  .lp-sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .lp-set { border-radius: var(--radius-sm); padding: 8px 10px; background: var(--surface-2); box-shadow: var(--shadow-inset); font-family: var(--font-mono); font-size: 12px; display: grid; gap: 2px; }
+  .lp-set.done { background: var(--volt-soft); box-shadow: none; color: var(--volt-ink); }
+  .lp-set span { font-size: 10px; color: var(--ink-faint); font-family: var(--font-sans); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .lp-set.done span { color: inherit; }
+  .lp-float { position: absolute; background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); border: 1px solid var(--line); padding: 14px 16px; display: grid; gap: 6px; max-width: 260px; }
+  .lp-float-1 { left: -36px; bottom: 40px; }
+  .lp-float-2 { right: -24px; top: -28px; }
+  .lp-float p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-muted); }
+  .lp-timer { font-family: var(--font-mono); font-weight: 700; font-size: 28px; }
+
+  /* Sections */
+  .lp-sec { padding: clamp(64px, 10vh, 120px) var(--gutter); }
+  .lp-sec-alt { background: var(--surface-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .lp-sec-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 96px); align-items: end; margin-bottom: clamp(32px, 5vh, 56px); }
+  .lp-h2 { margin: 12px 0 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(36px, 4vw, 64px); line-height: .95; }
+  .lp-sec-head p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-muted); max-width: 62ch; }
+
+  /* What it does */
+  .lp-pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
+  .lp-pillar { background: var(--card); border-radius: var(--radius-xl); padding: 28px; box-shadow: var(--shadow-raised); display: grid; gap: 12px; align-content: start; }
+  .lp-pillar .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--volt-soft); color: var(--volt-ink); }
+  .lp-pillar h3 { margin: 6px 0 0; font-size: 20px; font-weight: 800; }
+  .lp-pillar p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-muted); }
+  .lp-pillar ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .lp-pillar li { font-size: 13px; color: var(--ink-muted); display: flex; gap: 8px; }
+  .lp-pillar li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--volt-edge); margin-top: 7px; flex: none; }
+
+  /* Demo */
+  .lp-demo { display: grid; grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr); gap: clamp(28px, 4vw, 72px); align-items: start; }
+  .lp-tabs { display: grid; gap: 10px; }
+  .lp-tab { text-align: left; border: 0; cursor: pointer; padding: 18px 20px; border-radius: var(--radius-lg); background: transparent; display: grid; gap: 4px; transition: background 140ms, box-shadow 140ms; }
+  .lp-tab b { font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  .lp-tab span { font-size: 14px; line-height: 1.5; color: var(--ink-muted); display: none; }
+  .lp-tab[aria-selected="true"] { background: var(--card); box-shadow: var(--shadow-raised); }
+  .lp-tab[aria-selected="true"] span { display: block; }
+  .lp-tab[aria-selected="true"] b svg { color: var(--volt-ink); }
+  .lp-tab:not([aria-selected="true"]):hover { background: var(--surface-1); }
+  .lp-demo-note { margin: 16px 4px 0; font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+  .lp-pane { display: none; }
+  .lp-pane.on { display: grid; }
+  .lp-pane-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lp-mini { background: var(--card); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-raised-sm); display: grid; gap: 8px; }
+  .lp-weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .lp-weeks i { height: 34px; border-radius: 4px; background: var(--surface-3); }
+  .lp-weeks i.a { background: var(--volt); }
+  .lp-weeks i.b { background: color-mix(in srgb, var(--blue) 55%, var(--surface-3)); }
+  .lp-weeks i.c { background: color-mix(in srgb, var(--ember) 45%, var(--surface-3)); }
+  .lp-weeks i.now { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .lp-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); }
+  .lp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .lp-legend i { width: 10px; height: 10px; border-radius: 2px; }
+  .lp-bars { display: flex; align-items: end; gap: 8px; height: 140px; padding-top: 8px; }
+  .lp-bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: var(--volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+  .lp-bars i.o { background: var(--surface-3); box-shadow: none; }
+  .lp-num { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; }
+  .lp-chat { display: grid; gap: 10px; }
+  .lp-msg { max-width: 78%; padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+  .lp-msg.me { justify-self: end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 4px; }
+  .lp-msg.ai { background: var(--card); box-shadow: var(--shadow-raised-sm); border-bottom-left-radius: 4px; }
+  .lp-input { display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 16px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-inset); font-size: 14px; color: var(--ink-faint); }
+  .lp-input .sp { flex: 1; }
+
+  /* Privacy */
+  .lp-flow { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1.25fr) 56px minmax(0, 1fr); align-items: stretch; }
+  .lp-node { background: var(--card); border-radius: var(--radius-xl); padding: 26px; box-shadow: var(--shadow-raised); display: grid; gap: 10px; align-content: start; }
+  .lp-node.mine { box-shadow: var(--shadow-glow); }
+  .lp-node h3 { margin: 0; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  .lp-node p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-muted); }
+  .lp-node ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .lp-node li { font-size: 13px; color: var(--ink-muted); display: flex; gap: 8px; }
+  .lp-node li svg { color: var(--success); margin-top: 1px; }
+  .lp-arrow { display: grid; place-items: center; color: var(--line-strong); }
+  .lp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); margin-top: 40px; }
+  .lp-fact { border-left: 3px solid var(--volt-edge); padding: 4px 0 4px 18px; }
+  .lp-fact b { display: block; font-size: 15px; }
+  .lp-fact span { font-size: 14px; line-height: 1.55; color: var(--ink-muted); }
+
+  /* Setup */
+  .lp-steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
+  .lp-steps li { counter-increment: s; background: var(--card); border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-raised-sm); display: grid; gap: 8px; align-content: start; }
+  .lp-steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--volt-ink); }
+  .lp-steps b { font-size: 15px; }
+  .lp-steps span { font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+  .lp-steps-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; }
+  .lp-steps-foot p { margin: 0; font-size: 14px; color: var(--ink-muted); }
+
+  .lp-foot { padding: 32px var(--gutter); border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-faint); }
+
+  /* Returning visitor: Sign in leads */
+  [data-visitor="new"] .only-returning { display: none !important; }
+  [data-visitor="returning"] .only-new, [data-visitor="ended"] .only-new { display: none !important; }
+
+  @media (max-width: 1100px) {
+    .lp-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lp-float-1 { left: 12px; } .lp-float-2 { right: 12px; }
+  }
+  @media (max-width: 900px) {
+    .lp-links { display: none; }
+    .lp-hero, .lp-sec-head, .lp-demo { grid-template-columns: 1fr; }
+    .lp-hero { min-height: 0; }
+    .lp-flow { grid-template-columns: 1fr; gap: 0; }
+    .lp-arrow { height: 44px; transform: rotate(90deg); }
+    .lp-facts { grid-template-columns: 1fr; }
+    .lp-float { display: none; }
+  }
+  @media (max-width: 600px) {
+    .lp-pillars, .lp-steps, .lp-pane-grid { grid-template-columns: 1fr; }
+    .lp-nav-acts .hide-sm { display: none; }
+    .lp-sets { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="mk-bar">
+  <b>IronPulse</b><span>Landing page</span>
+  <span class="k">Theme</span>
+  <div class="grp" id="mk-theme"><button data-t="sun" aria-pressed="true">Sun</button><button data-t="night">Night</button></div>
+  <span class="k">Visitor</span>
+  <div class="grp" id="mk-visitor"><button data-v="new" aria-pressed="true">New</button><button data-v="returning">Set up before</button><button data-v="ended">Session ended</button></div>
+  <span class="sp"></span>
+  <div class="grp"><button id="mk-notes-btn" aria-pressed="false">Notes</button></div>
+</div>
+<div class="mk-notes" id="mk-notes">
+  <h4>What this page does</h4>
+  <ul>
+    <li>Replaces today's centred, narrow Welcome screen. It's what anyone sees before signing in, and uses the full width: hero, what it does, demo, privacy, setup.</li>
+    <li>The first screen alone answers "what is this?" and offers the two real choices: try it now, or set up your own.</li>
+    <li><b>Visitor</b> switch: a browser that has set up before gets <i>Sign in</i> as the main button (setup moves to the nav). <i>Session ended</i> adds a banner above the buttons.</li>
+  </ul>
+  <h4>"Try the demo" (new, needs building)</h4>
+  <ul>
+    <li>Opens the real app with a sample profile: a 12-week plan, about 6 weeks of logged workouts, a little Apple Watch data and a short coach chat.</li>
+    <li>Nothing is saved: the demo lives in memory and disappears when you leave. No sheet, no sign-in.</li>
+    <li>AI buttons in the demo give pre-written answers and say so, since the demo has no Gemini key. A banner across the top: "Demo: nothing is saved. Set up your own →".</li>
+    <li>This replaces the "Development: continue without a sheet" button, which only existed on localhost.</li>
+  </ul>
+  <h4>The demo section on this page</h4>
+  <ul>
+    <li>A static preview with four tabs (Workout, Plan, Progress, Coach), drawn from the app's real UI pieces. "Open the full demo" launches the demo above.</li>
+    <li>Screens are HTML here; in the app they can be the real components fed sample data, so they never go out of date.</li>
+  </ul>
+  <h4>Setup</h4>
+  <ul>
+    <li>The five steps are summarised here; "Start setup" opens the step-by-step page that exists today (restyled with the new colours later).</li>
+  </ul>
+</div>
+
+<div class="lp" id="lp" data-visitor="new">
+
+  <nav class="lp-nav">
+    <a class="lp-brand" href="#top"><span class="lp-logo"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></span>IronPulse</a>
+    <div class="lp-links">
+      <a href="#what">What it does</a>
+      <a href="#demo">Demo</a>
+      <a href="#privacy">Your data</a>
+      <a href="#setup">Setup</a>
+    </div>
+    <span class="sp"></span>
+    <div class="lp-nav-acts">
+      <button class="ip-btn ip-btn-ghost ip-btn-sm ip-iconbtn" aria-label="Switch theme" id="lp-theme"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+      <a class="ip-btn ip-btn-ghost ip-btn-sm hide-sm only-returning" href="#setup">Setup and help</a>
+      <button class="ip-btn ip-btn-sm only-new hide-sm">Sign in</button>
+      <button class="ip-btn ip-btn-sm only-returning">Try the demo</button>
+      <button class="ip-btn ip-btn-primary ip-btn-sm only-new">Try the demo</button>
+      <button class="ip-btn ip-btn-primary ip-btn-sm only-returning"><svg class="i i-sm" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sign in</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="lp-hero" id="top">
+    <div>
+      <span class="lp-eyebrow">Gym coach and workout log</span>
+      <h1 class="lp-h1">Train with a plan. <em>Keep</em> every rep.</h1>
+      <p class="lp-lede">IronPulse builds you a 12-week training plan, runs each session with you set by set, and tracks your progress. An AI coach adjusts the plan around your goals, your equipment and any injuries. Everything is saved to a Google Sheet that only you own.</p>
+      <div class="lp-banner ip-callout ip-callout-caution"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><div>Your session ended after 12 hours. Sign in again to carry on.</div></div>
+      <div class="lp-ctas">
+        <button class="ip-btn ip-btn-primary ip-btn-lg only-new"><svg class="i" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3Z"/></svg>Try the demo</button>
+        <button class="ip-btn ip-btn-lg only-new">Set up your own</button>
+        <button class="ip-btn ip-btn-primary ip-btn-lg only-returning"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sign in</button>
+        <button class="ip-btn ip-btn-lg only-returning">Try the demo</button>
+      </div>
+      <p class="lp-fine only-new">The demo uses sample data and saves nothing. Setting up your own takes about 10 minutes. Already set up? <a href="#">Sign in</a></p>
+      <p class="lp-fine only-returning">Use a browser window signed into only the Google account that owns your IronPulse sheet.</p>
+      <ul class="lp-trust">
+        <li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18"/></svg>Your data lives in your Google Sheet</li>
+        <li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>Only you can sign in</li>
+        <li><svg class="i i-sm" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>AI runs on your own Gemini key</li>
+      </ul>
+    </div>
+
+    <div class="lp-stage">
+      <div class="lp-win">
+        <div class="lp-win-bar"><i></i><i></i><i></i><span>Workout · Week 3 of 12</span></div>
+        <div class="lp-win-body">
+          <div class="lp-row">
+            <div><div class="lp-k">Today · Base phase</div><div class="lp-day">Push A</div></div>
+            <div style="display:flex;gap:6px"><span class="ip-tag ip-tag-ready"><span class="ip-tag-dot"></span>Ready</span><span class="ip-tag">48 min</span></div>
+          </div>
+          <div class="lp-ex on">
+            <div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div>
+            <div><b>Barbell Bench Press</b><small>Main · 4 × 6–8 · rest 2:00</small></div>
+            <span class="ip-tag ip-tag-volt">Set 3</span>
+          </div>
+          <div class="lp-sets">
+            <div class="lp-set done"><span>Set 1</span>70 kg × 8</div>
+            <div class="lp-set done"><span>Set 2</span>70 kg × 7</div>
+            <div class="lp-set"><span>Set 3</span>70 kg × —</div>
+            <div class="lp-set"><span>Set 4</span>70 kg × —</div>
+          </div>
+          <div class="lp-ex">
+            <div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div>
+            <div><b>Incline Dumbbell Press</b><small>Main · 3 × 8–10</small></div>
+            <span class="ip-tag">Next</span>
+          </div>
+          <div class="lp-ex">
+            <div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div>
+            <div><b>Cable Lateral Raise</b><small>Accessory · 3 × 12–15</small></div>
+            <span class="ip-tag">Swap</span>
+          </div>
+        </div>
+      </div>
+      <div class="lp-float lp-float-2">
+        <span class="lp-k">Rest</span>
+        <span class="lp-timer">1:24</span>
+        <p>Next: set 3 of 4</p>
+      </div>
+      <div class="lp-float lp-float-1">
+        <span class="lp-k">AI coach</span>
+        <p>Knee feeling sore? I've swapped Back Squat for Box Squat this week and kept the volume the same.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- What it does -->
+  <section class="lp-sec lp-sec-alt" id="what">
+    <div class="lp-sec-head">
+      <div><span class="lp-eyebrow">What it does</span><h2 class="lp-h2">From plan to progress, in one place</h2></div>
+      <p>Most apps either log your sets or hand you a generic plan. IronPulse does both, and connects them: what you log shapes what comes next.</p>
+    </div>
+    <div class="lp-pillars">
+      <article class="lp-pillar">
+        <span class="ic"><svg class="i i-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+        <h3>Plan</h3>
+        <p>A 12-week block built around your goals, days and equipment.</p>
+        <ul><li>Phases that change splits as you progress</li><li>Strength, cardio, mobility and yoga tracks</li><li>Move a session when life gets in the way</li></ul>
+      </article>
+      <article class="lp-pillar">
+        <span class="ic"><svg class="i i-lg" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></span>
+        <h3>Train</h3>
+        <p>Each session laid out set by set, with rest timers and form demos.</p>
+        <ul><li>Log by tapping, or type it like a note</li><li>Swap an exercise for what's free</li><li>A readiness check before you start</li></ul>
+      </article>
+      <article class="lp-pillar">
+        <span class="ic"><svg class="i i-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <h3>Coach</h3>
+        <p>Ask anything about your plan. The coach knows your history and injuries.</p>
+        <ul><li>Builds and adjusts your routine</li><li>Suggests safer swaps for sore joints</li><li>Answers in plain language</li></ul>
+      </article>
+      <article class="lp-pillar">
+        <span class="ic"><svg class="i i-lg" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+        <h3>Progress</h3>
+        <p>See volume, personal bests and consistency week by week.</p>
+        <ul><li>Apple Watch sleep, heart rate and HRV</li><li>Muscle groups you've trained this week</li><li>Every set, readable in your sheet</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- Demo -->
+  <section class="lp-sec" id="demo">
+    <div class="lp-sec-head">
+      <div><span class="lp-eyebrow">Demo</span><h2 class="lp-h2">See it before you set it up</h2></div>
+      <p>A look at the four main screens with sample data. Open the full demo to click around the real app: nothing is saved and no account is needed.</p>
+    </div>
+    <div class="lp-demo">
+      <div>
+        <div class="lp-tabs" role="tablist">
+          <button class="lp-tab" role="tab" aria-selected="true" data-pane="workout"><b><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg>Workout</b><span>Today's session from your plan. Tap to log a set and the rest timer starts.</span></button>
+          <button class="lp-tab" role="tab" aria-selected="false" data-pane="plan"><b><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Plan</b><span>Twelve weeks in phases. Each phase has its own split and days, and the calendar shows what's when.</span></button>
+          <button class="lp-tab" role="tab" aria-selected="false" data-pane="progress"><b><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>Progress</b><span>Weekly volume, sessions done and your best lifts, plus recovery from your Apple Watch.</span></button>
+          <button class="lp-tab" role="tab" aria-selected="false" data-pane="coach"><b><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Coach</b><span>Chat with an AI coach that knows your plan, your history and your injuries.</span></button>
+        </div>
+        <div style="margin:24px 4px 0"><button class="ip-btn ip-btn-primary"><svg class="i" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3Z"/></svg>Open the full demo</button></div>
+        <p class="lp-demo-note">In the demo, AI answers are pre-written examples.</p>
+      </div>
+
+      <div class="lp-win">
+        <div class="lp-win-bar"><i></i><i></i><i></i><span id="lp-win-title">Workout</span></div>
+        <div class="lp-win-body">
+          <div class="lp-pane on" data-pane="workout" style="gap:16px">
+            <div class="lp-row"><div><div class="lp-k">Week 3 · Thursday</div><div class="lp-day">Pull A</div></div><span class="ip-tag ip-tag-recover"><span class="ip-tag-dot"></span>Go easier</span></div>
+            <div class="ip-callout"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg><div>Your watch shows 5 h 40 m of sleep and a resting heart rate 6 bpm above normal. Consider one fewer set on each lift today.</div></div>
+            <div class="lp-pane-grid">
+              <div class="lp-ex"><div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div><div><b>Pull-Up</b><small>4 × 6–8</small></div><span class="ip-tag">1</span></div>
+              <div class="lp-ex"><div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div><div><b>Barbell Row</b><small>4 × 8</small></div><span class="ip-tag">2</span></div>
+              <div class="lp-ex"><div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div><div><b>Face Pull</b><small>3 × 15</small></div><span class="ip-tag">3</span></div>
+              <div class="lp-ex"><div class="lp-thumb"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6 6v12M18 6v12"/></svg></div><div><b>Hammer Curl</b><small>3 × 10–12</small></div><span class="ip-tag">4</span></div>
+            </div>
+            <div class="lp-row"><span class="lp-k">4 exercises · about 50 min</span><button class="ip-btn ip-btn-primary ip-btn-sm">Start workout</button></div>
+          </div>
+
+          <div class="lp-pane" data-pane="plan" style="gap:16px">
+            <div class="lp-row"><div><div class="lp-k">12-week block</div><div class="lp-day">Strength base</div></div><span class="ip-tag ip-tag-volt">Week 3</span></div>
+            <div class="lp-weeks"><i class="a"></i><i class="a"></i><i class="a now"></i><i class="a"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="c"></i><i class="c"></i><i class="c"></i><i></i></div>
+            <div class="lp-legend"><span><i style="background:var(--volt)"></i>Base · weeks 1–4 · Upper / Lower</span><span><i style="background:color-mix(in srgb,var(--blue) 55%,var(--surface-3))"></i>Build · 5–8 · Push / Pull / Legs</span><span><i style="background:color-mix(in srgb,var(--ember) 45%,var(--surface-3))"></i>Peak · 9–11</span><span><i style="background:var(--surface-3)"></i>Deload · 12</span></div>
+            <div class="lp-pane-grid">
+              <div class="lp-mini"><span class="lp-k">Mon</span><b>Push A</b><small style="color:var(--ink-muted)">Bench, incline press, raises</small></div>
+              <div class="lp-mini"><span class="lp-k">Tue</span><b>Pull A</b><small style="color:var(--ink-muted)">Pull-ups, rows, curls</small></div>
+              <div class="lp-mini"><span class="lp-k">Thu</span><b>Legs</b><small style="color:var(--ink-muted)">Squat, RDL, lunges</small></div>
+              <div class="lp-mini"><span class="lp-k">Daily</span><b>Mobility · 10 min</b><small style="color:var(--ink-muted)">Before each session</small></div>
+            </div>
+          </div>
+
+          <div class="lp-pane" data-pane="progress" style="gap:16px">
+            <div class="lp-pane-grid">
+              <div class="lp-mini"><span class="lp-k">This week</span><span class="lp-num">12,480</span><small style="color:var(--ink-muted)">kg lifted · up 8% on last week</small></div>
+              <div class="lp-mini"><span class="lp-k">Sessions</span><span class="lp-num">9 / 10</span><small style="color:var(--ink-muted)">done in the last 3 weeks</small></div>
+            </div>
+            <div class="lp-mini">
+              <div class="lp-row"><span class="lp-k">Weekly volume</span><span class="ip-tag">Last 8 weeks</span></div>
+              <div class="lp-bars"><i class="o" style="height:38%"></i><i class="o" style="height:46%"></i><i class="o" style="height:44%"></i><i class="o" style="height:58%"></i><i style="height:62%"></i><i style="height:70%"></i><i style="height:66%"></i><i style="height:82%"></i></div>
+            </div>
+            <div class="lp-pane-grid">
+              <div class="lp-mini"><span class="lp-k">Best lift</span><b>Bench Press · 80 kg × 5</b></div>
+              <div class="lp-mini"><span class="lp-k">Apple Watch</span><b>Sleep 7 h 10 m · HRV 52 ms</b></div>
+            </div>
+          </div>
+
+          <div class="lp-pane" data-pane="coach" style="gap:16px">
+            <div class="lp-chat">
+              <div class="lp-msg me">My left knee is sore after squats. What should I change this week?</div>
+              <div class="lp-msg ai">Let's keep training legs without loading the knee. On Thursday, swap Back Squat for Box Squat to a comfortable depth, and Walking Lunges for Hip Thrusts. Keep the same sets. If the pain is sharp rather than achy, skip leg day and see someone.</div>
+              <div class="lp-msg me">Apply that to my plan.</div>
+              <div class="lp-msg ai">Done for week 3. Your other weeks are unchanged.</div>
+            </div>
+            <div class="lp-input"><span>Ask your coach…</span><span class="sp"></span><button class="ip-btn ip-btn-primary ip-btn-sm ip-iconbtn" aria-label="Send"><svg class="i i-sm" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section class="lp-sec lp-sec-alt" id="privacy">
+    <div class="lp-sec-head">
+      <div><span class="lp-eyebrow">Your data</span><h2 class="lp-h2">Yours, in a sheet you own</h2></div>
+      <p>IronPulse has no database and no accounts. The website is just the app. Your workouts, plan and chats are saved to your own Google Sheet, through a small script that lives inside it.</p>
+    </div>
+    <div class="lp-flow">
+      <div class="lp-node">
+        <h3><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>This website</h3>
+        <p>Shows the app in your browser.</p>
+        <ul><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Stores nothing on a server</li><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Never sees your Gemini key</li></ul>
+      </div>
+      <div class="lp-arrow"><svg class="i i-lg" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="lp-node mine">
+        <h3><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18"/></svg>Your Google Sheet</h3>
+        <p>Holds your data, and a script that checks it's really you.</p>
+        <ul><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Only its owner can sign in</li><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Your Gemini key stays in the script</li><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Every set and chat is a row you can read</li></ul>
+      </div>
+      <div class="lp-arrow"><svg class="i i-lg" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="lp-node">
+        <h3><svg class="i" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>Gemini</h3>
+        <p>Google's AI, called by your script with your own key when you ask the coach something.</p>
+        <ul><li><svg class="i i-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>A free key is enough</li></ul>
+      </div>
+    </div>
+    <div class="lp-facts">
+      <div class="lp-fact"><b>Delete it any time</b><span>It's your sheet. Delete it and IronPulse has nothing left of yours.</span></div>
+      <div class="lp-fact"><b>See who signed in</b><span>An Access tab in your sheet lists every sign-in and every refused attempt.</span></div>
+      <div class="lp-fact"><b>Apple Watch data stays on your device</b><span>Imported health data is kept in your browser only, never in the sheet.</span></div>
+    </div>
+  </section>
+
+  <!-- Setup -->
+  <section class="lp-sec" id="setup">
+    <div class="lp-sec-head">
+      <div><span class="lp-eyebrow">Setup</span><h2 class="lp-h2">Your own IronPulse in about 10 minutes</h2></div>
+      <p>Once only. After that you just sign in. The setup page walks you through each step and checks your script is working.</p>
+    </div>
+    <ol class="lp-steps">
+      <li><b>Make your sheet</b><span>Copy the IronPulse sheet into your Google Drive.</span></li>
+      <li><b>Add your Gemini key</b><span>Create a free key in Google AI Studio and paste it into the sheet's script settings.</span></li>
+      <li><b>Deploy the script</b><span>Two clicks in the script editor turn it into a private web address.</span></li>
+      <li><b>Connect it here</b><span>Paste that address. IronPulse checks it works and the key is there.</span></li>
+      <li><b>Sign in</b><span>Google confirms it's you, and you're in for 12 hours at a time.</span></li>
+    </ol>
+    <div class="lp-steps-foot">
+      <p>You'll need a Google account. Nothing to install.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ip-btn">Try the demo first</button><button class="ip-btn ip-btn-primary">Start setup<svg class="i i-sm" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    </div>
+  </section>
+
+  <footer class="lp-foot">
+    <span>IronPulse · made by Welladino</span>
+    <span>Not medical advice. Train within your limits.</span>
+  </footer>
+</div>
+
+<script>
+const root = document.documentElement;
+document.getElementById("mk-theme").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  root.dataset.theme = b.dataset.t;
+  document.querySelectorAll("#mk-theme button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+});
+document.getElementById("lp-theme").addEventListener("click", () => {
+  const next = root.dataset.theme === "night" ? "sun" : "night";
+  document.querySelector(`#mk-theme button[data-t="${next}"]`).click();
+});
+document.getElementById("mk-visitor").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.getElementById("lp").dataset.visitor = b.dataset.v;
+  document.querySelectorAll("#mk-visitor button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+});
+document.getElementById("mk-notes-btn").addEventListener("click", (e) => {
+  const on = document.getElementById("mk-notes").classList.toggle("on");
+  e.currentTarget.setAttribute("aria-pressed", on);
+});
+const titles = { workout: "Workout", plan: "Plan · 12 weeks", progress: "Progress", coach: "Coach" };
+document.querySelector(".lp-tabs").addEventListener("click", (e) => {
+  const t = e.target.closest(".lp-tab"); if (!t) return;
+  document.querySelectorAll(".lp-tab").forEach((x) => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll(".lp-pane").forEach((p) => p.classList.toggle("on", p.dataset.pane === t.dataset.pane));
+  document.getElementById("lp-win-title").textContent = titles[t.dataset.pane];
+});
+</script>
+</body>
+</html>

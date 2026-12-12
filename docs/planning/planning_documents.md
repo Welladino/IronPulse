@@ -1,0 +1,42 @@
+# Planning documents
+
+Where we record what we look into and what we decide while building IronPulse.
+
+## Structure
+
+- `docs/planning/research/`: research briefs. The question, options considered, and a recommendation.
+- `docs/planning/research/mockups/`: HTML mockups (plain HTML, open in a browser). Name new ones `YYYY-MM-DD_topic-slug.html`.
+- `docs/planning/notes/`: implementation notes. The decision made, why, and what changed.
+- `docs/planning/templates/`: templates for the above.
+- `docs/architecture/`: how IronPulse works today. Updated in place, not dated.
+- `docs/runbook/`: how-to guides (setup, deploying, running checks).
+- `docs/archive/`: finished or replaced planning docs, moved here when done.
+
+## File naming
+
+- `YYYY-MM-DD_topic-slug_research.md`
+- `YYYY-MM-DD_topic-slug_note.md`
+
+## Workflow
+
+1. An open question or a decision to make: start a research brief from `templates/RESEARCH_BRIEF_TEMPLATE.md`.
+2. Decision made or work done: write a note from `templates/IMPLEMENTATION_NOTE_TEMPLATE.md` in `notes/`.
+3. If a later decision changes an earlier one, don't rewrite the old note. Add a new note that points to it.
+4. Add each brief or note to its index below.
+
+## Research index
+
+| Date | Brief | Status |
+|---|---|---|
+
+## Notes index
+
+| Date | Note | Topic |
+|---|---|---|
+| 2026-12-12 | [Landing page and demo mode](notes/2026-12-12_landing-page-and-demo.md) | landing-page-and-demo |
+| 2026-12-12 | [Settings, coach page and phone check](notes/2026-12-12_settings-coach-and-mobile-check.md) | settings-coach-and-mobile-check |
+
+## Archive index
+
+| Date | Document | Why archived |
+|---|---|---|

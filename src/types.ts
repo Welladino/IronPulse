@@ -1,17 +1,8 @@
-export type TabId = "workout" | "plan" | "diet" | "guide" | "dashboard" | "coach" | "gear";
-export type PlanSubTab = "tracks" | "calendar" | "routine" | "library";
+export type TabId = "workout" | "plan" | "guide" | "dashboard" | "coach";
+/** The Plan page steps, in order. */
+export type PlanSubTab = "you" | "tracks" | "routine" | "calendar";
 
 export type WeightUnit = "kg" | "lbs";
-
-export type BiologicalSex = "male" | "female" | "neutral";
-
-export type DietaryPreference =
-  | "Balanced"
-  | "High-Protein"
-  | "Vegetarian"
-  | "Vegan"
-  | "Low-Carb"
-  | "Dairy-Free";
 
 export type ExperienceLevel = "Beginner" | "Intermediate" | "Advanced";
 
@@ -77,6 +68,11 @@ export interface TrainingTrack {
   splitStyles: SplitStyle[];
   trainingMethods: TrainingMethod[];
   notes?: string;
+  /** Weekdays this track trains on (0 = Monday … 6 = Sunday), for tracks with their own days. */
+  days?: number[];
+  /** For every-session tracks: before or after the main work, and for how long. */
+  addonWhen?: "warmup" | "finisher";
+  addonMinutes?: number;
 }
 
 export type EquipmentOption =
@@ -122,6 +118,11 @@ export interface PlannedExercise {
   restSeconds: number;
   transitionRestSeconds: number;
   notes?: string;
+  /** Added or swapped by hand; kept through an AI rebuild when asked. */
+  byHand?: boolean;
+  /** Where it sits in the session, and which track it comes from. */
+  section?: "warmup" | "main" | "finisher";
+  track?: string;
 }
 
 export interface RoutineDay {
@@ -129,6 +130,8 @@ export interface RoutineDay {
   dayName: string;
   focus: string;
   exercises: PlannedExercise[];
+  /** Weekday it lands on (0 = Monday … 6 = Sunday). */
+  weekday?: number;
 }
 
 export interface QuarterPhase {
@@ -152,6 +155,46 @@ export interface QuarterPlanConfig {
   trainingMethods?: TrainingMethod[];
   tracks?: TrainingTrack[];
   phases: QuarterPhase[];
+  /** Which Plan steps are finished, and whether the routine is out of date with the tracks. */
+  setup?: PlanSetup;
+  /** First day of week 1, as YYYY-MM-DD. */
+  startDate?: string;
+  /** Weekday (0 = Monday … 6 = Sunday) each routine day lands on, by day id. */
+  dayWeekdays?: Record<string, number>;
+  /** Weeks with their own routine from a week or month rebuild, by week number. */
+  weekRoutines?: Record<string, RoutineDay[]>;
+  /** How the 12 weeks progress; phases are generated from it. */
+  progression?: Progression;
+  /** Each phase's own days, by phase id. */
+  phaseRoutines?: Record<string, RoutineDay[]>;
+  /** One-week changes from "Can't train today": week number → day id → new weekday, or "skip". */
+  weekMoves?: Record<string, Record<string, number | "skip">>;
+}
+
+export type ProgressionMode = "ease" | "same" | "block" | "switch" | "custom" | "ai";
+
+/** One phase as the user sets it up: length in weeks, split, and whether it's a lighter phase. */
+export interface PhaseDraft {
+  name: string;
+  weeks: number;
+  split: string;
+  light: boolean;
+  focus?: string;
+}
+
+export interface Progression {
+  mode: ProgressionMode;
+  /** Phases for "custom", and the AI's answer for "ai". */
+  phases?: PhaseDraft[];
+  aiPrompt?: string;
+  aiSummary?: string;
+}
+
+export interface PlanSetup {
+  you?: boolean;
+  tracks?: boolean;
+  calendar?: boolean;
+  routineStale?: boolean;
 }
 
 export interface LoggedSet {
@@ -204,78 +247,44 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-export interface FoodItem {
+/** A workout recorded by the Apple Watch, from an Apple Health export. */
+export interface HealthWorkout {
   id: string;
-  name: string;
-  brand?: string;
-  source: "Whole Food" | "Open Food Facts";
-  servingLabel: string;
-  servingGrams: number;
-  per100g: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fats: number;
-    fiber?: number;
-  };
+  /** Readable type, e.g. "Strength training". */
+  type: string;
+  /** Local date-time as in the export, e.g. "2026-12-08T18:02:11+08:00". */
+  start: string;
+  end: string;
+  minutes: number;
+  kcal?: number;
+  avgHr?: number;
+  maxHr?: number;
+  source?: string;
 }
 
-export type MealWindow =
-  | "Morning / Breakfast"
-  | "Pre-Workout"
-  | "Post-Workout"
-  | "Midday / Lunch"
-  | "Evening / Dinner"
-  | "Snack";
-
-export interface LoggedFoodEntry {
-  id: string;
-  date: string; // YYYY-MM-DD local date
-  mealWindow: MealWindow;
-  name: string;
-  source: "Whole Food" | "Open Food Facts" | "Custom";
-  grams: number;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fats: number;
+/** One day of recovery data from Apple Health. Dates are YYYY-MM-DD in the export's local time. */
+export interface HealthDay {
+  restingHr?: number;
+  /** Heart rate variability (SDNN), ms. */
+  hrv?: number;
+  /** Minutes asleep the night before this date. */
+  sleepMin?: number;
 }
 
-export interface DietMealWindowPlan {
-  timing: string;
-  title: string;
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatsG: number;
-  foods: string[];
-  why: string;
-}
-
-export interface DietAdvicePlan {
-  generatedAt: string;
-  date: string; // YYYY-MM-DD
-  mode: "ai" | "estimate";
-  sessionCountUsed: number;
-  headline: string;
-  strategySummary: string;
-  calorieTarget: number;
-  proteinGrams: number;
-  carbsGrams: number;
-  fatGrams: number;
-  hydrationLiters: number;
-  mealPlan: DietMealWindowPlan[];
-  recoveryTips: string[];
+export interface HealthData {
+  importedAt: string;
+  fileName: string;
+  /** First and last dates kept from the export. */
+  from: string;
+  to: string;
+  workouts: HealthWorkout[];
+  days: Record<string, HealthDay>;
 }
 
 export interface UserProfile {
   id: string;
   name: string;
   age: number;
-  weightKg?: number;
-  heightCm?: number;
-  biologicalSex?: BiologicalSex;
-  dietaryPreference?: DietaryPreference;
   experienceLevel: ExperienceLevel;
   unit: WeightUnit;
   goals: FitnessGoal[];
@@ -286,17 +295,22 @@ export interface UserProfile {
   activeSession: ActiveSession | null;
   workoutHistory: LoggedWorkout[];
   chatHistory: ChatMessage[];
-  foodLogs?: LoggedFoodEntry[];
-  savedDietPlan?: DietAdvicePlan | null;
+  /** Imported from an Apple Health export. */
+  health?: HealthData;
 }
 
 export interface AppStore {
   version: number;
   activeProfileId: string;
   profiles: UserProfile[];
+  /** Old URL-only Google Sheet backup, kept so its data can be imported once. */
   sheetSyncUrl?: string;
   autoSyncSheet?: boolean;
   lastSheetSyncAt?: string;
+  /** The IronPulse sheet this device syncs with. */
+  sheet?: { id: string; name: string };
+  /** Set when this device has changes the sheet hasn't seen yet. */
+  dirtyAt?: string;
 }
 
 export interface SwapSubstitute {

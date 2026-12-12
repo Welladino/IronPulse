@@ -1,0 +1,150 @@
+# Implementation Note
+
+## Topic
+- settings-coach-and-mobile-check
+
+## Context
+- A round of front-end fixes after the landing page: settings pop-up layout, sign-out placement, the Apple Watch card, native drop-downs, and the AI coach page. Then a phone-size check of the Workout and Plan pages (390 × 844, demo data).
+
+## Decision
+- **Sign out**:
+  - In the nav menu footer, next to the theme toggle (`NavMenu.tsx`). In the demo it reads "Leave demo".
+  - In settings it is now its own section at the bottom, styled like "File export and import", not inside the sheet card.
+- **Weight units**: a full-width kg / lbs toggle under the heading (`SegmentedControl block`).
+- **Apple Watch card** (`HealthCard.tsx`): the setup steps no longer break apart (each step's text is one grid cell). "Import newer export" is a plain ghost button on the black header, like "Edit day" on the Plan cards.
+- **Drop-downs**: the last native `<select>`s (settings goal, Progress chart exercise, edit-session week and joint comfort) now use the UI kit `Select`.
+- **AI coach**:
+  - Listed with the other pages; the "Support" group is gone.
+  - The chat sits straight on the page; your messages are right-aligned in a soft tint, the coach's are plain text under a "Coach" label.
+  - The message box is a rounded card that stays at the bottom (above the dock on phones). Enter sends, Shift+Enter adds a line.
+  - It is still one running chat per profile; the coach reads the last 10 messages.
+- **Demo bar**: one line on phones.
+- `index.css`'s global input style skips elements with `.ip-bare` (used by the coach box), since that rule is outside the CSS layers and beats component styles.
+- Removed the old sample-routine IDs from `storage.ts`.
+
+## Phone check: what's hard to use
+- **Workout, picking a day**: the day preview comes first in a box capped at 44% of the screen with its own scroll; the day list is a second scrolling box below. Two nested scroll areas, and the preview's tabs wrap onto three rows.
+- **Workout, in a session**: the form demo fills the first screen; the set logging is below it and partly behind the dock.
+- **Plan**: works, but exercise names are cut to ~12 characters and the step cards run off the side.
+
+## Follow-Ups
+- Mobile layout for Workout and Plan (not started; options to be agreed).
+- Multiple coach conversations, if wanted.
+
+## Phone layouts built (from `research/mockups/2026-12-12_mobile-workout-plan.html`)
+
+Below 768px only. Desktop and tablet are unchanged.
+
+- **`src/lib/useIsPhone.ts`**: a `matchMedia("(max-width: 767px)")` hook. Workout and Plan use it to render different markup, not only different CSS.
+- **Workout frame (`Workout/panels.tsx`)**:
+  - On phones, `WorkoutSplit` renders `.ip-wk.is-phone`: one column that scrolls with the page, with no inner scroll boxes.
+  - The tool sheet and bottom bar sit in `.ip-wk-pin`, sticky above the dock.
+  - The right panel (day preview or form demo) opens in a new `PhoneSheet` (`.ip-psheet`). It is portalled to `body`, has a scrim, a grab handle (drag down past 90px to close), ✕ and Esc, and locks the body scroll.
+- **Pick a day**:
+  - Tapping a day opens the preview sheet.
+  - The Plan / Ready? / This week / Last time jump tabs sit on one line, with no icons.
+  - The sheet footer holds Skip / Do it later (or Move / Put it back) plus Start.
+  - **Default: Start goes straight into the session.** It closes the sheet first.
+- **In session**:
+  - The logger comes first, then "All movements". Tapping a movement scrolls back up to the logger.
+  - A slim sticky bar (`.ip-wk-slim`) shows time, sets, volume and a progress bar. The three stat tiles are hidden on phones.
+  - A **Form** button by the title opens the form demo sheet.
+  - Set rows are at least 44px tall, and the first set not yet ticked is outlined (`.is-current`, on all sizes).
+  - The rest timer stays on one line.
+  - **Default: "Next: …" stays visible.**
+- **Plan**:
+  - The four steps are one row of small tiles showing the number and name. Summaries and tags are hidden; an out-of-date step gets an ember ring.
+  - Movement names wrap to two lines, with "sets × reps · rest · type" underneath.
+  - Library and Rebuild with AI move into the ⓘ panel under "Tools".
+- **Different from the mockup**:
+  - The form demo keeps its current layout (a Video toggle, then the steps and muscles as you scroll) rather than Steps / Muscles / Video tabs.
+  - The "Ready?" verdict was not added as a callout above the day list. The Ready tags on each day and the sheet's Ready? section cover it.
+- **Checked**: typecheck and build pass. In the browser at 390×844, the page has no nested scrollers and no sideways overflow; the sheet opens, closes and starts a session; Plan has no overflow. At 1440×900 the desktop two-panel layout is unchanged.
+
+### Follow-up: form tabs and Plan scrolling
+
+- **Form demo tabs (phones)**:
+  - `FormDemoPanel` keeps the frames at the top, with a Steps / Muscles / Video `SegmentedControl` underneath. Steps is the default.
+  - The Video tab holds the "Watch on YouTube" link.
+  - Desktop is unchanged: the Video button sits in the header and the steps and muscles follow as you scroll.
+- **Plan scrolls as one page (all sizes)**:
+  - Previously both panes were sticky, full-height boxes. The editor (`.ip-pl-right`) had its own scroll with `overscroll-behavior: contain`, so a scroll stopped at the card's edge.
+  - Now the editor is static and grows with its content, so the page itself scrolls.
+  - The step list (`.ip-pl-left`) stays pinned beside it, capped at the screen height.
+  - The Back / Continue bar (`.ip-pl-foot`) is still sticky, now against the bottom of the screen.
+  - The editor's title row is no longer sticky, because it would hide under the top bar.
+  - Switching steps scrolls back to the top of the editor if you had scrolled past it (`editorRef` in `PlanBuilder`).
+  - The Workout page keeps its two panes that scroll separately on desktop.
+
+### Follow-up: demo bar and button colours
+
+- **Demo bar no longer covers the top bar.**
+  - Both were sticky at `top: 0`, and the demo bar has the higher z-index, so once you scrolled it sat on top of the top bar.
+  - App now measures the demo bar with a ResizeObserver and sets `--demo-h` on `<html>`. The token is `0px` by default and is removed when you leave the demo.
+  - The top bar sticks at `top: var(--demo-h)`.
+  - Everything else pinned under the top bar adds `--demo-h`: Workout and Plan pane offsets, the phone slim bar, TabBand, SidePanel, the ⓘ pop-over and the nav overlay padding.
+- **Button roles** (the `Button` / `IconButton` variants in `ui/Button`):
+  - `primary` (lime): the main action. Every button on a black header card is now lime: Edit day, Add injury, Change days, Spread them for me, and Import newer export. So is each pop-up's main action: Settings Create / Save now / Export, and the guide's Next.
+  - `danger` (now **solid red**; it was red text): labelled buttons that delete or sign out. These are Sign out, Yes sign out and clear, Discard session, Delete day, Remove track, and Remove movement.
+  - `danger-ghost` (new, red text or icon): small deletes inside rows. These are the Workout Discard trigger and the logger's Remove, Clear chat, Sign out and clear (the trigger), the delete-profile icon, the nav Sign out icon, the Apple Watch remove icon, the Progress delete-workout icon, and the set-row ✕.
+  - New token `--on-danger`: white text in Sun, dark text in Night, where the red is light.
+
+### Follow-up: header buttons, Plan left card, ⓘ button
+
+- **Lime buttons on black header cards are flat.** The raised shadow's light half showed as a white glow on the black header. `.ip-pl-pc-aside .ip-btn-primary` and `.ip-hl-h .ip-btn-primary` now keep only the volt edge.
+- **The Plan left card is as tall as the editor.**
+  - From 1100px up, `.ip-pl` uses `align-items: stretch`, so both cards end at the same line.
+  - The card itself no longer sticks. Its content (`.ip-pl-left-in`, the header, steps and tools) is sticky inside it and stays in view while the page scrolls.
+- **The Plan left header matches the editor header.**
+  - It uses the same `.ip-pl-ed-head` look: label "Plan · {quarter}", a 22px title, and a "Week n of 12 · {phase}" line.
+  - "n of 4 done" is a chip at the top right. It is lime while steps are left and green when all four are done.
+  - The progress bar was removed. Both titles use `line-height: 1.25`, so the two headers are the same height (116.5px).
+- **The ⓘ / filters button** (`.ip-pagebtn`) is filled with `--ink`, so it is black in Sun and white in Night, with the icon in `--bg`. It turns lime while its panel is open.
+
+### Follow-up: Plan works like Workout on desktop
+
+From 1100px up (two columns), both Plan cards fill the screen exactly, the same way the Workout page does.
+- The page itself never scrolls. `.ip-page:has(> .ip-pl)` gets a bottom padding, and the panes use `height: calc(100dvh - --demo-h - --topbar-height - 2 × space-6)`.
+- The editor card scrolls on its own, and the Back / Continue bar stays pinned at its bottom.
+- The left card keeps its header and tools fixed, and its step list scrolls if it ever runs long.
+- Switching steps scrolls the editor card back to the top.
+- This replaces the earlier "page scrolls, left content pinned" version. Below 1100px the cards still stack and the page scrolls, so phones and tablets are unchanged.
+
+### Follow-up: progression cards stacked; Guide wiki mockup
+
+- **"How your 12 weeks progress" cards** (`.ip-pl-pgrid`) are one per row at every size, matching the phone view. The fixed 54px description height was dropped too.
+- **Guide wiki mockup:** `research/mockups/2026-12-12_guide-wiki-and-terms.html`. It covers:
+  - Terms underlined across the app with hover tooltips, and a bottom sheet on phones.
+  - Three Guide layouts: A, contents + article; B, A plus an "On this page" rail; C, a glossary-first index.
+  - The phone views.
+  - A build plan (`glossary.ts` and a `<Term>` component) with open questions.
+  - Nothing is built yet.
+
+## Follow-up: Guide wiki and glossary terms
+
+Built from `docs/planning/research/mockups/2026-12-12_guide-wiki-and-terms.html`: layout A (contents left, reading right) with C (glossary index) as the landing view.
+
+- **Categories** (`guideArticles.ts`): How to train, Effort & planning (new), Training methods, Workout splits, Injuries & recovery (new), Fuel & nutrition (renamed from "Fuel & recovery" so it doesn't clash). `GUIDE_CATEGORY_ORDER` sets the contents order; Previous / Next and the index cards follow it. `sectionId(heading)` gives section anchors.
+- **New articles:** quarter-phases (planning), prehab-rehab and recovery-signals (recovery). progressive-overload moved to planning.
+- **Glossary** (`src/lib/glossary.ts`): 24 terms, each `{ name, aliases, type, short, facts?, article, section? }`. `splitTerms(text)` marks the first mention of each term (whole-word, longest alias first).
+- **UI kit:** `BottomSheet` (moved from `Workout/panels.tsx` `PhoneSheet`, same `.ip-psheet*` classes) and `Term` / `TermText` / `GuideNavProvider`. On devices with a mouse: hover or focus shows a tooltip after 180ms, and click opens the Guide. On touch: tap opens a bottom sheet with "Read in the Guide". Clicks stop propagation so terms inside clickable rows don't trigger the row.
+- **App:** `openGuide(target)` sets `guideTarget` and switches to the Guide. The Guide scrolls to the section and flashes it. `openAppLink` handles "In your plan" links (Plan sub-tab, Workout, Progress).
+- **Guide page** (`TrainingGuideTab.tsx`, `styles/pages/guide.css`): two fixed panes at 900px and up (the right one scrolls). On phones: a sticky Contents bar opening a drawer sheet. Index: category chips, article cards, glossary A–Z. Article: crumbs, key facts, sections (terms marked once per article, except the ones the article itself explains), "In your plan", "Terms explained here", Related, Previous / Next.
+- **"In your plan"** (`src/lib/guidePlan.ts`): phase and effort (overload / quarter), stretching tracks (PNF, flexibility), sore areas and rehab tracks, warm-up add-ons, cardio tracks, the routine's split, and watch readiness (recovery signals).
+- **Terms placed:** track names and summaries (Plan › Tracks), phase cards (Calendar), routine block labels, Workout phase line and the ⓘ target effort, the session "· Prehab" tag, ready-check signal labels, HealthCard stat labels, and coach replies (not the user's own messages).
+- **Checked:** tsc and build pass. Browser at 1440×900: hovering a term shows the tooltip; clicking RPE opens the article at "Use RPE to judge effort" (flash, In your plan filled in); the index shows 14 cards and 24 terms with no overflow. At 390×844 touch: the Contents drawer opens an article; tapping a term opens the sheet. Night theme only; Sun not checked.
+
+## Follow-up: Guide on the landing page, and where articles live
+
+- **Bullets:** Tailwind's reset removed list markers, so bullet lists looked like an indented paragraph. `.ip-prose ul` now sets `list-style: disc` (lime markers).
+- **Landing view:** "All topics" is now **Glossary A–Z**, showing the glossary only. A category or a search also lists its articles. The "Reference › Glossary A–Z" link and the Glossary chip were removed as duplicates.
+- **Renamed** "Training guide" to **Guide** (nav label, ⓘ title).
+- **Landing page:**
+  - The nav is a three-column grid: brand left, links centred, actions right. It's a shared `LandingNav`, with a new **Guide** link that stays visible on phones.
+  - Guide opens a public Guide page (Welcome view `"guide"`): the same `TrainingGuideTab` under the landing nav, with no profile, so no "In your plan" blocks.
+  - Terms inside it open their article in place. The nav's section links go back to the landing page at that section.
+- **Where articles live:**
+  - One TypeScript file per article in `src/content/guide/<id>.ts`, each `export default` a `GuideArticle` with an `order` field.
+  - `src/lib/guideArticles.ts` collects them with `import.meta.glob`, so a new file is picked up automatically.
+  - The glossary no longer imports the articles. The Guide page is `React.lazy` in both App and Welcome, so the articles and the page build into their own file (~34 kB, 12.6 kB gzipped), loaded only when the Guide opens.
+- **Why not a database:** the articles are written by us and change with releases, and IronPulse has no server database by design (Netlify static site plus the user's own sheet). Shipping them as static files is the fastest option: served from the CDN, cached, no request at read time. Move them to a CMS or database only if non-developers need to edit them without a deploy.

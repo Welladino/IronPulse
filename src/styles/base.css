@@ -1,0 +1,26 @@
+/* IronPulse component styles (ip-*), copied from the design system bundle.css. Every value comes from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 22px; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.tone-volt { background: var(--volt); }
+.tone-ember { background: var(--ember); }
+.tone-protein { background: var(--teal); }
+.tone-carbs { background: var(--blue); }
+.tone-fat { background: var(--amber); }
+.tone-fiber { background: var(--violet); }
+.ink-protein { color: var(--teal); }
+.ink-carbs { color: var(--blue); }
+.ink-fat { color: var(--amber); }
+.ink-fiber { color: var(--violet); }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+.span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+
+/* Scroll bars are hidden everywhere; scrolling still works with wheel, trackpad, touch and keyboard. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }

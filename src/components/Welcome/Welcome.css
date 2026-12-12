@@ -1,0 +1,26 @@
+/* Setup and sign-in page, shown before sign-in. The landing page is in ./Landing.css. */
+.ip-wl { min-height: 100dvh; background: var(--bg); color: var(--ink); padding: var(--space-8) var(--space-5) var(--space-10, 64px); }
+.ip-wl-col { max-width: 720px; margin: 0 auto; display: grid; gap: var(--space-5); }
+.ip-wl-h1 { margin: var(--space-4) 0 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+.ip-wl-lede { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-muted); max-width: 62ch; }
+.ip-wl-fine { margin: 0; font-size: 13px; color: var(--ink-faint); line-height: 1.5; }
+.ip-wl-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink-muted); font-weight: 700; cursor: pointer; padding: 0; }
+.ip-wl-back svg { width: 16px; height: 16px; }
+.ip-wl-steps { list-style: none; margin: 0; padding: 0; counter-reset: wl; display: grid; gap: var(--space-4); }
+.ip-wl-steps > li { counter-increment: wl; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: var(--space-5) var(--space-6) var(--space-5) 72px; display: grid; gap: 10px; justify-items: start; }
+.ip-wl-steps > li::before { content: counter(wl); position: absolute; left: var(--space-5); top: var(--space-5); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-weight: 700; font-size: 14px; }
+.ip-wl-steps h2, .ip-wl-old h2 { margin: 4px 0 0; font-size: 17px; font-weight: 800; }
+.ip-wl-steps p, .ip-wl-old p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-muted); }
+.ip-wl-steps code, .ip-wl-old code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 3px; color: var(--ink); }
+.ip-wl-steps a:not(.ip-btn), .ip-wl-old a { color: var(--ink); font-weight: 700; }
+.ip-wl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); width: 100%; align-items: center; }
+.ip-wl-check { display: flex; gap: 6px; flex-wrap: wrap; }
+.ip-wl-old { border-top: 1px solid var(--line); padding-top: var(--space-5); display: grid; gap: 10px; }
+.ip-wl-okline { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink); }
+.ip-wl-okline svg { width: 16px; height: 16px; color: var(--success); }
+.ip-wl-err { margin: 0; font-size: 14px; color: var(--danger); background: var(--danger-soft); border-left: 4px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sharp); }
+@media (max-width: 640px) {
+  .ip-wl-steps > li { padding: var(--space-5) var(--space-4) var(--space-5) 60px; }
+  .ip-wl-steps > li::before { left: var(--space-4); }
+  .ip-wl-row { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,37 @@
+/* =========================================================================
+   Page button in the top bar: opens the filters drop-down, or the
+   "About this page" Modal on pages without filters.
+   ========================================================================= */
+.ip-pagebtn { position: relative; background: var(--ink); color: var(--bg); box-shadow: none; }
+.ip-pagebtn[aria-pressed="true"] { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-pagebtn-n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); font-family: var(--font-mono); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+.ip-pop-wrap { position: fixed; inset: 0; z-index: 45; pointer-events: none; visibility: hidden; transition: visibility 0s linear 260ms; }
+.ip-pop-wrap.is-open { pointer-events: auto; visibility: visible; transition-delay: 0s; }
+.ip-pop-scrim { opacity: 0; transition: opacity 260ms; background: transparent; }
+.ip-pop-wrap.is-open .ip-pop-scrim { opacity: 1; }
+.ip-pop { position: absolute; top: calc(var(--demo-h) + var(--topbar-height) + var(--space-2)); right: var(--space-6); z-index: 41; width: 420px; max-height: calc(100dvh - var(--demo-h) - var(--topbar-height) - var(--space-8)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); transform-origin: top right; opacity: 0; transform: translateY(-8px) scale(.98); transition: opacity 260ms cubic-bezier(.2,.8,.2,1), transform 260ms cubic-bezier(.2,.8,.2,1); }
+.ip-pop-wrap.is-open .ip-pop { opacity: 1; transform: none; }
+.ip-pop-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
+.ip-pop-head > b { font-size: 16px; font-weight: 800; flex: 1; }
+.ip-pop-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.ip-pop-body[hidden] { display: none; }
+
+/* About this page (inside the lg Modal) */
+.ip-info-body { display: grid; gap: var(--space-8); align-content: start; }
+.ip-info-sec { display: grid; gap: var(--space-3); }
+.ip-info-sec p { margin: 0; color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
+.ip-info-sec p b, .ip-info-sec p strong { color: var(--ink); }
+.ip-info-sec ul { margin: 0; padding-left: 18px; display: grid; gap: var(--space-2); color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+.ip-info-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.ip-info-facts > div { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); min-width: 0; }
+.ip-info-facts dd { margin: 0; font-weight: 700; font-size: 15px; }
+
+@media (max-width: 767px) {
+  .ip-pop-scrim { background: var(--scrim); }
+  .ip-pop { top: calc(var(--demo-h) + var(--topbar-height-mobile) + var(--space-2)); left: var(--space-3); right: var(--space-3); width: auto; max-height: calc(100dvh - var(--demo-h) - var(--topbar-height-mobile) - var(--dock-height) - var(--space-6)); }
+  .ip-info-body { gap: var(--space-6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ip-pop, .ip-pop-scrim { transition: none; }
+}

@@ -1,25 +1,6 @@
-import React, { useEffect, useState } from "react";
-import {
-  Play,
-  Plus,
-  Check,
-  Info,
-  ArrowRightLeft,
-  Timer,
-  Send,
-  Trash2,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  Dumbbell,
-  X,
-  ShieldPlus,
-  ChevronLeft,
-  ChevronRight,
-  ListChecks,
-  Sparkles,
-  SlidersHorizontal,
-} from "lucide-react";
+import { aiParseLog } from "../ai/client";
+import React, { useCallback, useEffect, useState } from "react";
+import { CalendarClock, Check, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -37,9 +18,15 @@ import {
   getPrehabWarmupForInjuries,
 } from "../lib/exerciseDb";
 import { calculateVolume, getPhaseForWeek, uid } from "../lib/storage";
-import { ExerciseThumb } from "./ExerciseThumb";
 import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
+import { Button, Chip, InfoFacts, InfoSection, PageInfo, Tag, TermText, cx, useToast } from "./ui";
+import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
+import { WEEKDAYS, routineForWeek, scheduleForWeek, todayWeekday, weekdaysFor } from "../lib/plan";
+import { MoveSessionModal } from "./Workout/MoveSessionModal";
+import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
+import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
+import { RestTimer, SessionList, SetLogger } from "./Workout/session";
 
 interface ActiveWorkoutTabProps {
   profile: UserProfile;
@@ -79,6 +66,8 @@ const EXCLUDE_CHIPS = [
   { id: "machine", label: "No Machines" },
 ];
 
+type SheetKind = "ai" | "crowd" | "prehab" | "finish" | "discard" | "replace" | null;
+
 const COMFORT_OPTIONS: { value: JointComfort; desc: string }[] = [
   { value: "Pain-Free", desc: "Joints felt smooth & strong" },
   { value: "Mild Tightness", desc: "Manageable tightness, monitor" },
@@ -96,10 +85,17 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   // Focused single-exercise index
   const [activeExIdx, setActiveExIdx] = useState(0);
 
-  // Collapsible tools to keep gym view ultra-clean
-  const [quickLogOpen, setQuickLogOpen] = useState(false);
-  const [crowdFilterOpen, setCrowdFilterOpen] = useState(false);
-  const [queueOpen, setQueueOpen] = useState(false);
+  // Layout: which day the picker previews, whether the picker shows mid-session,
+  // whether the logger has slid in, and which tool sheet is open.
+  const [previewDayId, setPreviewDayId] = useState<string | null>(null);
+  const [showDays, setShowDays] = useState(true);
+  const [logOpen, setLogOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetKind>(null);
+  // Phone only: the day preview or the form demo, shown in a sheet from the bottom.
+  const phone = useIsPhone();
+  const [phoneSheet, setPhoneSheet] = useState<"preview" | "form" | null>(null);
+  const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
+  const [now, setNow] = useState(() => Date.now());
 
   // Natural language log bar
   const [nlInput, setNlInput] = useState("");
@@ -110,11 +106,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [restSecondsLeft, setRestSecondsLeft] = useState<number | null>(null);
   const [restModeLabel, setRestModeLabel] = useState<string>("Rest Timer");
   const [restRunning, setRestRunning] = useState(false);
+  const [restTotal, setRestTotal] = useState(90);
 
   // Modals
   const [swapTarget, setSwapTarget] = useState<SessionExercise | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [jointComfort, setJointComfort] = useState<JointComfort>("Pain-Free");
 
   const session = profile.activeSession;
@@ -156,8 +152,16 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     return () => window.clearInterval(timer);
   }, [restRunning, restSecondsLeft]);
 
+  // Session clock for the elapsed time in the header
+  useEffect(() => {
+    if (!session) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [session]);
+
   const startRest = (seconds: number, label = "Set Rest") => {
     setRestModeLabel(label);
+    setRestTotal(seconds);
     setRestSecondsLeft(seconds);
     setRestRunning(true);
   };
@@ -231,6 +235,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     onUpdateProfile((prev) => ({ ...prev, activeSession: next }));
     setActiveExIdx(0);
     setNlFeedback(null);
+    setLogOpen(false);
+    setShowDays(false);
+    setSheet(null);
   };
 
   const handleStartEmpty = () => {
@@ -247,10 +254,14 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     onUpdateProfile((prev) => ({ ...prev, activeSession: empty }));
     setActiveExIdx(0);
     setNlFeedback(null);
+    setLogOpen(false);
+    setShowDays(false);
+    setSheet(null);
   };
 
   const handleDiscardSession = () => {
     onUpdateProfile((prev) => ({ ...prev, activeSession: null }));
+    setLogOpen(false);
     setRestRunning(false);
     setRestSecondsLeft(null);
     setActiveExIdx(0);
@@ -481,27 +492,18 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         profile.equipment
       );
 
-      const res = await fetch("/api/ai/parse-log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: nlInput.trim(),
-          unit: profile.unit,
-          activeExercises: session.exercises.map((ex) => ({
-            id: ex.exerciseId,
-            name: ex.exerciseName,
-            setCount: ex.sets.length,
-          })),
-          candidateExercises,
-        }),
+      const data = await aiParseLog({
+        text: nlInput.trim(),
+        unit: profile.unit,
+        activeExercises: session.exercises.map((ex) => ({
+          id: ex.exerciseId,
+          name: ex.exerciseName,
+          setCount: ex.sets.length,
+        })),
+        candidateExercises,
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not parse workout note");
-      }
-
-      const entries = Array.isArray(data.entries) ? data.entries : [];
+      const entries = data.entries;
       if (entries.length === 0) {
         throw new Error("No sets detected. Try e.g. 'Did 3x10 incline dumbbell press at 22.5kg'.");
       }
@@ -606,795 +608,582 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       workoutHistory: [workoutRecord, ...prev.workoutHistory],
       activeSession: null,
     }));
-    setFinishModalOpen(false);
+    setSheet(null);
+    setLogOpen(false);
     setRestRunning(false);
     setRestSecondsLeft(null);
     setActiveExIdx(0);
     onWorkoutSaved();
   };
 
-  // Launch screen when no active session
-  if (!session) {
+  // ------------------------------------------------------------ Derived values for both screens
+  const routineDays = routineForWeek(profile.quarterPlan, profile.routineDays, profile.quarterPlan.currentWeek);
+  const stripDayPrefix = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
+
+  const tallyDay = (day: RoutineDay) => {
+    const primary: Record<string, number> = {};
+    const secondary: Record<string, number> = {};
+    day.exercises.forEach((pe) => {
+      const db = exerciseMap.get(pe.exerciseId);
+      const sets = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
+      (db?.primaryMuscles ?? []).forEach((m) => (primary[m] = (primary[m] ?? 0) + sets));
+      (db?.secondaryMuscles ?? []).forEach((m) => (secondary[m] = (secondary[m] ?? 0) + sets));
+    });
+    Object.keys(primary).forEach((m) => delete secondary[m]);
+    return { primary, secondary };
+  };
+
+  const daySets = (day: RoutineDay) =>
+    day.exercises.reduce((acc, pe) => acc + Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta), 0);
+
+  const dayMinutes = (day: RoutineDay) =>
+    Math.max(
+      10,
+      Math.round(
+        day.exercises.reduce((acc, pe) => {
+          const sets = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
+          return acc + sets * (40 + (pe.restSeconds || 90) * activePhase.restMultiplier);
+        }, 0) / 60
+      )
+    );
+
+  const lastDone = (day: RoutineDay) => {
+    const w = profile.workoutHistory.find((h) => h.dayName === day.dayName);
+    if (!w) return "Not done yet";
+    const days = Math.floor((Date.now() - new Date(w.date).getTime()) / 86_400_000);
+    return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
+  };
+
+  // Where each day lands this week, after any moves, and what's already done this week.
+  const week = profile.quarterPlan.currentWeek;
+  const baseWeekdays = weekdaysFor(profile.quarterPlan, routineDays);
+  const schedule = scheduleForWeek(profile.quarterPlan, routineDays, week);
+  const today = todayWeekday();
+  const weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today); return d.getTime(); })();
+  const doneIds = new Set(
+    routineDays.filter((d) => profile.workoutHistory.some((h) => h.dayName === d.dayName && new Date(h.date).getTime() >= weekStart)).map((d) => d.id),
+  );
+  const whenOf = (day: RoutineDay): { text: string; tone: "today" | "moved" | "" } => {
+    const at = schedule[day.id];
+    if (at === "skip") return { text: "Skipped this week", tone: "moved" };
+    if (at === undefined) return { text: "", tone: "" };
+    const moved = at !== baseWeekdays[day.id];
+    const label = at === today ? `Today · ${WEEKDAYS[at]}` : at === today + 1 ? `Tomorrow · ${WEEKDAYS[at]}` : WEEKDAYS[at];
+    return { text: moved ? `Moved to ${label}` : label, tone: at === today ? "today" : moved ? "moved" : "" };
+  };
+  const orderedDays = [...routineDays].sort((a, b) => {
+    const x = schedule[a.id], y = schedule[b.id];
+    return (x === "skip" ? 99 : x ?? 50) - (y === "skip" ? 99 : y ?? 50);
+  });
+  const [moveOpen, setMoveOpen] = useState(false);
+  const toast = useToast();
+  const applyMove = (next: Record<string, number | "skip">, message: string) => {
+    const before = profile.quarterPlan.weekMoves;
+    const diff: Record<string, number | "skip"> = {};
+    for (const d of routineDays) if (next[d.id] !== baseWeekdays[d.id]) diff[d.id] = next[d.id];
+    onUpdateProfile((prev) => ({ ...prev, quarterPlan: { ...prev.quarterPlan, weekMoves: { ...prev.quarterPlan.weekMoves, [String(week)]: diff } } }));
+    setMoveOpen(false);
+    toast({
+      title: message,
+      body: "Only this week changed.",
+      tone: "success",
+      action: { label: "Undo", onClick: () => onUpdateProfile((prev) => ({ ...prev, quarterPlan: { ...prev.quarterPlan, weekMoves: before } })) },
+    });
+  };
+
+  const upNextId = (() => {
+    if (routineDays.length === 0) return "free";
+    const todays = orderedDays.find((d) => schedule[d.id] === today && !doneIds.has(d.id));
+    if (todays) return todays.id;
+    const recent = profile.workoutHistory.find((h) => routineDays.some((d) => d.dayName === h.dayName));
+    if (!recent) return routineDays[0].id;
+    const idx = routineDays.findIndex((d) => d.dayName === recent.dayName);
+    return routineDays[(idx + 1) % routineDays.length].id;
+  })();
+
+  // An in-progress session's day is picked by default; otherwise the day that's up next.
+  const sessionDayId = session ? session.dayId ?? "free" : null;
+  const pickedId =
+    previewDayId && (previewDayId === "free" || routineDays.some((d) => d.id === previewDayId))
+      ? previewDayId
+      : sessionDayId && (sessionDayId === "free" || routineDays.some((d) => d.id === sessionDayId))
+        ? sessionDayId
+        : upNextId;
+  const pickedDay = routineDays.find((d) => d.id === pickedId) ?? null;
+  const dayKey = (day: RoutineDay) => `D${routineDays.indexOf(day) + 1}`;
+  const startPicked = () => (pickedDay ? handleStartDay(pickedDay) : handleStartEmpty());
+  const pickedLabel = pickedDay ? `Start ${dayKey(pickedDay)}` : "Start freestyle";
+
+  const phaseInfo = (
+    <InfoSection label="Where you are">
+      <InfoFacts
+        items={[
+          { label: "Week", value: `${profile.quarterPlan.currentWeek} of 12` },
+          { label: "Phase", value: activePhase.name },
+          { label: "Effort", value: activePhase.intensityGuidance },
+          { label: "Training days", value: routineDays.length },
+        ]}
+      />
+    </InfoSection>
+  );
+
+  const closeSheet = () => setSheet(null);
+  const toggleSheet = (s: Exclude<SheetKind, null>) => setSheet((cur) => (cur === s ? null : s));
+
+  // ------------------------------------------------------------ Day picker (no session, or "Days" pressed mid-session)
+  if (!session || showDays) {
+    const inProgress = session
+      ? {
+          done: session.exercises.reduce((a, ex) => a + ex.sets.filter((s) => s.completed).length, 0),
+          total: session.exercises.reduce((a, ex) => a + ex.sets.length, 0),
+        }
+      : null;
+    const lastTrained = muscleLastTrained(profile.workoutHistory, exerciseMap);
+    const recoveryOf = (day: RoutineDay) => dayRecovery(day, exerciseMap, lastTrained);
+    const readyAlternatives = routineDays.filter((d) => d.id !== pickedDay?.id && recoveryOf(d) === "ready").map(dayKey);
+    const dayActions: React.ReactNode = (() => {
+                  if (!pickedDay || doneIds.has(pickedDay.id) || session?.dayId === pickedDay.id) return undefined;
+                  const at = schedule[pickedDay.id];
+                  const name = stripDayPrefix(pickedDay.dayName);
+                  if (at === "skip") {
+                    return <Button size="sm" icon={Undo2} onClick={() => applyMove({ ...schedule, [pickedDay.id]: baseWeekdays[pickedDay.id] }, `${name} is back on ${WEEKDAYS[baseWeekdays[pickedDay.id]]}`)}>Put it back</Button>;
+                  }
+                  if (typeof at === "number" && at < today) {
+                    return (
+                      <>
+                        <Button size="sm" icon={SkipForward} onClick={() => applyMove({ ...schedule, [pickedDay.id]: "skip" }, `${name} skipped this week`)}>Skip</Button>
+                        <Button size="sm" icon={CalendarClock} onClick={() => setMoveOpen(true)}>Do it later</Button>
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      <Button size="sm" icon={SkipForward} onClick={() => applyMove({ ...schedule, [pickedDay.id]: "skip" }, `${name} skipped this week`)}>Skip</Button>
+                      <Button size="sm" icon={CalendarClock} onClick={() => setMoveOpen(true)}>{at === today ? "Can't train today?" : "Move"}</Button>
+                    </>
+                  );
+                })();
+    // The main button: start the picked day, resume the session, or ask before replacing it.
+    const startButton = session ? (
+      pickedId === sessionDayId ? (
+        <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePhoneSheet(); }}>Resume session</Button>
+      ) : (
+        <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); toggleSheet("replace"); }} aria-pressed={sheet === "replace" ? "true" : "false"}>{pickedLabel}</Button>
+      )
+    ) : (
+      <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); startPicked(); }}>{pickedLabel}</Button>
+    );
+
     return (
-      <div className="space-y-8">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white text-balance">
-            Active Workout
-          </h1>
-          <p className="text-sm text-zinc-400">
-            Week {profile.quarterPlan.currentWeek} of 12 · {activePhase.name} · {activePhase.intensityGuidance}
-          </p>
-        </div>
+      <>
+        <PageInfo eyebrow="Workout" title="Pick a day">
+          {phaseInfo}
+          <InfoSection label="What this page is for">
+            <p>Pick one of your training days to start a session, or start a freestyle session and choose movements as you go.</p>
+            <p>The body map shows which muscles the day trains: volt is the main focus, blue is what also works. Hover a muscle for its sets.</p>
+            <p>The sets, reps and rest come from your routine, adjusted for the current phase of your quarter.</p>
+          </InfoSection>
+        </PageInfo>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {profile.routineDays.map((day) => (
-            <article
-              key={day.id}
-              className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-6 flex flex-col justify-between gap-6"
-            >
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-lg font-bold text-white">{day.dayName}</h2>
-                  <p className="text-xs text-zinc-400 mt-1">{day.focus}</p>
-                </div>
-                <ul className="space-y-2 pt-3 border-t border-zinc-800/70 text-sm text-zinc-300">
-                  {day.exercises.slice(0, 4).map((ex) => (
-                    <li key={ex.uid} className="truncate flex items-baseline gap-2.5">
-                      <span className="font-mono-num text-xs text-zinc-500 shrink-0">
-                        {Math.max(1, ex.targetSets + activePhase.setsDelta)}×{ex.targetReps}
-                      </span>
-                      <span className="truncate">{ex.exerciseName}</span>
-                    </li>
-                  ))}
-                  {day.exercises.length > 4 && (
-                    <li className="text-xs text-zinc-500 pt-0.5">
-                      +{day.exercises.length - 4} more movements
-                    </li>
-                  )}
-                </ul>
+        <WorkoutSplit
+          head={
+            <>
+              <span className="ip-label">Workout · Week {profile.quarterPlan.currentWeek} of 12</span>
+              <h1>Pick a day</h1>
+              <div className="ip-wk-ctx">
+                <span><TermText text={activePhase.name} /></span>
+                <span><TermText text={activePhase.intensityGuidance} /></span>
               </div>
-
-              <button
-                type="button"
-                onClick={() => handleStartDay(day)}
-                className="w-full min-h-[48px] rounded-2xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                Start {day.dayName}
+            </>
+          }
+          list={
+            <>
+              {session && inProgress && (
+                <div className="ip-wk-resume">
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b>In progress: {stripDayPrefix(session.dayName)}</b>
+                    {inProgress.done} of {inProgress.total} sets done
+                  </span>
+                  <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
+                </div>
+              )}
+              {routineDays.length === 0 && (
+                <div className="ip-wk-empty">
+                  <b style={{ color: "var(--ink)" }}>No training days yet</b>
+                  <span>Build your week on the Plan page, or start a freestyle session.</span>
+                </div>
+              )}
+              {orderedDays.map((day) => {
+                const t = tallyDay(day);
+                const when = whenOf(day);
+                const top = Object.entries(t.primary).sort((a, b) => b[1] - a[1]).slice(0, 4);
+                return (
+                  <button key={day.id} type="button" className="ip-wk-day" aria-pressed={pickedId === day.id ? "true" : "false"} onClick={() => { setPreviewDayId(day.id); if (phone) setPhoneSheet("preview"); }}>
+                    <span className="ip-wk-day-k">{dayKey(day)}</span>
+                    <span style={{ minWidth: 0 }}>
+                      {when.text && <span className={cx("ip-wk-when", when.tone && `is-${when.tone}`)}>{when.text}</span>}
+                      <b>{stripDayPrefix(day.dayName)}</b>
+                      <span className="ip-wk-meta">{day.exercises.length} movements · {daySets(day)} sets · ~{dayMinutes(day)} min</span>
+                      {top.length > 0 && <span className="ip-wk-tags">{top.map(([m]) => <span key={m}>{formatMuscleName(m)}</span>)}</span>}
+                    </span>
+                    <span className="ip-wk-day-side">
+                      {day.id === upNextId && <Tag tone="volt">Up next</Tag>}
+                      <Tag tone={recoveryOf(day)} dot>{RECOVERY_LABEL[recoveryOf(day)]}</Tag>
+                      <span>{lastDone(day)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+              <button type="button" className="ip-wk-day ip-wk-day-free" aria-pressed={pickedId === "free" ? "true" : "false"} onClick={() => { setPreviewDayId("free"); if (phone) setPhoneSheet("preview"); }}>
+                <span className="ip-wk-day-k"><Plus aria-hidden /></span>
+                <span><b>Freestyle</b><span className="ip-wk-meta">Choose movements as you go</span></span>
               </button>
-            </article>
-          ))}
-
-          <article className="bg-zinc-900/40 border border-dashed border-zinc-800 rounded-3xl p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-2">
-              <Dumbbell className="w-6 h-6 text-lime-400 mb-3" />
-              <h2 className="text-lg font-bold text-white">Freestyle Session</h2>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Pick movements on the fly or log sets with natural language as you train.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleStartEmpty}
-              className="w-full min-h-[48px] rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            </>
+          }
+          sheet={
+            <ToolSheet
+              open={sheet === "discard" || sheet === "replace"}
+              title={sheet === "replace" ? `${pickedLabel} instead?` : "Discard this session?"}
+              onClose={closeSheet}
             >
-              <Plus className="w-4 h-4" />
-              Start Freestyle
-            </button>
-          </article>
-        </div>
-      </div>
+              {sheet === "replace" ? (
+                <>
+                  <p>
+                    Your session in progress ({inProgress?.done ?? 0} of {inProgress?.total ?? 0} sets done) will be discarded
+                    and {pickedDay ? stripDayPrefix(pickedDay.dayName) : "an empty freestyle session"} starts in its place.
+                  </p>
+                  <div className="ip-wk-row">
+                    <Button variant="primary" icon={Play} onClick={startPicked}>{pickedLabel}</Button>
+                    <Button variant="ghost" onClick={closeSheet}>Keep current session</Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>The sets you logged in this session will be lost. Your plan is not changed.</p>
+                  <div className="ip-wk-row">
+                    <Button variant="danger" icon={Trash2} onClick={() => { handleDiscardSession(); closeSheet(); }}>Discard session</Button>
+                    <Button variant="ghost" onClick={closeSheet}>Keep it</Button>
+                  </div>
+                </>
+              )}
+            </ToolSheet>
+          }
+          bar={
+            session ? (
+              <>
+                <Button variant="danger-ghost" icon={Trash2} onClick={() => toggleSheet("discard")} aria-pressed={sheet === "discard" ? "true" : "false"}>Discard</Button>
+                <span className="ip-wk-grow" />
+                {startButton}
+              </>
+            ) : (
+              <>
+                <span className="ip-wk-sum">
+                  {pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
+                </span>
+                {startButton}
+              </>
+            )
+          }
+          rightKey={pickedId}
+          phoneSheetOpen={phoneSheet === "preview"}
+          onPhoneSheetClose={closePhoneSheet}
+          phoneSheetFoot={<>{pickedDay && dayActions}<span className="ip-wk-grow" />{startButton}</>}
+          right={
+            <>
+              <DayPreviewPanel
+                day={pickedDay}
+                dayKey={pickedDay ? dayKey(pickedDay) : "+"}
+                minutes={pickedDay ? dayMinutes(pickedDay) : 0}
+                history={profile.workoutHistory}
+                exerciseMap={exerciseMap}
+                unit={profile.unit}
+                setsDelta={activePhase.setsDelta}
+                alternatives={readyAlternatives}
+                getLast={getLastLoggedForExercise}
+                health={profile.health}
+                when={pickedDay ? whenOf(pickedDay).text || undefined : undefined}
+                actions={phone ? undefined : dayActions}
+              />
+              <MoveSessionModal
+                open={moveOpen}
+                onClose={() => setMoveOpen(false)}
+                days={routineDays}
+                schedule={schedule}
+                dayId={pickedDay?.id ?? null}
+                today={today}
+                doneIds={doneIds}
+                onApply={applyMove}
+                onShorter={pickedDay ? () => {
+                  setMoveOpen(false);
+                  const main = pickedDay.exercises.filter((e) => (e.section ?? "main") === "main").slice(0, 4);
+                  handleStartDay({ ...pickedDay, exercises: (main.length ? main : pickedDay.exercises.slice(0, 4)).map((e) => ({ ...e, targetSets: Math.max(2, e.targetSets - 1) })) });
+                } : undefined}
+              />
+              {!pickedDay && (
+                <div className="ip-wk-hint-act" style={{ paddingBottom: "var(--space-6)" }}>
+                  <Button variant="primary" icon={Play} onClick={() => (session ? toggleSheet("replace") : startPicked())}>Start freestyle</Button>
+                </div>
+              )}
+            </>
+          }
+        />
+      </>
     );
   }
 
+  // ------------------------------------------------------------ Session
   const completedSetsCount = session.exercises.reduce(
     (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
     0
   );
   const totalSetsCount = session.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const currentVolume = calculateVolume(session);
+  const rpes = session.exercises.flatMap((ex) => ex.sets.filter((s) => s.completed && s.rpe).map((s) => s.rpe as number));
+  const avgRpe = rpes.length ? Math.round((rpes.reduce((a, b) => a + b, 0) / rpes.length) * 10) / 10 : null;
 
   const hasActiveInjuries = profile.injuries.some((i) => i.active);
-  const hasRehabWarmup = session.exercises.some(
-    (ex) => ex.block === "Rehab & Mobility"
-  );
+  const hasRehabWarmup = session.exercises.some((ex) => ex.block === "Rehab & Mobility");
+  const excluded = session.excludedEquipmentToday ?? [];
 
-  const safeIdx =
-    session.exercises.length === 0
-      ? 0
-      : Math.min(activeExIdx, session.exercises.length - 1);
-  const currentEx = session.exercises[safeIdx] ?? null;
-  const currentDbItem = currentEx ? exerciseMap.get(currentEx.exerciseId) : undefined;
-  const currentLast = currentEx
-    ? getLastLoggedForExercise(currentEx.exerciseId, currentEx.exerciseName)
-    : null;
-  const hasPrevEx = safeIdx > 0;
-  const hasNextEx = safeIdx < session.exercises.length - 1;
-  const excludedCount = (session.excludedEquipmentToday ?? []).length;
+  const safeIdx = session.exercises.length === 0 ? 0 : Math.min(activeExIdx, session.exercises.length - 1);
+  const currentEx: SessionExercise | undefined = session.exercises[safeIdx];
+  const currentDb = currentEx ? exerciseMap.get(currentEx.exerciseId) : undefined;
+  const last = currentEx ? getLastLoggedForExercise(currentEx.exerciseId, currentEx.exerciseName) : null;
+  const gearWarning =
+    !!currentEx &&
+    excluded.some((t) => (currentEx.equipment ?? "").toLowerCase().includes(t) || currentEx.exerciseName.toLowerCase().includes(t));
 
-  const formatTimer = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${String(s).padStart(2, "0")}`;
+  const elapsedSec = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
+  const elapsed = `${Math.floor(elapsedSec / 3600) ? `${Math.floor(elapsedSec / 3600)}:` : ""}${String(Math.floor((elapsedSec % 3600) / 60)).padStart(Math.floor(elapsedSec / 3600) ? 2 : 1, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
+  const sessionDay = routineDays.find((d) => d.id === session.dayId);
+
+  const goTo = (idx: number) => setActiveExIdx(Math.max(0, Math.min(session.exercises.length - 1, idx)));
+
+  const sheetTitle: Record<Exclude<SheetKind, null>, string> = {
+    ai: "AI quick log",
+    crowd: "Gym crowded?",
+    prehab: "Prehab warm-up",
+    finish: "How did your joints feel?",
+    discard: "Discard this session?",
+    replace: "Start another day?",
   };
 
   return (
-    <div className="space-y-6 pb-36">
-      {/* Compact Session Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-            {session.dayName}
-          </h1>
-          <p className="text-xs font-mono-num text-zinc-400 mt-1">
-            W{session.weekNumber ?? profile.quarterPlan.currentWeek} · {completedSetsCount}/{totalSetsCount} sets ·{" "}
-            {currentVolume.toLocaleString()} {profile.unit}
-          </p>
-        </div>
+    <>
+      <PageInfo eyebrow="Workout · in session" title={session.dayName}>
+        <InfoSection label="This session">
+          <InfoFacts
+            items={[
+              { label: "Week", value: `${session.weekNumber ?? profile.quarterPlan.currentWeek} of 12` },
+              { label: "Phase", value: activePhase.name },
+              { label: "Sets done", value: `${completedSetsCount} of ${totalSetsCount}` },
+              { label: "Volume", value: `${currentVolume.toLocaleString()} ${profile.unit}` },
+            ]}
+          />
+        </InfoSection>
+        <InfoSection label="How to log">
+          <ul>
+            <li>Open a movement, enter weight, reps and RPE, then tick the set to start the rest timer.</li>
+            <li>The right panel shows the form demo, the steps and the muscles for the movement you are on.</li>
+            <li>Gym crowded? Mark the gear that is taken, then swap a movement for one that skips it.</li>
+            <li>AI log fills in sets from plain language. Finish saves the session to your history.</li>
+          </ul>
+        </InfoSection>
+        <InfoSection label="Target effort">
+          <p><TermText text={activePhase.intensityGuidance} /></p>
+        </InfoSection>
+      </PageInfo>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleDiscardSession}
-            className="min-h-[44px] px-3.5 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-zinc-900 text-xs font-semibold transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => setFinishModalOpen(true)}
-            className="min-h-[44px] px-4 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-lime-400/60 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors"
-          >
-            <CheckCircle2 className="w-4 h-4 text-lime-400" />
-            Finish
-          </button>
-        </div>
-      </div>
-
-      {/* Auto-Prehab Suggestion Banner */}
-      {hasActiveInjuries && !hasRehabWarmup && exercises.length > 0 && (
-        <div className="bg-amber-400/10 border border-amber-400/25 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm text-amber-200">
-            Active injury ({profile.injuries.filter((i) => i.active).map((i) => i.area).join(", ")}). Add a 2-drill prehab warm-up?
-          </div>
-          <button
-            type="button"
-            onClick={handleAddPrehabWarmup}
-            className="min-h-[40px] px-3.5 rounded-xl bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 shrink-0"
-          >
-            <ShieldPlus className="w-4 h-4" />
-            Add Prehab
-          </button>
-        </div>
-      )}
-
-      {/* Minimal Collapsible Tools Bar + Queue Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setQuickLogOpen((v) => !v);
-              setCrowdFilterOpen(false);
-            }}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors ${
-              quickLogOpen
-                ? "bg-lime-400/15 text-lime-300"
-                : "bg-zinc-900/90 text-zinc-300 hover:text-white"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-lime-400" />
-            AI Quick Log
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setCrowdFilterOpen((v) => !v);
-              setQuickLogOpen(false);
-            }}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors ${
-              crowdFilterOpen || excludedCount > 0
-                ? "bg-amber-400/15 text-amber-300"
-                : "bg-zinc-900/90 text-zinc-300 hover:text-white"
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Gym Crowded{excludedCount > 0 ? ` (${excludedCount})` : ""}
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setQueueOpen(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-zinc-900/90 text-zinc-200 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
-        >
-          <ListChecks className="w-4 h-4 text-lime-400" />
-          All Exercises ({session.exercises.length})
-        </button>
-      </div>
-
-      {/* Expandable AI Quick Log Drawer */}
-      {quickLogOpen && (
-        <form
-          onSubmit={handleNaturalLanguageLog}
-          className="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl p-4 space-y-2.5"
-        >
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={nlInput}
-              onChange={(e) => setNlInput(e.target.value)}
-              placeholder='e.g. "Did 3x10 incline dumbbell press at 22.5kg"'
-              className="flex-1 min-h-[46px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-lime-400"
-            />
-            <button
-              type="submit"
-              disabled={nlLoading || !nlInput.trim()}
-              className="min-h-[46px] px-4 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-40 text-zinc-950 font-bold text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              {nlLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-              Log
-            </button>
-          </div>
-          {nlFeedback && (
-            <div
-              className={`text-xs flex items-center gap-1.5 px-1 ${
-                nlFeedback.type === "ok" ? "text-lime-300" : "text-rose-400"
-              }`}
-            >
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{nlFeedback.text}</span>
+      <WorkoutSplit
+        head={
+          <>
+            <span className="ip-label">In session · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {elapsed}</span>
+            <div className="ip-wk-titlerow">
+              <h1>{stripDayPrefix(session.dayName)}</h1>
+              {phone && currentEx && <Button size="sm" icon={PlayCircle} onClick={() => setPhoneSheet("form")}>Form</Button>}
             </div>
-          )}
-        </form>
-      )}
-
-      {/* Expandable Gym Crowded Equipment Filter */}
-      {crowdFilterOpen && (
-        <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl p-4 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-zinc-400 font-medium mr-1">Exclude today:</span>
-          {EXCLUDE_CHIPS.map((chip) => {
-            const active = (session.excludedEquipmentToday ?? []).includes(chip.id);
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => handleToggleExcludedToday(chip.id)}
-                className={`min-h-[38px] px-3 rounded-xl border font-medium transition-colors ${
-                  active
-                    ? "bg-amber-400/15 border-amber-400/60 text-amber-300"
-                    : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Focused Single-Exercise Card or Empty State */}
-      {currentEx ? (
-        <div className="space-y-4">
-          {/* Exercise Stepper */}
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveExIdx((i) => Math.max(0, i - 1))}
-              disabled={!hasPrevEx}
-              aria-label="Previous exercise"
-              className="min-h-[44px] px-3.5 rounded-xl bg-zinc-900/80 text-zinc-300 hover:text-white disabled:opacity-30 text-xs font-medium flex items-center gap-1 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Prev
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setQueueOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl text-xs font-mono-num text-zinc-300 hover:text-white transition-colors"
-            >
-              Exercise <span className="text-lime-400 font-bold">{safeIdx + 1}</span> of{" "}
-              {session.exercises.length}
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setActiveExIdx((i) => Math.min(session.exercises.length - 1, i + 1))
+            <div className="ip-wk-live">
+              <div><span className="ip-label">Sets</span><b>{completedSetsCount}/{totalSetsCount}</b></div>
+              <div><span className="ip-label">Volume</span><b>{currentVolume.toLocaleString()}<small> {profile.unit}</small></b></div>
+              <div><span className="ip-label">Effort</span><b>{avgRpe ? `RPE ${avgRpe}` : "–"}</b></div>
+            </div>
+          </>
+        }
+        logOpen={logOpen && !!currentEx}
+        phoneLogFirst
+        phoneSticky={
+          <>
+            <b>{elapsed}</b>
+            <span>{completedSetsCount}/{totalSetsCount} sets</span>
+            <span>{currentVolume.toLocaleString()} {profile.unit}</span>
+            <i aria-hidden><i style={{ width: `${totalSetsCount ? (completedSetsCount / totalSetsCount) * 100 : 0}%` }} /></i>
+          </>
+        }
+        phoneListLabel="All movements"
+        phoneSheetOpen={phoneSheet === "form"}
+        onPhoneSheetClose={closePhoneSheet}
+        list={
+          <SessionList
+            exercises={session.exercises}
+            exerciseMap={exerciseMap}
+            activeIdx={safeIdx}
+            onOpen={(i) => { setActiveExIdx(i); setLogOpen(true); if (phone) window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onAdd={() => setPickerOpen(true)}
+          />
+        }
+        log={
+          currentEx && (
+            <SetLogger
+              key={currentEx.uid}
+              exercise={currentEx}
+              index={safeIdx}
+              total={session.exercises.length}
+              unit={profile.unit}
+              lastTime={last ? `${last.weight} × ${last.reps}` : null}
+              gearWarning={gearWarning}
+              nextName={session.exercises[safeIdx + 1]?.exerciseName}
+              rest={
+                restSecondsLeft !== null && restSecondsLeft > 0 ? (
+                  <RestTimer
+                    label={restModeLabel}
+                    secondsLeft={restSecondsLeft}
+                    total={restTotal}
+                    onAdd={() => { setRestSecondsLeft((s) => (s ?? 0) + 15); setRestTotal((t) => t + 15); setRestRunning(true); }}
+                    onStop={() => { setRestRunning(false); setRestSecondsLeft(null); }}
+                  />
+                ) : null
               }
-              disabled={!hasNextEx}
-              aria-label="Next exercise"
-              className="min-h-[44px] px-3.5 rounded-xl bg-zinc-900/80 text-zinc-300 hover:text-white disabled:opacity-30 text-xs font-medium flex items-center gap-1 transition-colors"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Focused Hero Card */}
-          <article className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 sm:p-7 space-y-6">
-            {/* Movement Header */}
-            <div className="flex items-start gap-4">
-              <ExerciseThumb
-                exercise={currentDbItem}
-                name={currentEx.exerciseName}
-                sizeClass="w-16 h-16 sm:w-20 sm:h-20"
-              />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight text-balance">
-                  {currentEx.exerciseName}
-                </h2>
-                <div className="text-xs sm:text-sm text-zinc-400">
-                  <span className="text-lime-400 font-medium">{currentEx.block}</span>
-                  {" · "}
-                  {currentEx.primaryMuscles.map(formatMuscleName).join(", ")}
-                  {" · "}
-                  {currentEx.equipment ? formatMuscleName(currentEx.equipment) : "Bodyweight"}
-                </div>
-                <div className="text-xs font-mono-num text-zinc-400 flex flex-wrap gap-x-4 gap-y-1 pt-0.5">
-                  <span>Set rest {currentEx.restSeconds}s</span>
-                  {hasNextEx && (
-                    <span className="text-sky-300">
-                      Next ex rest {currentEx.transitionRestSeconds}s
-                    </span>
-                  )}
-                  {currentLast && (
-                    <span className="text-zinc-300">
-                      Prev ({currentLast.date}): {currentLast.weight}
-                      {profile.unit}×{currentLast.reps}
-                    </span>
-                  )}
-                </div>
-                {currentEx.notes && (
-                  <p className="text-xs text-lime-400/90 pt-0.5">{currentEx.notes}</p>
+              onBack={() => setLogOpen(false)}
+              onPrev={() => goTo(safeIdx - 1)}
+              onNext={() => goTo(safeIdx + 1)}
+              onToggleSet={(setId) => handleToggleSet(currentEx.uid, setId)}
+              onUpdateSet={(setId, field, val) => handleUpdateSetValue(currentEx.uid, setId, field, val)}
+              onAddSet={() => handleAddSet(currentEx.uid)}
+              onRemoveSet={(setId) => handleRemoveSet(currentEx.uid, setId)}
+              onSwap={() => setSwapTarget(currentEx)}
+              onRemoveExercise={() => {
+                handleRemoveExercise(currentEx.uid);
+                if (session.exercises.length <= 1) setLogOpen(false);
+              }}
+            />
+          )
+        }
+        sheet={
+          <ToolSheet open={sheet !== null} title={sheet ? sheetTitle[sheet] : undefined} onClose={closeSheet}>
+            {sheet === "ai" && (
+              <>
+                <p>Type what you did and it fills in the sets for you.</p>
+                <form className="ip-wk-field" onSubmit={handleNaturalLanguageLog}>
+                  <input
+                    type="text"
+                    value={nlInput}
+                    onChange={(e) => setNlInput(e.target.value)}
+                    placeholder='e.g. "Did 3x10 incline dumbbell press at 22.5kg"'
+                    aria-label="Describe the sets you did"
+                  />
+                  <Button type="submit" variant="primary" icon={nlLoading ? Loader2 : Send} disabled={nlLoading || !nlInput.trim()}>
+                    {nlLoading ? "Logging…" : "Log"}
+                  </Button>
+                </form>
+                {nlFeedback && (
+                  <span className={nlFeedback.type === "ok" ? "ip-wk-msg" : "ip-wk-msg is-err"} role="status">
+                    {nlFeedback.text}
+                  </span>
                 )}
-              </div>
-            </div>
-
-            {/* Clean Action Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-zinc-800/70">
-              <div className="flex flex-wrap items-center gap-2">
-                {currentDbItem && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenDemo(currentDbItem)}
-                    className="min-h-[44px] px-3.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                  >
-                    <Info className="w-4 h-4 text-lime-400" />
-                    Form Demo
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSwapTarget(currentEx)}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                >
-                  <ArrowRightLeft className="w-4 h-4 text-amber-400" />
-                  Gear Taken? Swap
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleRemoveExercise(currentEx.uid)}
-                aria-label={`Remove ${currentEx.exerciseName}`}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-zinc-950/70 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Set Rows */}
-            <div className="space-y-2.5 pt-2 border-t border-zinc-800/70">
-              <div className="grid grid-cols-12 gap-2 px-2 text-xs font-medium text-zinc-500">
-                <div className="col-span-2">Set</div>
-                <div className="col-span-3 text-center">Weight ({profile.unit})</div>
-                <div className="col-span-3 text-center">Reps</div>
-                <div className="col-span-2 text-center">RPE</div>
-                <div className="col-span-2 text-right">Done</div>
-              </div>
-
-              {currentEx.sets.map((set, sIdx) => (
-                <div
-                  key={set.id}
-                  className={`grid grid-cols-12 gap-2 items-center rounded-2xl p-2 transition-colors ${
-                    set.completed
-                      ? "bg-lime-400/10"
-                      : "bg-zinc-950/70"
-                  }`}
-                >
-                  <div className="col-span-2 flex items-center gap-1 pl-1">
-                    <span className="font-mono-num text-sm font-bold text-zinc-300">
-                      {sIdx + 1}
-                    </span>
-                    {currentEx.sets.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSet(currentEx.uid, set.id)}
-                        aria-label="Delete set"
-                        className="min-h-[36px] min-w-[26px] flex items-center justify-center text-zinc-600 hover:text-rose-400"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="col-span-3">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min={0}
-                      value={set.weight}
-                      onChange={(e) =>
-                        handleUpdateSetValue(currentEx.uid, set.id, "weight", e.target.value)
-                      }
-                      aria-label={`Set ${sIdx + 1} weight`}
-                      className="w-full min-h-[48px] px-2 rounded-xl bg-zinc-900 border border-zinc-800/90 font-mono-num text-base font-bold text-white text-center focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-
-                  <div className="col-span-3">
-                    <input
-                      type="number"
-                      min={0}
-                      value={set.reps}
-                      onChange={(e) =>
-                        handleUpdateSetValue(currentEx.uid, set.id, "reps", e.target.value)
-                      }
-                      aria-label={`Set ${sIdx + 1} reps`}
-                      className="w-full min-h-[48px] px-2 rounded-xl bg-zinc-900 border border-zinc-800/90 font-mono-num text-base font-bold text-white text-center focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-
-                  <div className="col-span-2">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min={5}
-                      max={10}
-                      placeholder="–"
-                      value={set.rpe ?? ""}
-                      onChange={(e) =>
-                        handleUpdateSetValue(currentEx.uid, set.id, "rpe", e.target.value)
-                      }
-                      aria-label={`Set ${sIdx + 1} RPE`}
-                      className="w-full min-h-[48px] px-1.5 rounded-xl bg-zinc-900 border border-zinc-800/90 font-mono-num text-sm text-zinc-200 placeholder:text-zinc-600 text-center focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-
-                  <div className="col-span-2 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSet(currentEx.uid, set.id)}
-                      aria-label={`Mark set ${sIdx + 1} completed`}
-                      className={`min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center transition-colors ${
-                        set.completed
-                          ? "bg-lime-400 text-zinc-950"
-                          : "bg-zinc-900 border border-zinc-700/80 text-zinc-400 hover:border-lime-400"
-                      }`}
-                    >
-                      <Check className="w-5 h-5 stroke-[2.5]" />
+              </>
+            )}
+            {sheet === "crowd" && (
+              <>
+                <p>Mark what's taken today. Swaps will only suggest movements that skip it.</p>
+                <div className="ip-chiprow">
+                  {EXCLUDE_CHIPS.map((chip) => (
+                    <Chip key={chip.id} selected={excluded.includes(chip.id)} onClick={() => handleToggleExcludedToday(chip.id)}>
+                      {chip.label}
+                    </Chip>
+                  ))}
+                </div>
+              </>
+            )}
+            {sheet === "prehab" && (
+              <>
+                <p>
+                  Active injury: {profile.injuries.filter((i) => i.active).map((i) => i.area).join(", ")}. Add a short
+                  2-drill warm-up to the start of this session?
+                </p>
+                <div className="ip-wk-row">
+                  <Button variant="primary" icon={ShieldPlus} onClick={() => { handleAddPrehabWarmup(); setLogOpen(false); closeSheet(); }}>Add prehab warm-up</Button>
+                </div>
+              </>
+            )}
+            {sheet === "finish" && (
+              <>
+                <div className="ip-wk-choice">
+                  {COMFORT_OPTIONS.map((opt) => (
+                    <button key={opt.value} type="button" aria-pressed={jointComfort === opt.value ? "true" : "false"} onClick={() => setJointComfort(opt.value)}>
+                      <b>{opt.value}</b>
+                      <span>{opt.desc}</span>
                     </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleAddSet(currentEx.uid)}
-              className="w-full min-h-[46px] rounded-2xl bg-zinc-950/60 hover:bg-zinc-800/70 text-xs font-semibold text-zinc-300 flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Set
+                <div className="ip-wk-row">
+                  <Button variant="primary" icon={Check} onClick={confirmFinishWorkout}>Save session</Button>
+                  <Button variant="ghost" onClick={closeSheet}>Keep training</Button>
+                </div>
+              </>
+            )}
+          </ToolSheet>
+        }
+        bar={
+          <>
+            <button type="button" className="ip-wk-tool" onClick={() => { closeSheet(); setShowDays(true); }} title="Back to days">
+              <ChevronLeft aria-hidden /><span className="ip-wk-tool-label">Days</span>
             </button>
-          </article>
-        </div>
-      ) : (
-        <div className="bg-zinc-900/60 border border-dashed border-zinc-800 rounded-3xl p-10 text-center space-y-4">
-          <Dumbbell className="w-8 h-8 text-zinc-600 mx-auto" />
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-white">Ready to build this session</h2>
-            <p className="text-sm text-zinc-400">
-              Add your first movement or use AI Quick Log above.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="min-h-[48px] px-6 rounded-2xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-sm inline-flex items-center gap-2 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add Exercise
-          </button>
-        </div>
-      )}
-
-      {/* Thumb-Zone Bottom Dock: Rest Timer + Next / Finish CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-zinc-950 via-zinc-950/95 to-transparent pt-4 pb-3 px-4 sm:px-6 pb-safe pointer-events-none">
-        <div className="max-w-5xl mx-auto pointer-events-auto bg-zinc-900/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 space-y-2.5 shadow-2xl shadow-black/60">
-          {/* Compact Rest Strip */}
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-2.5">
-              <Timer
-                className={`w-4 h-4 ${
-                  restRunning
-                    ? restModeLabel.includes("Next")
-                      ? "text-sky-400"
-                      : "text-lime-400"
-                    : "text-zinc-400"
-                }`}
-              />
-              <span className="text-xs text-zinc-400">{restModeLabel}</span>
-              <span className="font-mono-num text-sm font-bold text-white">
-                {restSecondsLeft !== null ? formatTimer(restSecondsLeft) : "Ready"}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {restSecondsLeft === null || restSecondsLeft === 0 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => startRest(60, "Set Rest")}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-zinc-950 text-xs font-mono-num font-semibold text-zinc-300 hover:text-white"
-                  >
-                    60s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startRest(90, "Set Rest")}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-zinc-950 text-xs font-mono-num font-semibold text-zinc-300 hover:text-white"
-                  >
-                    90s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startRest(120, "Next Exercise Rest")}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-zinc-950 text-xs font-mono-num font-semibold text-sky-300 hover:text-sky-200"
-                  >
-                    2m
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setRestSecondsLeft((s) => (s ?? 0) + 15)}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-zinc-950 text-xs font-mono-num font-semibold text-lime-300"
-                  >
-                    +15s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRestRunning(false);
-                      setRestSecondsLeft(null);
-                      setRestModeLabel("Rest Timer");
-                    }}
-                    aria-label="Stop rest timer"
-                    className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-zinc-950 text-zinc-400 hover:text-white"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Primary Thumb Actions */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              aria-label="Add exercise to workout"
-              className="min-h-[48px] px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
-            >
-              <Plus className="w-4 h-4 text-lime-400" />
-              Add
+            <button type="button" className="ip-wk-tool" aria-pressed={sheet === "ai" ? "true" : "false"} onClick={() => toggleSheet("ai")} title="AI quick log">
+              <Sparkles aria-hidden /><span className="ip-wk-tool-label">AI log</span>
             </button>
-
-            {hasNextEx ? (
-              <button
-                type="button"
-                onClick={() => setActiveExIdx((i) => i + 1)}
-                className="flex-1 min-h-[48px] px-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors truncate"
-              >
-                <span className="truncate">
-                  Next: {session.exercises[safeIdx + 1]?.exerciseName}
-                </span>
-                <ChevronRight className="w-4 h-4 shrink-0" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setFinishModalOpen(true)}
-                className="flex-1 min-h-[48px] px-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Complete & Finish Workout
+            <button type="button" className="ip-wk-tool" aria-pressed={sheet === "crowd" ? "true" : "false"} onClick={() => toggleSheet("crowd")} title="Gym crowded">
+              <Users aria-hidden /><span className="ip-wk-tool-label">Gym crowded</span>
+              {excluded.length > 0 && <span className="ip-wk-n">{excluded.length}</span>}
+            </button>
+            {hasActiveInjuries && !hasRehabWarmup && (
+              <button type="button" className="ip-wk-tool" aria-pressed={sheet === "prehab" ? "true" : "false"} onClick={() => toggleSheet("prehab")} title="Prehab warm-up">
+                <ShieldPlus aria-hidden /><span className="ip-wk-tool-label">Prehab</span>
               </button>
             )}
-          </div>
-        </div>
-      </div>
+            <span className="ip-wk-grow" />
+            <Button variant="primary" icon={Check} onClick={() => toggleSheet("finish")} aria-pressed={sheet === "finish" ? "true" : "false"}>
+              Finish
+            </Button>
+          </>
+        }
+        rightKey={currentEx?.uid ?? "empty"}
+        right={
+          currentEx ? (
+            <FormDemoPanel
+              exercise={currentDb}
+              name={currentEx.exerciseName}
+              position={`Form demo · ${safeIdx + 1} of ${session.exercises.length}`}
+              primaryMuscles={currentEx.primaryMuscles}
+            />
+          ) : (
+            <DayMusclePanel
+              eyebrow="Freestyle"
+              title="Add a movement"
+              primary={{}}
+              secondary={{}}
+              emptyHint="Its form demo, steps and muscles show here."
+            />
+          )
+        }
+      />
 
-      {/* Session Queue Sheet/Modal (Jump to any movement) */}
-      {queueOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Workout exercise queue"
-          onClick={() => setQueueOpen(false)}
-        >
-          <div
-            className="w-full sm:max-w-lg bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 max-h-[82vh] flex flex-col gap-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-white">
-                  Session Queue
-                </h2>
-                <p className="text-xs text-zinc-400">
-                  Tap any movement to jump directly to it
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQueueOpen(false)}
-                aria-label="Close queue"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-800/70">
-              {session.exercises.map((ex, idx) => {
-                const doneSets = ex.sets.filter((s) => s.completed).length;
-                const isCurrent = idx === safeIdx;
-                return (
-                  <div
-                    key={ex.uid}
-                    className="py-3 flex items-center justify-between gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveExIdx(idx);
-                        setQueueOpen(false);
-                      }}
-                      className="flex-1 min-h-[48px] text-left flex items-center gap-3 min-w-0"
-                    >
-                      <span
-                        className={`w-8 h-8 rounded-xl font-mono-num text-xs font-bold flex items-center justify-center shrink-0 ${
-                          isCurrent
-                            ? "bg-lime-400 text-zinc-950"
-                            : doneSets === ex.sets.length && ex.sets.length > 0
-                            ? "bg-lime-400/15 text-lime-400"
-                            : "bg-zinc-950 text-zinc-400"
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-white truncate">
-                          {ex.exerciseName}
-                        </div>
-                        <div className="text-xs font-mono-num text-zinc-400 mt-0.5">
-                          {doneSets}/{ex.sets.length} sets · {ex.block}
-                        </div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveExercise(ex.uid)}
-                      aria-label={`Remove ${ex.exerciseName}`}
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setQueueOpen(false);
-                setPickerOpen(true);
-              }}
-              className="w-full min-h-[48px] rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
-            >
-              <Plus className="w-4 h-4 text-lime-400" />
-              Add Exercise to Session
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Post-Workout Joint Comfort Check-In Modal */}
-      {finishModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setFinishModalOpen(false)}
-        >
-          <div
-            className="w-full sm:max-w-md bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-6 space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <h2 className="font-display text-2xl font-bold text-white">
-                How did your joints feel?
-              </h2>
-              <p className="text-xs text-zinc-400 mt-1">
-                Logged with your workout so AI Coach can track recovery across the quarter.
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              {COMFORT_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setJointComfort(opt.value)}
-                  className={`w-full min-h-[54px] px-4 py-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition-colors ${
-                    jointComfort === opt.value
-                      ? "bg-lime-400/15 border-lime-400/60 text-white"
-                      : "bg-zinc-950 border-zinc-800 text-zinc-300"
-                  }`}
-                >
-                  <div>
-                    <div className="text-sm font-semibold">{opt.value}</div>
-                    <div className="text-xs text-zinc-400">{opt.desc}</div>
-                  </div>
-                  {jointComfort === opt.value && (
-                    <Check className="w-4 h-4 text-lime-400 shrink-0" />
-                  )}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setFinishModalOpen(false)}
-                className="min-h-[48px] px-5 rounded-2xl bg-zinc-800 text-zinc-200 text-sm font-semibold"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={confirmFinishWorkout}
-                className="flex-1 min-h-[48px] rounded-2xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-bold text-sm"
-              >
-                Save & Finish
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modals */}
       <SwapExerciseModal
         targetExercise={swapTarget}
         age={profile.age}
         goals={profile.goals}
         injuries={profile.injuries}
         equipment={profile.equipment}
-        excludedEquipmentToday={session.excludedEquipmentToday ?? []}
+        excludedEquipmentToday={excluded}
         completedExerciseNames={session.exercises.map((e) => e.exerciseName)}
         exercises={exercises}
         exerciseMap={exerciseMap}
@@ -1408,9 +1197,14 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         exercises={exercises}
         userEquipment={profile.equipment}
         onClose={() => setPickerOpen(false)}
-        onSelect={handleAddExerciseToSession}
+        onSelect={(item) => { handleAddExerciseToSession(item); setLogOpen(true); }}
+        targetLabel="this session"
+        onUndo={() => {
+          updateSession((sess) => ({ ...sess, exercises: sess.exercises.slice(0, -1) }));
+          setLogOpen(false);
+        }}
         onOpenDemo={onOpenDemo}
       />
-    </div>
+    </>
   );
 };

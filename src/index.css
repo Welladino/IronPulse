@@ -1,57 +1,165 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/ui.css" layer(components);
 
+/*
+  Tailwind colours → IronPulse tokens.
+  The pages were written with zinc / lime / rose / amber / sky utilities. Each of those
+  colours now points at a design-system token, so every utility follows Sun and Night.
+  Fills keep a bright value; the matching text classes are re-pointed further down to the
+  darker "-ink" tokens so text stays readable on the light Sun background.
+  New code should use the ip-* components in src/components/ui instead of these classes.
+*/
 @theme {
-  --font-display: "Barlow Condensed", sans-serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-white: var(--ink);
+  --color-zinc-50: var(--ink);
+  --color-zinc-100: var(--ink);
+  --color-zinc-200: var(--ink);
+  --color-zinc-300: var(--ink-muted);
+  --color-zinc-400: var(--ink-muted);
+  --color-zinc-500: var(--ink-faint);
+  --color-zinc-600: var(--ink-faint);
+  --color-zinc-700: var(--shade-strong);
+  --color-zinc-800: var(--line);
+  --color-zinc-900: var(--surface-1);
+  --color-zinc-950: var(--bg);
+
+  --color-lime-100: var(--volt);
+  --color-lime-200: var(--volt);
+  --color-lime-300: var(--volt);
+  --color-lime-400: var(--volt);
+  --color-lime-500: var(--volt);
+
+  --color-rose-300: var(--danger-fill);
+  --color-rose-400: var(--danger-fill);
+  --color-rose-500: var(--danger-fill);
+  --color-red-400: var(--danger-fill);
+  --color-red-500: var(--danger-fill);
+  --color-amber-100: var(--warning-fill);
+  --color-amber-200: var(--warning-fill);
+  --color-amber-300: var(--warning-fill);
+  --color-amber-400: var(--warning-fill);
+  --color-amber-500: var(--warning-fill);
+  --color-orange-400: var(--ember);
+  --color-orange-500: var(--ember);
+  --color-emerald-300: var(--success-fill);
+  --color-emerald-400: var(--success-fill);
+  --color-green-400: var(--success-fill);
+  --color-sky-200: var(--carbs-fill);
+  --color-sky-300: var(--carbs-fill);
+  --color-sky-400: var(--carbs-fill);
+  --color-blue-400: var(--carbs-fill);
+  --color-cyan-400: var(--protein-fill);
+  --color-teal-400: var(--protein-fill);
+  --color-violet-300: var(--fiber-fill);
+  --color-violet-400: var(--fiber-fill);
+  --color-purple-400: var(--fiber-fill);
+}
+
+/* Bright fills that read in both themes, plus one mid-tone for zinc-700. */
+:root,
+[data-theme="sun"] {
+  --shade-strong: #c3ccdb;
+  --danger-fill: #e5484d;
+  --warning-fill: #f2a93b;
+  --success-fill: #2fbf71;
+  --carbs-fill: #4c86f0;
+  --protein-fill: #1fb5a6;
+  --fiber-fill: #9b7bf0;
+  --paper: #f8fafd;
+}
+[data-theme="night"] {
+  --shade-strong: #2a2e35;
+  --danger-fill: #ff6b70;
+  --warning-fill: #ffb547;
+  --success-fill: #3dd68c;
+  --carbs-fill: #60a5fa;
+  --protein-fill: #2dd4bf;
+  --fiber-fill: #a78bfa;
+  --paper: #f2f4f0;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color-scheme: dark;
+    background: var(--bg);
   }
-
   body {
-    background-color: #09090b;
-    color: #f4f4f5;
-    letter-spacing: 0.01em;
+    background-color: var(--bg);
+    color: var(--ink);
     -webkit-tap-highlight-color: transparent;
   }
+  ::selection {
+    background: var(--volt-soft);
+    color: var(--ink);
+  }
 }
 
-.font-display {
-  font-family: var(--font-display);
+/*
+  Text on light grounds: re-point the coloured text utilities at the "-ink" tokens.
+  Unlayered on purpose so they win over the matching Tailwind utilities.
+*/
+.text-zinc-950 { color: var(--on-volt); }
+.text-lime-100, .text-lime-200, .text-lime-300, .text-lime-400,
+[class^="text-lime-"], [class*=" text-lime-"] { color: var(--volt-ink); }
+.text-rose-300, .text-rose-400, .text-red-400 { color: var(--danger); }
+.text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400 { color: var(--warning); }
+.text-emerald-300, .text-emerald-400, .text-green-400 { color: var(--success); }
+.text-sky-200, .text-sky-300, .text-sky-400, .text-blue-400 { color: var(--blue); }
+.text-cyan-400, .text-teal-400 { color: var(--teal); }
+.text-violet-300, .text-violet-400, .text-purple-400 { color: var(--violet); }
+.text-orange-400 { color: var(--ember-ink); }
+.border-lime-400 { border-color: var(--volt-edge); }
+.bg-zinc-100 { background-color: var(--paper); }
+.bg-rose-500.text-white, .bg-rose-500 .text-white { color: #fff; }
+
+/*
+  Existing markup: surface boxes are flat cards with a hairline border, inner
+  bg-zinc-950 boxes are quiet wells, form fields are outlined. Only buttons keep
+  a soft raised edge.
+*/
+[class*="bg-zinc-900"][class~="border"],
+[class*="bg-zinc-900"][class*="rounded-2xl"],
+[class*="bg-zinc-900"][class*="rounded-3xl"] {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+button[class*="bg-zinc-900"][class~="border"],
+button[class*="bg-zinc-900"][class*="rounded-2xl"] {
+  box-shadow: var(--shadow-raised-sm);
+  border-color: transparent;
+  background-color: var(--surface-1);
+}
+[class*="bg-zinc-950"][class~="border"]:not(body):not(main) {
+  border-color: transparent;
+  background-color: var(--surface-2);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([class*="bg-transparent"]),
+select:not([class*="bg-transparent"]),
+textarea:not([class*="bg-transparent"]):not(.ip-bare) {
+  background-color: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+}
+[class*="bg-zinc-800"][class*="rounded"]:is(button) {
+  background-color: var(--surface-1);
+  box-shadow: var(--shadow-raised-sm);
+}
+[class*="bg-lime-400"]:is(button, a) {
+  box-shadow: var(--shadow-raised-sm), inset 0 0 0 1px var(--volt-edge);
 }
 
-.font-mono-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
+.font-display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: -0.01em; }
+.font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
 
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* Custom sleek scrollbar for dark mode */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #09090b;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
-}
+/* Progress page: the strength chart's exercise picker */
+.ip-db-exsel { min-width: 0; width: 240px; }
+.ip-db-exsel .ip-select { height: 40px; }

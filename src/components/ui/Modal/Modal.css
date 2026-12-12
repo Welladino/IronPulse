@@ -1,0 +1,99 @@
+/* --- Modal: centred pop-up page in four sizes; a bottom sheet on phones --- */
+.ip-modal-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-6); pointer-events: none; visibility: hidden; transition: visibility 0s linear 300ms; }
+.ip-modal-wrap.is-open { pointer-events: auto; visibility: visible; transition-delay: 0s; }
+.ip-modal-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; transition: opacity 300ms; }
+.ip-modal-wrap.is-open .ip-modal-scrim { opacity: 1; }
+.ip-modal-scrim.is-stacked { background: rgba(0, 0, 0, .25); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ip-modal { position: relative; width: 100%; max-height: min(88dvh, 920px); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); opacity: 0; transform: translateY(16px) scale(.98); transition: opacity 300ms cubic-bezier(.2, .8, .2, 1), transform 300ms cubic-bezier(.2, .8, .2, 1); }
+.ip-modal-wrap.is-open .ip-modal { opacity: 1; transform: none; }
+.ip-modal-sm { max-width: 420px; }
+.ip-modal-md { max-width: 560px; }
+.ip-modal-lg { max-width: 800px; }
+.ip-modal-xl { max-width: 1100px; }
+.ip-modal-grab { display: none; }
+.ip-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-4) var(--space-8); border-bottom: 1px solid var(--line); }
+.ip-modal-head > div { display: grid; gap: var(--space-2); min-width: 0; }
+.ip-modal-title { margin: 0; font-family: var(--font-display); font-size: 30px; line-height: 1.05; text-transform: uppercase; letter-spacing: -.01em; }
+.ip-modal-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-8) var(--space-8); }
+.ip-modal-foot { display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-8); border-top: 1px solid var(--line); }
+.ip-modal-sm .ip-modal-title { font-size: 22px; }
+@media (max-width: 767px) {
+  .ip-modal-wrap { padding: 0; place-items: end stretch; }
+  .ip-modal { max-width: none; max-height: 92dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; border-bottom: 0; transform: translateY(40px); }
+  .ip-modal-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 10px auto 0; }
+  .ip-modal-head { padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); }
+  .ip-modal-title { font-size: 24px; }
+  .ip-modal-body { padding: var(--space-4) var(--space-5) var(--space-8); }
+  .ip-modal-foot { padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ip-modal, .ip-modal-scrim { transition: none; }
+}
+
+/* Shared content pieces for Modal pop-ups */
+.ip-modal-body { display: grid; gap: var(--space-5); align-content: start; }
+.ip-modal-lede { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.ip-modal-sec { display: grid; gap: var(--space-3); }
+.ip-modal-tools { position: sticky; top: calc(var(--space-6) * -1); z-index: 1; display: grid; gap: var(--space-3); margin: calc(var(--space-6) * -1) calc(var(--space-8) * -1) 0; padding: var(--space-5) var(--space-8) var(--space-4); background: var(--card); border-bottom: 1px solid var(--line); }
+.ip-modal-input { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--card); padding: 0 14px; font: inherit; font-size: 14px; color: var(--ink); }
+/* Labelled checkbox (".ip-check" is the set logger's round tick button) */
+.ip-checkbox { display: flex; align-items: center; gap: var(--space-3); width: 100%; font-size: 14px; line-height: 1.4; color: var(--ink); cursor: pointer; }
+.ip-checkbox input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--volt-edge); }
+.ip-checkbox input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ip-modal-error { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); font-size: 14px; }
+.ip-modal-error svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.ip-pick-list { display: grid; }
+.ip-pick-list > .ip-pick { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.ip-pick-list > .ip-pick:last-child { border-bottom: 0; }
+.ip-pick { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ip-pick-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ip-pick-main b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip-pick-main span { font-size: 13px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip-pick-empty { margin: 0; padding: var(--space-6) 0; text-align: center; color: var(--ink-muted); font-size: 14px; }
+.ip-pick-card { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ip-pick-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.ip-pick-actions { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 767px) {
+  .ip-modal-tools { top: calc(var(--space-4) * -1); margin: calc(var(--space-4) * -1) calc(var(--space-5) * -1) 0; padding: var(--space-4) var(--space-5) var(--space-3); }
+}
+.ip-modal-h { margin: 0; font-size: 16px; font-weight: 800; }
+
+/* Settings-style content (Profiles & backup, Configure track) */
+.ip-modal-ok { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--volt-soft); color: var(--volt-ink); font-size: 14px; }
+.ip-modal-ok svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.ip-modal-card { padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ip-modal-divide { padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.ip-modal-input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.ip-set-new .ip-select { border-radius: 14px; }
+.ip-set-list { border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.ip-set-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); min-height: 60px; }
+.ip-set-row + .ip-set-row { border-top: 1px solid var(--line); }
+.ip-set-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ip-set-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; }
+.ip-set-radio svg { width: 14px; height: 14px; }
+.ip-set-pick[aria-pressed="true"] .ip-set-radio { background: var(--volt); border-color: var(--volt-edge); color: var(--on-volt); }
+.ip-set-inline { flex: 1; display: flex; gap: var(--space-2); align-items: center; }
+.ip-set-inline .ip-modal-input { flex: 1; min-width: 0; }
+.ip-set-new { display: grid; grid-template-columns: minmax(0, 2fr) 80px minmax(0, 1.4fr) auto; gap: var(--space-2); }
+.ip-set-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.ip-set-head > div { display: grid; gap: 4px; }
+.ip-set-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.ip-set-note { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+.ip-set-guide { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-muted); }
+.ip-set-guide ol { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); line-height: 1.5; }
+.ip-set-guide b { color: var(--ink); }
+.ip-set-guide code { font-family: var(--font-mono); color: var(--ink); }
+.ip-set-guide .ip-btn { justify-self: start; }
+.ip-set-drop { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ip-set-drop:hover { border-color: var(--ink); color: var(--ink); }
+.ip-set-drop svg { width: 16px; height: 16px; }
+@media (max-width: 767px) {
+  .ip-set-new { grid-template-columns: 1fr 80px; }
+  .ip-set-new > :first-child, .ip-set-new > .ip-set-goal, .ip-set-new > .ip-btn { grid-column: 1 / -1; }
+  .ip-modal-card { padding: var(--space-4); }
+}
+.ip-opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2); }
+.ip-opt { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ip-opt .ip-pick-main span { white-space: normal; line-height: 1.35; }
+.ip-opt[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ip-opt[aria-pressed="true"] .ip-set-radio { background: var(--volt); border-color: var(--volt-edge); color: var(--on-volt); }

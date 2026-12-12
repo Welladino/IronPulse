@@ -17,6 +17,17 @@ const CACHE_KEY = "ironpulse_exercise_db_v2";
 const CACHE_TIME_KEY = "ironpulse_exercise_db_ts_v2";
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+/** GitHub serves the same photos; the CDN refuses a few of them (e.g. the bench press ones). */
+export const EXERCISE_IMAGE_FALLBACK_BASE =
+  "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+
+/** The GitHub copy of a CDN photo URL, or null when there is no other copy to try. */
+export function getExerciseImageFallbackUrl(url: string): string | null {
+  return url.startsWith(EXERCISE_IMAGE_BASE)
+    ? EXERCISE_IMAGE_FALLBACK_BASE + url.slice(EXERCISE_IMAGE_BASE.length)
+    : null;
+}
+
 export function getExerciseImageUrl(relativePath: string | undefined): string | null {
   if (!relativePath) return null;
   if (relativePath.startsWith("http://") || relativePath.startsWith("https://")) {

@@ -1,0 +1,46 @@
+/* AI coach page: the chat is written straight on the page; only the message box is a rounded card. */
+.ip-coach { width: 100%; max-width: 780px; margin: 0 auto; min-height: calc(100vh - 220px); display: flex; flex-direction: column; }
+.ip-coach-feed { flex: 1; display: grid; gap: var(--space-6); align-content: start; padding-bottom: var(--space-6); }
+
+.ip-coach-hello { display: grid; gap: var(--space-3); padding-top: 8vh; }
+.ip-coach-hello h2 { margin: 0; font-family: var(--font-display); text-transform: uppercase; font-size: clamp(32px, 5vw, 48px); line-height: 1; letter-spacing: -0.01em; color: var(--ink); }
+.ip-coach-hello p { margin: 0; color: var(--ink-muted); font-size: 15px; line-height: 1.55; }
+.ip-coach-starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.ip-coach-starter { text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; transition: border-color 160ms, background 160ms; }
+.ip-coach-starter:hover { border-color: var(--line-strong); background: var(--surface-1); }
+
+.ip-coach-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
+
+.ip-coach-msg { display: grid; gap: 6px; justify-items: start; }
+.ip-coach-who { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+.ip-coach-text { color: var(--ink); font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Your own messages: right-aligned in a soft tint so the two voices are easy to tell apart. */
+.ip-coach-msg.is-me { justify-items: end; }
+.ip-coach-msg.is-me .ip-coach-text { max-width: 85%; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--surface-2); }
+.ip-coach-wait { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-muted); }
+.ip-coach-wait svg { animation: ip-coach-spin 1s linear infinite; }
+.ip-coach-err { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-left: 4px solid var(--danger); background: var(--danger-soft); color: var(--danger); font-size: 14px; border-radius: var(--radius-sharp); }
+
+/* Message box: a rounded rectangle that stays at the bottom of the screen. */
+.ip-coach-box { position: sticky; bottom: var(--space-4); z-index: 5; display: grid; gap: 6px; padding: 12px 12px 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-xl); background: var(--card); box-shadow: 0 0 0 var(--space-4) var(--bg), var(--shadow-raised-sm); }
+.ip-coach-box:focus-within { border-color: var(--ink-muted); }
+.ip-coach .ip-coach-box textarea { width: 100%; min-height: 28px; max-height: 200px; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; padding: 4px 0; }
+.ip-coach-box textarea:focus, .ip-coach-box textarea:focus-visible { outline: none; box-shadow: none; }
+.ip-coach-box textarea::placeholder { color: var(--ink-faint); }
+.ip-coach-box-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ip-coach-box-foot > span { font-size: 12px; color: var(--ink-faint); }
+.ip-coach-send { margin-left: auto; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: var(--ink); color: var(--bg); cursor: pointer; }
+.ip-coach-send:disabled { opacity: .3; cursor: default; }
+.ip-coach-send:disabled svg { animation: none; }
+
+@keyframes ip-coach-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ip-coach-wait svg { animation: none; } }
+@media (max-width: 767px) {
+  .ip-coach { min-height: calc(100vh - 200px); }
+  .ip-coach-hello { padding-top: var(--space-4); }
+  .ip-coach-starters { grid-template-columns: minmax(0, 1fr); }
+  .ip-coach-box { bottom: calc(var(--dock-height) + var(--space-6)); }
+  .ip-coach-box { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 8px 8px 8px 16px; }
+  .ip-coach-box-foot > span { display: none; }
+  .ip-coach-msg.is-me .ip-coach-text { max-width: 92%; }
+}

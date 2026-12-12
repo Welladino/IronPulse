@@ -1,0 +1,11 @@
+/* --- TextField: pressed-in well --- */
+.ip-field { display: grid; gap: 8px; min-width: 0; }
+.ip-field > span { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.ip-input-wrap { position: relative; display: flex; align-items: center; min-width: 0; }
+.ip-input-wrap .ip-icon { position: absolute; left: 16px; color: var(--ink-faint); pointer-events: none; }
+.ip-input { width: 100%; height: 46px; padding: 0 16px; border-radius: var(--radius-md); border: 0; background: var(--surface-2); box-shadow: var(--shadow-inset); color: var(--ink); font-size: 14px; }
+.ip-input::placeholder { color: var(--ink-faint); }
+.ip-input-wrap .ip-icon + .ip-input { padding-left: 44px; }
+.ip-input.ip-num { font-weight: 700; text-align: center; }
+.ip-input { background: var(--card); box-shadow: none; border: 1px solid var(--line-strong); }
+.ip-input:focus { border-color: var(--ink); }

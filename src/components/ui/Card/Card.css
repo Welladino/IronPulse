@@ -1,0 +1,25 @@
+/* --- Card --- */
+.ip-card { background: var(--surface-1); border-radius: var(--radius-xl); padding: var(--space-6); box-shadow: var(--shadow-raised); min-width: 0; }
+.ip-card-tight { padding: var(--space-5); border-radius: var(--radius-lg); }
+.ip-card-live { box-shadow: var(--shadow-glow); }
+.ip-card-inset { box-shadow: var(--shadow-inset); background: var(--surface-2); }
+.ip-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.ip-card-head > div:first-child { min-width: 0; display: grid; gap: var(--space-1); }
+.ip-card-head > :last-child:not(:first-child) { flex: none; }
+button.ip-card { border: 0; text-align: left; cursor: pointer; width: 100%; font: inherit; color: inherit; }
+button.ip-card[aria-pressed="true"] { box-shadow: var(--shadow-inset); }
+@media (max-width: 767px) {
+  .ip-app--auto .ip-card { padding: var(--space-5); }
+}
+
+/* =========================================================================
+   Soft UI is reserved for things you press or numbers you read:
+   stat tiles, buttons, the segmented switch, rings, progress tracks, the dock.
+   Containers and lists are flat: a lighter card fill and a hairline border.
+   ========================================================================= */
+.ip-card { background: var(--card); box-shadow: none; border: 1px solid var(--line); }
+.ip-card-live { box-shadow: 0 0 0 2px var(--volt-edge); border-color: transparent; }
+.ip-card-inset { background: var(--surface-2); box-shadow: none; border-color: transparent; }
+button.ip-card:hover { background: var(--card-hover); }
+button.ip-card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); border-color: transparent; }
+.ip-card .ip-stat { background: var(--surface-1); }

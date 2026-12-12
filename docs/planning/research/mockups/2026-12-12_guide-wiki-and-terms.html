@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sun" data-layout="a">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IronPulse mockup: Guide as a wiki, with term tooltips across the app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* Same tokens as src/styles/tokens.css (Sun and Night). */
+:root, [data-theme="sun"] {
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --bg: #eef2f8; --surface-1: #eef2f8; --surface-2: #e4e9f2; --card: #f8fafd;
+  --line: #d5dce8; --line-strong: #6e798c;
+  --ink: #111722; --ink-muted: #454f61; --ink-faint: #576174;
+  --volt: #c9f53b; --volt-edge: #6a860a; --volt-ink: #435b00; --volt-soft: #e5f4bd; --on-volt: #0b0d10;
+  --ember: #c4441a; --ember-soft: #f8ddd2; --blue: #2f6fd6; --blue-soft: #dde8fb;
+  --head: #121417; --head-ink: #f3f4ef;
+  --shadow: 0 1px 2px rgba(17,23,34,.06), 0 4px 14px rgba(17,23,34,.08);
+  --float: 0 12px 34px rgba(17,23,34,.22);
+  --page: #dfe5ee;
+}
+[data-theme="night"] {
+  --bg: #0a0b0d; --surface-1: #121417; --surface-2: #060708; --card: #111317;
+  --line: #24282f; --line-strong: #5d6573;
+  --ink: #f2f4f0; --ink-muted: #a7adb8; --ink-faint: #8a919d;
+  --volt-ink: #c9f53b; --volt-soft: #c9f53b1f; --ember-soft: #c4441a2e; --blue: #79a6f2; --blue-soft: #79a6f224;
+  --head: #0d0f12; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
+  --float: 0 14px 40px rgba(0,0,0,.6); --page: #1a1d22;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-sans); background: var(--page); color: var(--ink); }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* Mockup chrome */
+.mk-bar { position: sticky; top: 0; z-index: 50; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 24px; background: #111722; color: #f3f4ef; font-size: 13px; }
+.mk-bar b { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.mk-bar .sp { flex: 1; }
+.mk-bar .grp { display: flex; gap: 6px; align-items: center; }
+.mk-bar .grp > span { opacity: .7; margin-right: 2px; }
+.mk-bar button { border: 1px solid #ffffff40; background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.mk-bar button[aria-pressed="true"] { background: #c9f53b; color: #0b0d10; border-color: #c9f53b; }
+.mk-sec { max-width: 1440px; margin: 0 auto; padding: 32px 24px 8px; }
+.mk-sec > h1 { margin: 0 0 6px; font-family: var(--font-display); text-transform: uppercase; font-size: 40px; line-height: 1; }
+.mk-sec > h2 { margin: 0 0 6px; font-family: var(--font-display); text-transform: uppercase; font-size: 28px; line-height: 1; }
+.mk-sec > h2 span { font-family: var(--font-mono); font-size: 14px; color: var(--ink-faint); margin-right: 8px; }
+.mk-sec > p { margin: 0 0 18px; color: var(--ink-muted); max-width: 86ch; line-height: 1.55; }
+.mk-row { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 24px; align-items: start; }
+.mk-cap { display: grid; gap: 6px; }
+.mk-cap h3 { margin: 0; font-size: 15px; }
+.mk-cap ul { margin: 0; padding-left: 18px; color: var(--ink-muted); font-size: 13px; line-height: 1.55; display: grid; gap: 4px; }
+@media (max-width: 1100px) { .mk-row { grid-template-columns: 1fr; } }
+
+/* Browser frame */
+.win { border-radius: 14px; overflow: hidden; background: var(--bg); box-shadow: 0 20px 50px rgba(0,0,0,.18); border: 1px solid var(--line); }
+.win-bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); opacity: .5; }
+.win-bar span { margin-left: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+.app-top { display: flex; align-items: center; gap: 12px; padding: 12px 22px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 20px; text-transform: uppercase; }
+.brand i { width: 26px; height: 26px; border-radius: 50%; background: var(--volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.crumb { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--ink-muted); text-transform: uppercase; }
+.top-end { margin-left: auto; display: flex; gap: 8px; }
+.dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.dot.info { background: var(--ink); color: var(--bg); font-family: serif; font-style: italic; }
+.dot.av { background: var(--ember); color: #fff; }
+
+/* Shared bits */
+.label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; }
+.chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 6px; background: var(--surface-2); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
+.chip.volt { background: var(--volt-soft); color: var(--volt-ink); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--surface-1); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn.lime { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); font-weight: 700; }
+.btn.ghost { background: transparent; box-shadow: none; color: var(--ink-muted); }
+
+/* ---------- Term + tooltip ---------- */
+.term { position: relative; display: inline; border-bottom: 1.5px dotted currentColor; cursor: help; text-underline-offset: 3px; outline: none; }
+.term:hover, .term:focus-visible { border-bottom-style: solid; }
+.tip { position: absolute; left: 50%; top: calc(100% + 10px); z-index: 20; width: 300px; transform: translate(-50%, 4px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 160ms, transform 160ms, visibility 0s 160ms; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--float); padding: 14px 16px; display: grid; gap: 8px; text-align: left; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.45; white-space: normal; }
+.tip::before { content: ""; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: translateX(-50%) rotate(45deg); }
+.term:hover .tip, .term:focus-within .tip, .term.is-open .tip { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0s; }
+.tip b { font-size: 14px; font-weight: 800; }
+.tip .tip-k { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.tip .tip-p { color: var(--ink-muted); }
+.tip .tip-f { display: flex; gap: 6px; flex-wrap: wrap; }
+.tip a { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+.tip a:hover { text-decoration: underline; }
+.on-dark .term { color: inherit; }
+
+/* App context frame: Plan Tracks card and Workout preview */
+.ctx { padding: 4px 22px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pc { border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); overflow: visible; }
+.pc-h { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--head); color: var(--head-ink); border-radius: 17px 17px 0 0; }
+.pc-n { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--volt); color: var(--on-volt); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.pc-h small { display: block; font-size: 12px; opacity: .65; font-weight: 500; }
+.trow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.trow:first-of-type { border-top: 0; }
+.ic { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+.trow b { font-weight: 700; }
+.trow span.m { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
+.trow .end { margin-left: auto; }
+.prow { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.thumb { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); }
+.prow small { display: block; font-size: 12px; color: var(--ink-faint); }
+.mono { font-family: var(--font-mono); font-weight: 700; font-size: 13px; }
+.callout { margin: 12px 14px 14px; padding: 10px 12px; border-radius: 12px; background: var(--volt-soft); font-size: 13px; line-height: 1.45; }
+
+/* ---------- Guide page ---------- */
+.gd { padding: 4px 22px 22px; display: grid; gap: 18px; align-items: start; }
+[data-layout="a"] .gd { grid-template-columns: 270px minmax(0, 1fr); }
+[data-layout="b"] .gd { grid-template-columns: 250px minmax(0, 1fr) 240px; }
+[data-layout="c"] .gd { grid-template-columns: minmax(0, 1fr); }
+.gd-nav { padding: 14px; display: grid; gap: 14px; position: sticky; top: 64px; }
+.search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 13px; color: var(--ink-faint); }
+.search kbd { margin-left: auto; font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.nav-g { display: grid; gap: 2px; }
+.nav-g > .label { padding: 0 8px 4px; }
+.nav-g a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-muted); text-decoration: none; }
+.nav-g a:hover { background: var(--surface-2); color: var(--ink); }
+.nav-g a.on { background: var(--ink); color: var(--bg); }
+.nav-g a small { margin-left: auto; font-family: var(--font-mono); font-size: 11px; opacity: .7; }
+.nav-sub { display: grid; gap: 1px; margin: 2px 0 4px 14px; padding-left: 10px; border-left: 2px solid var(--line); }
+.nav-sub a { padding: 5px 8px; font-weight: 500; font-size: 12.5px; }
+.nav-sub a.on { background: transparent; color: var(--ink); font-weight: 700; box-shadow: inset 2px 0 0 var(--volt-edge); border-radius: 0 8px 8px 0; margin-left: -12px; padding-left: 18px; }
+
+.art { overflow: hidden; }
+.art-h { padding: 22px 28px 18px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.art-h .crumbs { font-size: 12px; color: var(--ink-faint); }
+.art-h h1 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; }
+.art-h p { margin: 0; color: var(--ink-muted); font-size: 15px; line-height: 1.5; max-width: 66ch; }
+.art-facts { display: flex; gap: 8px; flex-wrap: wrap; }
+.art-b { padding: 22px 28px 28px; display: grid; gap: 18px; max-width: 760px; }
+.art-b h2 { margin: 4px 0 0; font-size: 18px; font-weight: 800; scroll-margin-top: 80px; }
+.art-b p { margin: 0; line-height: 1.65; color: var(--ink-muted); font-size: 14.5px; }
+.art-b p b { color: var(--ink); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; font-size: 14.5px; line-height: 1.55; color: var(--ink-muted); counter-increment: s; }
+.steps li::before { content: counter(s); width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.warn { padding: 12px 14px; border-radius: 12px; background: var(--ember-soft); font-size: 14px; line-height: 1.5; border-left: 3px solid var(--ember); }
+.yours { padding: 14px; border-radius: 14px; background: var(--head); color: var(--head-ink); display: grid; gap: 8px; }
+.yours .label { color: color-mix(in srgb, var(--head-ink) 60%, transparent); }
+.yours p { color: color-mix(in srgb, var(--head-ink) 80%, transparent); margin: 0; font-size: 13.5px; line-height: 1.5; }
+.yours .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.yours .btn { background: var(--volt); color: var(--on-volt); box-shadow: none; height: 30px; font-weight: 700; }
+.related { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.related a { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-decoration: none; display: grid; gap: 4px; }
+.related a b { font-size: 14px; }
+.related a span { font-size: 12.5px; color: var(--ink-faint); }
+
+.rail { padding: 14px; display: grid; gap: 14px; position: sticky; top: 64px; }
+.rail .toc { display: grid; gap: 2px; }
+.rail .toc a { font-size: 13px; padding: 5px 8px; color: var(--ink-muted); text-decoration: none; border-left: 2px solid var(--line); }
+.rail .toc a.on { color: var(--ink); font-weight: 700; border-left-color: var(--volt-edge); }
+.rail .terms { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.rail .terms .term { font-weight: 600; }
+
+/* Layout C: glossary index + reading */
+.gl { padding: 0; }
+.gl-h { padding: 22px 28px 16px; display: flex; gap: 16px; align-items: end; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.gl-h h1 { margin: 0; font-size: 28px; font-weight: 800; }
+.gl-h .search { width: 320px; margin-left: auto; }
+.gl-tabs { display: flex; gap: 6px; padding: 12px 28px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.gl-tabs span { height: 30px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.gl-tabs span.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.az { display: flex; gap: 2px; padding: 10px 28px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+.az b { width: 24px; text-align: center; padding: 3px 0; border-radius: 5px; }
+.az b.has { color: var(--ink); }
+.az b.on { background: var(--volt); color: var(--on-volt); }
+.gl-grid { padding: 6px 28px 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gt { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.gt .tip-k b { font-size: 15px; }
+.gt p { margin: 0; font-size: 13px; color: var(--ink-muted); line-height: 1.45; }
+.gt a { font-size: 12.5px; font-weight: 700; text-decoration: none; color: var(--ink); }
+.gt.is-hot { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.gl-letter { grid-column: 1 / -1; font-family: var(--font-display); font-size: 26px; font-weight: 700; padding-top: 6px; }
+
+/* Only show the panels that belong to the chosen layout */
+.only-a, .only-b, .only-c { display: none; }
+[data-layout="a"] .only-a, [data-layout="b"] .only-b, [data-layout="c"] .only-c { display: revert; }
+[data-layout="a"] .only-ab, [data-layout="b"] .only-ab { display: revert; }
+[data-layout="c"] .only-ab { display: none; }
+
+/* ---------- Phones ---------- */
+.phones { display: flex; gap: 28px; flex-wrap: wrap; }
+.ph-col { display: grid; gap: 12px; width: 330px; }
+.phone { position: relative; width: 330px; height: 690px; border-radius: 42px; padding: 10px; background: #0b0d10; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.screen { position: relative; height: 100%; border-radius: 34px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+.status { height: 32px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font-size: 12px; font-weight: 700; }
+.ph-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 14px 8px; }
+.ph-scroll { flex: 1; overflow: hidden; padding: 0 12px; display: grid; gap: 10px; align-content: start; }
+.dim { position: absolute; inset: 0; background: rgba(10,14,22,.45); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; padding: 8px 16px 22px; display: grid; gap: 10px; box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
+.grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line-strong); opacity: .5; justify-self: center; margin-bottom: 4px; }
+.sheet b.t { font-size: 17px; font-weight: 800; }
+.sheet p { margin: 0; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+.ph-toc { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 700; }
+.ph-art { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 10px; }
+.ph-art h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.ph-art p { margin: 0; font-size: 13.5px; color: var(--ink-muted); line-height: 1.55; }
+.ph-art h2 { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
+.ph-art .steps li { font-size: 13px; grid-template-columns: 24px 1fr; gap: 10px; }
+.ph-art .steps li::before { width: 24px; height: 24px; font-size: 12px; }
+.drawer { position: absolute; left: 0; right: 0; bottom: 0; top: 120px; background: var(--card); border-radius: 22px 22px 0 0; padding: 8px 16px 16px; display: grid; gap: 10px; align-content: start; box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
+
+/* Notes */
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--card); border-radius: 14px; overflow: hidden; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.5; }
+th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); background: var(--surface-2); }
+td:first-child { font-weight: 700; width: 210px; }
+td .chip { margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<div class="mk-bar">
+  <b>IronPulse · Guide wiki mockup</b>
+  <span class="sp"></span>
+  <div class="grp"><span>Guide layout</span>
+    <button type="button" data-set-layout="a" aria-pressed="true">A · Contents + article</button>
+    <button type="button" data-set-layout="b" aria-pressed="false">B · + "On this page" rail</button>
+    <button type="button" data-set-layout="c" aria-pressed="false">C · Glossary index</button>
+  </div>
+  <div class="grp"><span>Theme</span>
+    <button type="button" data-set-theme="sun" aria-pressed="true">Sun</button>
+    <button type="button" data-set-theme="night" aria-pressed="false">Night</button>
+  </div>
+</div>
+
+<section class="mk-sec">
+  <h1>The Guide as a wiki</h1>
+  <p>Terms like PNF, RPE, deload and isometric show up all over the app as plain text. In this design each one becomes a <b>term</b>: a dotted underline that shows a short definition when you hover over it (or tap it on a phone), with a link to the full entry in the Guide. The Guide becomes a wiki, with contents on the left and the reading on the right. <b>Hover the dotted words below.</b> The buttons in the bar switch between three Guide layouts and between Sun and Night.</p>
+</section>
+
+<!-- 01 Terms in context -->
+<section class="mk-sec">
+  <h2><span>01</span>Terms where they're used</h2>
+  <p>The same component works anywhere: on black header cards, in rows, in the Workout preview and in coach answers. Only the first mention of a term in each card is underlined, so the page doesn't fill up with dotted lines.</p>
+  <div class="mk-row">
+    <div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>localhost:3000 · Plan / Workout</span></div>
+      <div class="app-top"><span class="brand"><i></i>IronPulse</span><span class="crumb">/ Plan</span><span class="top-end"><span class="dot info">i</span><span class="dot av">A</span></span></div>
+      <div class="ctx">
+        <div class="pc">
+          <div class="pc-h"><span class="pc-n">1</span><div><b>Your tracks</b><small>What you train each week</small></div></div>
+          <div class="trow"><span class="ic" style="background:#2f6fd6"></span><div><b>Strength &amp; Conditioning</b><span class="m">3 days · <span class="term" tabindex="0">Hypertrophy<span class="tip" role="tooltip"><span class="tip-k"><b>Hypertrophy</b><span class="chip">Goal</span></span><span class="tip-p">Training to grow muscle: moderate loads for 6–15 reps, taken close to failure, with enough weekly sets.</span><a href="#guide">Read in the Guide →</a></span></span> focus</span></div></div>
+          <div class="trow"><span class="ic" style="background:#2f8f83"></span><div><b>Yoga, <span class="term" tabindex="0">PNF<span class="tip" role="tooltip"><span class="tip-k"><b>PNF stretching</b><span class="chip">Method</span></span><span class="tip-p">Contract the stretched muscle gently for 6 s, relax, then sink a little deeper. Gets more range than a passive hold.</span><span class="tip-f"><span class="chip volt">10 s → 6 s → 20–30 s</span><span class="chip">2–3 rounds</span></span><a href="#guide">Read in the Guide →</a></span></span> &amp; Stretching</b><span class="m">10-min warm-up every session</span></div></div>
+          <div class="trow"><span class="ic" style="background:#c4441a"></span><div><b>Injury Rehab &amp; <span class="term" tabindex="0">Prehab<span class="tip" role="tooltip"><span class="tip-k"><b>Prehab</b><span class="chip">Method</span></span><span class="tip-p">Short, light drills that strengthen an area <i>before</i> it gets hurt, or protect one that's healing. Usually done in the warm-up.</span><a href="#guide">Read in the Guide →</a></span></span></b><span class="m">Left knee · <span class="term" tabindex="0">isometric<span class="tip" role="tooltip"><span class="tip-k"><b>Isometric</b><span class="chip">Method</span></span><span class="tip-p">Holding a muscle under tension without moving the joint, like a wall sit. Easy on sore joints and good for tendons.</span><span class="tip-f"><span class="chip volt">30–45 s holds</span></span><a href="#guide">Read in the Guide →</a></span></span> warm-up</span></div></div>
+        </div>
+        <div class="pc">
+          <div class="pc-h on-dark"><span class="pc-n">W7</span><div><b>Volume Accumulation</b><small><span class="term" tabindex="0">RPE<span class="tip" role="tooltip"><span class="tip-k"><b>RPE · Rate of Perceived Exertion</b><span class="chip">Effort</span></span><span class="tip-p">How hard a set felt, from 1 to 10. RPE 8 means you could have done about 2 more reps.</span><span class="tip-f"><span class="chip volt">7–9 for working sets</span></span><a href="#guide">Read in the Guide →</a></span></span> 7.5–8.5 · +1 working set</small></div></div>
+          <div class="prow"><span class="thumb"></span><div><b>Barbell Bench Press</b><small>4 × 6–8 · <span class="term" tabindex="0">Compound<span class="tip" role="tooltip"><span class="tip-k"><b>Compound lift</b><span class="chip">Movement</span></span><span class="tip-p">A movement that works several joints and muscles at once, like a squat or bench press. The heavy core of a session.</span><a href="#guide">Read in the Guide →</a></span></span></small></div><span class="mono">72.5 × 8</span></div>
+          <div class="prow"><span class="thumb"></span><div><b>Incline Dumbbell Press</b><small>3 × 8–10 · <span class="term" tabindex="0">3–1–1 tempo<span class="tip" role="tooltip"><span class="tip-k"><b>Tempo (3–1–1)</b><span class="chip">Method</span></span><span class="tip-p">Lower for 3 s, pause 1 s at the bottom, lift for 1 s. Takes away the bounce, so a lighter weight works harder.</span><a href="#guide">Read in the Guide →</a></span></span></small></div><span class="mono">24.5 × 10</span></div>
+          <div class="callout">Weeks 11–12 are a <span class="term" tabindex="0">deload<span class="tip" role="tooltip"><span class="tip-k"><b>Deload</b><span class="chip">Planning</span></span><span class="tip-p">A planned easier week (fewer sets, lighter loads) so your body can catch up. You come back stronger, not weaker.</span><a href="#guide">Read in the Guide →</a></span></span>: fewer sets, same lifts.</div>
+        </div>
+      </div>
+    </div>
+    <div class="mk-cap">
+      <h3>How a term works</h3>
+      <ul>
+        <li><b>Hover</b> (or keyboard focus) shows the card after a short delay. Moving into the card keeps it open, so you can click the link.</li>
+        <li>The card holds the name, a type chip (Method, Effort, Planning…), one or two sentences, sometimes the numbers to remember, and <b>Read in the Guide →</b>.</li>
+        <li>On black header cards the underline uses the header's text colour.</li>
+        <li>Terms come from one glossary list in code. A <code>&lt;Term id="pnf"&gt;</code> wrapper marks them explicitly; nothing is matched automatically.</li>
+        <li>Coach replies could underline terms automatically later, but that's optional.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 02 Guide page -->
+<section class="mk-sec" id="guide">
+  <h2><span>02</span>The Guide page (desktop)</h2>
+  <p>The articles stay. The new part is a glossary of short entries that point into them. Switch between the layouts in the top bar. All three use the same data, and the page keeps the Workout and Plan pattern: two fixed panels that each scroll on their own.</p>
+  <div class="mk-row">
+    <div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>localhost:3000/guide/pnf-stretching</span></div>
+      <div class="app-top"><span class="brand"><i></i>IronPulse</span><span class="crumb">/ Guide</span><span class="top-end"><span class="dot info">i</span><span class="dot av">A</span></span></div>
+      <div class="gd">
+
+        <!-- Contents (A and B) -->
+        <nav class="card gd-nav only-ab" aria-label="Guide contents">
+          <div class="search">⌕ Search the guide<kbd>/</kbd></div>
+          <div class="nav-g">
+            <span class="label">How to train</span>
+            <a href="#">Progressive overload, RPE &amp; deloads</a>
+            <a href="#">Warming up</a>
+            <a href="#">Flexibility vs. mobility</a>
+          </div>
+          <div class="nav-g">
+            <span class="label">Training methods</span>
+            <a href="#" class="on">PNF stretching</a>
+            <div class="nav-sub">
+              <a href="#" class="on">How to do it</a>
+              <a href="#">When to use it</a>
+              <a href="#">In your plan</a>
+            </div>
+            <a href="#">Slow eccentrics &amp; isometrics</a>
+            <a href="#">Supersets, drop sets, plyos</a>
+            <a href="#">Stamina &amp; cardio</a>
+          </div>
+          <div class="nav-g">
+            <span class="label">Workout splits</span>
+            <a href="#">Upper / lower / full body</a>
+            <a href="#">Push / pull / legs</a>
+            <a href="#">Arnold split</a>
+          </div>
+          <div class="nav-g">
+            <span class="label">Fuel &amp; recovery</span>
+            <a href="#">Fuel for training days</a>
+          </div>
+          <div class="nav-g">
+            <span class="label">Reference</span>
+            <a href="#">Glossary A–Z <small>18</small></a>
+          </div>
+        </nav>
+
+        <!-- Article (A and B) -->
+        <article class="card art only-ab">
+          <div class="art-h">
+            <span class="crumbs">Guide › Training methods</span>
+            <h1>PNF stretching (contract–relax)</h1>
+            <p>Briefly contract a muscle before relaxing into the stretch, and you'll reach a deeper range faster than with a passive hold.</p>
+            <div class="art-facts"><span class="chip volt">10 s hold → 6 s push → 20–30 s stretch</span><span class="chip">2–3 rounds per side</span><span class="chip">20–40% effort</span><span class="chip">3 min read</span></div>
+          </div>
+          <div class="art-b">
+            <p><b>Proprioceptive neuromuscular facilitation (PNF)</b> uses a short contraction of the stretched muscle to make your nervous system more tolerant of the stretch. After it, the muscle relaxes and you can usually sink a little deeper. It's a cousin of the <span class="term" tabindex="0">isometric<span class="tip" role="tooltip"><span class="tip-k"><b>Isometric</b><span class="chip">Method</span></span><span class="tip-p">Holding a muscle under tension without moving the joint, like a wall sit.</span><a href="#">Read in the Guide →</a></span></span> hold: tension without movement.</p>
+            <h2>How to do it</h2>
+            <ol class="steps">
+              <li>Ease into a mild, pain-free stretch on the target muscle and hold for 10 seconds.</li>
+              <li>Without moving the joint, gently contract that muscle at 20–40% effort against a strap, wall or your hand for 6 seconds.</li>
+              <li>Exhale slowly and let all the tension go for 2 seconds.</li>
+              <li>Move smoothly into the new, deeper range and hold for 20–30 seconds. Repeat 2–3 rounds.</li>
+            </ol>
+            <h2>When to use it</h2>
+            <p>After training, or in a dedicated flexibility session, when muscles are warm. Especially good for tight hamstrings, hips and shoulders.</p>
+            <div class="warn">Never push the contraction to 100% or stretch through sharp joint pain. Moderate tension is all it needs.</div>
+            <div class="yours">
+              <span class="label">In your plan</span>
+              <p>Your <b>Yoga, PNF &amp; Stretching</b> track adds a 10-minute block to every session, on Mon, Wed and Fri.</p>
+              <div class="row"><a class="btn" href="#">Open Plan › Tracks</a></div>
+            </div>
+            <h2>Related</h2>
+            <div class="related">
+              <a href="#"><b>Flexibility vs. mobility</b><span>Where yoga and PNF fit</span></a>
+              <a href="#"><b>Slow eccentrics &amp; isometrics</b><span>Tension without the bounce</span></a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right rail (B only) -->
+        <aside class="card rail only-b" aria-label="On this page">
+          <span class="label">On this page</span>
+          <div class="toc">
+            <a href="#" class="on">How to do it</a>
+            <a href="#">When to use it</a>
+            <a href="#">In your plan</a>
+            <a href="#">Related</a>
+          </div>
+          <span class="label">Terms in this article</span>
+          <div class="terms">
+            <span class="term" tabindex="0">PNF<span class="tip" role="tooltip"><span class="tip-k"><b>PNF stretching</b><span class="chip">Method</span></span><span class="tip-p">Contract, relax, then stretch deeper.</span><a href="#">Glossary entry →</a></span></span> ·
+            <span class="term" tabindex="0">Isometric<span class="tip" role="tooltip"><span class="tip-k"><b>Isometric</b><span class="chip">Method</span></span><span class="tip-p">Tension without moving the joint.</span><a href="#">Glossary entry →</a></span></span> ·
+            <span class="term" tabindex="0">Mobility<span class="tip" role="tooltip"><span class="tip-k"><b>Mobility</b><span class="chip">Concept</span></span><span class="tip-p">Strength and control at the end of your range.</span><a href="#">Glossary entry →</a></span></span>
+          </div>
+          <span class="label">Where you'll see it</span>
+          <div class="terms" style="display:grid;gap:6px;color:var(--ink-muted)">
+            <span>Plan › Tracks</span><span>Workout › warm-up block</span>
+          </div>
+        </aside>
+
+        <!-- Glossary index (C) -->
+        <div class="card gl only-c">
+          <div class="gl-h">
+            <div><span class="label">Guide</span><h1>Glossary &amp; articles</h1></div>
+            <div class="search">⌕ Search terms and articles<kbd>/</kbd></div>
+          </div>
+          <div class="gl-tabs"><span class="on">All</span><span>How to train</span><span>Methods</span><span>Splits</span><span>Fuel &amp; recovery</span><span>Glossary only</span></div>
+          <div class="az"><b class="has">A</b><b class="has">C</b><b class="has">D</b><b>E</b><b class="has">H</b><b class="has">I</b><b class="has">M</b><b class="on">P</b><b class="has">R</b><b class="has">S</b><b class="has">T</b><b class="has">V</b></div>
+          <div class="gl-grid">
+            <div class="gl-letter">P</div>
+            <div class="gt is-hot"><span class="tip-k"><b>PNF stretching</b><span class="chip">Method</span></span><p>Contract the stretched muscle for 6 s, relax, sink deeper.</p><a href="#">Full article · 3 min →</a></div>
+            <div class="gt"><span class="tip-k"><b>Plyometrics</b><span class="chip">Method</span></span><p>Fast jumps and throws that train power, like box jumps.</p><a href="#">In "Supersets, drop sets, plyos" →</a></div>
+            <div class="gt"><span class="tip-k"><b>Prehab</b><span class="chip">Method</span></span><p>Light drills that protect an area before it gets hurt.</p><a href="#">In "Warming up" →</a></div>
+            <div class="gt"><span class="tip-k"><b>Progressive overload</b><span class="chip">Planning</span></span><p>Raising the demand in small steps over weeks.</p><a href="#">Full article · 4 min →</a></div>
+            <div class="gt"><span class="tip-k"><b>Push / pull / legs</b><span class="chip">Split</span></span><p>Three days: pressing, pulling, then lower body.</p><a href="#">Full article · 2 min →</a></div>
+            <div class="gl-letter">R</div>
+            <div class="gt"><span class="tip-k"><b>RPE</b><span class="chip">Effort</span></span><p>How hard a set felt, 1–10. RPE 8 ≈ 2 reps left.</p><a href="#">In "Progressive overload" →</a></div>
+            <div class="gt"><span class="tip-k"><b>Rest interval</b><span class="chip">Effort</span></span><p>Time between sets: 2–3 min heavy, 60–90 s lighter.</p><a href="#">In "Progressive overload" →</a></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="mk-cap">
+      <h3 class="only-a">A · Contents + article</h3>
+      <ul class="only-a">
+        <li>Left: search, then the articles grouped by the four current categories, with the open article's sections nested underneath. Glossary A–Z sits at the bottom.</li>
+        <li>Right: the article, with key-fact chips under the title.</li>
+        <li>New <b>In your plan</b> block: how this topic shows up for you, with a link back into the app.</li>
+        <li><b>Related</b> links at the end. Terms inside articles are underlined too.</li>
+        <li>Closest to a classic wiki. <b>Recommended.</b></li>
+      </ul>
+      <h3 class="only-b">B · Adds an "On this page" rail</h3>
+      <ul class="only-b">
+        <li>Same as A, plus a third column on the right: the sections of this article, the terms it uses, and where in the app you'll see them.</li>
+        <li>Moves the nested sections out of the left menu.</li>
+        <li>Needs about 1280px of width; below that the rail drops away and it becomes A.</li>
+        <li>Better for long articles. Ours are 2–4 minutes, so it may be more than we need.</li>
+      </ul>
+      <h3 class="only-c">C · Glossary-first index</h3>
+      <ul class="only-c">
+        <li>The landing view is a searchable index of every term and article, A–Z, with category tabs.</li>
+        <li>Each card is a short definition, linking to its full article or to the section that explains it.</li>
+        <li>Opening an article switches to layout A.</li>
+        <li>Fastest way to look things up, but it reads less like a blog. It could be A's landing view instead of a separate layout.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 03 Phones -->
+<section class="mk-sec">
+  <h2><span>03</span>On phones</h2>
+  <p>Phones can't hover, so tapping a term opens a small sheet from the bottom, the same kind as the day preview. In the Guide, the contents move into a "Contents" button that opens a drawer.</p>
+  <div class="phones">
+    <div class="ph-col">
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="ph-top"><span class="brand" style="font-size:17px"><i></i>IronPulse</span><span class="top-end"><span class="dot info">i</span></span></div>
+        <div class="ph-scroll">
+          <div class="pc">
+            <div class="pc-h"><span class="pc-n">1</span><div><b>Your tracks</b><small>What you train each week</small></div></div>
+            <div class="trow"><span class="ic" style="background:#2f8f83"></span><div><b>Yoga, <span class="term">PNF</span> &amp; Stretching</b><span class="m">10-min warm-up</span></div></div>
+            <div class="trow"><span class="ic" style="background:#c4441a"></span><div><b>Injury Rehab &amp; <span class="term">Prehab</span></b><span class="m">Left knee</span></div></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <span class="grab"></span>
+          <div class="tip-k" style="display:flex;justify-content:space-between;align-items:center"><b class="t">PNF stretching</b><span class="chip">Method</span></div>
+          <p>Contract the stretched muscle gently for 6 s, relax, then sink a little deeper. Gets more range than a passive hold.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip volt">10 s → 6 s → 20–30 s</span><span class="chip">2–3 rounds</span></div>
+          <a class="btn lime" href="#" style="justify-content:center;height:44px">Read in the Guide →</a>
+        </div>
+      </div></div>
+      <div class="mk-cap"><h3>Tap a term</h3><ul><li>A short sheet with a grab handle. Tapping outside or dragging down closes it.</li><li>The link opens the Guide at that entry.</li></ul></div>
+    </div>
+
+    <div class="ph-col">
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="ph-top"><span class="brand" style="font-size:17px"><i></i>IronPulse</span><span class="top-end"><span class="dot info">i</span></span></div>
+        <div class="ph-scroll">
+          <div class="ph-toc"><span>☰ Contents</span><span style="color:var(--ink-faint);font-weight:600">Training methods ›</span></div>
+          <div class="ph-art">
+            <span class="label">Training methods · 3 min</span>
+            <h1>PNF stretching</h1>
+            <p>Briefly contract a muscle before relaxing into the stretch, and you'll reach a deeper range faster.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip volt">10 → 6 → 20–30 s</span><span class="chip">2–3 rounds</span></div>
+            <h2>How to do it</h2>
+            <ol class="steps">
+              <li>Ease into a mild stretch and hold 10 s.</li>
+              <li>Contract at 20–40% effort for 6 s, without moving.</li>
+              <li>Breathe out and relax for 2 s.</li>
+              <li>Sink deeper and hold 20–30 s.</li>
+            </ol>
+          </div>
+        </div>
+      </div></div>
+      <div class="mk-cap"><h3>Reading an article</h3><ul><li>The Contents button stays at the top and shows where you are.</li><li>The article is a single card that scrolls with the page.</li></ul></div>
+    </div>
+
+    <div class="ph-col">
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="ph-top"><span class="brand" style="font-size:17px"><i></i>IronPulse</span></div>
+        <div class="ph-scroll"><div class="ph-toc"><span>☰ Contents</span></div></div>
+        <div class="dim"></div>
+        <div class="drawer">
+          <span class="grab"></span>
+          <div class="search">⌕ Search the guide</div>
+          <div class="nav-g"><span class="label">How to train</span><a href="#">Progressive overload, RPE &amp; deloads</a><a href="#">Warming up</a></div>
+          <div class="nav-g"><span class="label">Training methods</span><a href="#" class="on">PNF stretching</a><a href="#">Slow eccentrics &amp; isometrics</a><a href="#">Supersets, drop sets, plyos</a></div>
+          <div class="nav-g"><span class="label">Reference</span><a href="#">Glossary A–Z <small>18</small></a></div>
+        </div>
+      </div></div>
+      <div class="mk-cap"><h3>Contents drawer</h3><ul><li>The same menu as the desktop left panel, in a sheet.</li><li>Choosing an entry closes the drawer and opens it.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 Notes -->
+<section class="mk-sec" style="padding-bottom:48px">
+  <h2><span>04</span>How it would be built, and open questions</h2>
+  <table>
+    <tr><th>Piece</th><th>Plan</th></tr>
+    <tr><td>Glossary data</td><td><code>src/lib/glossary.ts</code>: about 18 entries, each with id, name, aliases, type, a short definition, optional numbers to remember, and a link to an article id with an optional section. Articles stay in <code>guideArticles.ts</code>, with section ids added for deep links.</td></tr>
+    <tr><td><code>&lt;Term&gt;</code> component</td><td>Part of the UI kit. Hover or focus shows a tooltip on desktop; a tap opens a sheet on phones. It wraps text explicitly, e.g. <code>&lt;Term id="pnf"&gt;PNF&lt;/Term&gt;</code>, so nothing is matched by accident.</td></tr>
+    <tr><td>Where terms go first</td><td><span class="chip">Plan</span>track names, phase names and RPE <span class="chip">Workout</span>preview, plan rows and Ready? <span class="chip">Progress</span>HRV and volume <span class="chip">Coach</span>later, if wanted</td></tr>
+    <tr><td>Guide routes</td><td><code>/guide</code> (layout A, or C as its landing view), <code>/guide/:article#section</code>, <code>/guide/glossary#term</code>. Desktop uses the fixed two-panel pattern; phones use one column with the Contents drawer.</td></tr>
+    <tr><td>Starting terms</td><td>PNF, Isometric, Eccentric, Tempo, RPE, Deload, Progressive overload, Hypertrophy, Compound, Isolation, Superset, Drop set, Plyometrics, Prehab, Mobility, HRV, Volume, Rest interval.</td></tr>
+    <tr><td>Open questions</td><td>1. Layout A, B or C (or A with C as its landing view)? 2. Keep the four categories, or reorganise them? 3. Add "In your plan" blocks to articles? 4. Underline terms in coach replies automatically, or leave them plain?</td></tr>
+  </table>
+</section>
+
+<script>
+document.querySelectorAll("[data-set-layout]").forEach((b) => b.addEventListener("click", () => {
+  document.documentElement.dataset.layout = b.dataset.setLayout;
+  document.querySelectorAll("[data-set-layout]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+document.querySelectorAll("[data-set-theme]").forEach((b) => b.addEventListener("click", () => {
+  document.documentElement.dataset.theme = b.dataset.setTheme;
+  document.querySelectorAll("[data-set-theme]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+</script>
+</body>
+</html>

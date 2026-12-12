@@ -1,0 +1,5 @@
+/* --- Callout --- */
+.ip-callout { display: flex; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--volt-soft); color: var(--ink); font-size: 14px; line-height: 21px; }
+.ip-callout .ip-icon { color: var(--volt-ink); margin-top: 1px; }
+.ip-callout-caution { background: var(--ember-soft); }
+.ip-callout-caution .ip-icon { color: var(--ember-ink); }

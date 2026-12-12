@@ -1,5 +1,6 @@
+import { aiSwapExercise } from "../ai/client";
 import React, { useState } from "react";
-import { X, RefreshCw, Loader2, Info, ArrowRightLeft, AlertCircle } from "lucide-react";
+import { RefreshCw, Loader2, Info, ArrowRightLeft, AlertCircle } from "lucide-react";
 import {
   EquipmentOption,
   ExerciseDBItem,
@@ -10,6 +11,7 @@ import {
 } from "../types";
 import { formatMuscleName, getCandidateExercisesForAI } from "../lib/exerciseDb";
 import { ExerciseThumb } from "./ExerciseThumb";
+import { Button, Chip, Modal } from "./ui";
 
 interface SwapExerciseModalProps {
   targetExercise: SessionExercise | null;
@@ -89,33 +91,24 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
         effectiveExcluded
       );
 
-      const res = await fetch("/api/ai/swap-exercise", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentExercise: {
-            id: targetExercise.exerciseId,
-            name: targetExercise.exerciseName,
-            block: targetExercise.block,
-            primaryMuscles: targetExercise.primaryMuscles,
-            equipment: targetExercise.equipment,
-          },
-          reason: finalReason,
-          age,
-          goals,
-          injuries,
-          equipment,
-          excludedEquipmentToday: effectiveExcluded,
-          completedExerciseNames,
-          candidateExercises,
-        }),
+      const data = await aiSwapExercise({
+        currentExercise: {
+          id: targetExercise.exerciseId,
+          name: targetExercise.exerciseName,
+          block: targetExercise.block,
+          primaryMuscles: targetExercise.primaryMuscles,
+          equipment: targetExercise.equipment,
+        },
+        reason: finalReason,
+        age,
+        goals,
+        injuries,
+        equipment,
+        excludedEquipmentToday: effectiveExcluded,
+        completedExerciseNames,
+        candidateExercises,
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not get swap suggestions");
-      }
-      setSubstitutes(Array.isArray(data.substitutes) ? data.substitutes.slice(0, 3) : []);
+      setSubstitutes(data.substitutes);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Swap request failed");
     } finally {
@@ -124,189 +117,114 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="swap-modal-title"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      size="md"
+      title="Swap movement"
+      eyebrow={`Replacing ${targetExercise.exerciseName}`}
     >
-      <div
-        className="w-full sm:max-w-lg max-h-[90vh] bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+      <p className="ip-modal-lede">
+        {targetExercise.block} · {targetExercise.primaryMuscles.map(formatMuscleName).join(", ")}
+      </p>
+
+      <section className="ip-modal-sec">
+        <span className="ip-label">Why swap?</span>
+        <div className="ip-chiprow">
+          {SWAP_REASONS.map((r) => (
+            <Chip key={r} selected={reason === r && !customReason} onClick={() => { setReason(r); setCustomReason(""); }}>
+              {r}
+            </Chip>
+          ))}
+        </div>
+        <input
+          type="text"
+          className="ip-modal-input"
+          value={customReason}
+          onChange={(e) => setCustomReason(e.target.value)}
+          placeholder="Or type your own reason, e.g. cable tower busy"
+          aria-label="Your own reason"
+        />
+        <label className="ip-checkbox">
+          <input type="checkbox" checked={excludeForRestOfDay} onChange={(e) => setExcludeForRestOfDay(e.target.checked)} />
+          Skip this gear for the rest of today&apos;s session
+        </label>
+      </section>
+
+      <Button
+        variant="primary"
+        block
+        icon={loading ? Loader2 : RefreshCw}
+        onClick={() => handleFetchSwaps()}
+        disabled={loading || exercises.length === 0}
       >
-        <div className="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
-          <div className="w-10 h-1.5 rounded-full bg-zinc-700" />
+        {loading ? "Finding 3 safe swaps…" : substitutes.length ? "Refresh suggestions" : "Find 3 safe swaps"}
+      </Button>
+
+      {error && (
+        <div className="ip-modal-error" role="alert">
+          <AlertCircle aria-hidden />
+          <span>{error}</span>
         </div>
+      )}
 
-        <div className="px-5 py-3.5 border-b border-zinc-800 flex items-start justify-between gap-3 shrink-0">
-          <div>
-            <h2 id="swap-modal-title" className="font-display text-2xl font-bold text-white">
-              Swap Exercise
-            </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Replacing {targetExercise.exerciseName} · {targetExercise.block} ·{" "}
-              {targetExercise.primaryMuscles.map(formatMuscleName).join(", ")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close swap modal"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="overflow-y-auto p-5 space-y-5">
-          <div className="space-y-2.5">
-            <div className="text-xs font-semibold text-zinc-300">Why swap?</div>
-            <div className="grid grid-cols-2 gap-2">
-              {SWAP_REASONS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => {
-                    setReason(r);
-                    setCustomReason("");
-                  }}
-                  className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
-                    reason === r && !customReason
-                      ? "bg-lime-400/15 border-lime-400/60 text-lime-300"
-                      : "bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700"
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-            <input
-              type="text"
-              value={customReason}
-              onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Or type custom reason (e.g. cable tower busy)..."
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-lime-400"
-            />
-            <label className="flex items-center gap-2 text-xs text-zinc-300 pt-1 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={excludeForRestOfDay}
-                onChange={(e) => setExcludeForRestOfDay(e.target.checked)}
-                className="w-4 h-4 rounded accent-lime-400"
-              />
-              Exclude this equipment for the rest of today&apos;s session
-            </label>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleFetchSwaps()}
-            disabled={loading || exercises.length === 0}
-            className="w-full min-h-[48px] rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Finding 3 Safe Substitutes...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-4 h-4" />
-                {substitutes.length ? "Refresh Suggestions" : "Find 3 Safe Substitutes"}
-              </>
-            )}
-          </button>
-
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {substitutes.length > 0 && (
-            <div className="space-y-3">
-              <div className="text-xs font-semibold text-zinc-400">
-                Safe DB Substitutes
-              </div>
-              {substitutes.map((sub, i) => {
-                const dbItem = findDbItem(sub.exerciseId, sub.exerciseName);
-                return (
-                  <div
-                    key={`${sub.exerciseId}_${i}`}
-                    className="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <ExerciseThumb
-                        exercise={dbItem}
-                        name={sub.exerciseName}
-                        sizeClass="w-12 h-12"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-white">
-                          {dbItem?.name ?? sub.exerciseName}
-                        </div>
-                        <div className="text-xs text-zinc-400 mt-0.5">
-                          {dbItem
-                            ? `${dbItem.primaryMuscles.map(formatMuscleName).join(", ")} · ${
-                                dbItem.equipment ? formatMuscleName(dbItem.equipment) : "Bodyweight"
-                              }`
-                            : "Matched substitute"}
-                        </div>
-                        <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-                          {sub.explanation}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {dbItem && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenDemo(dbItem)}
-                          className="min-h-[44px] px-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5"
-                        >
-                          <Info className="w-4 h-4 text-lime-400" />
-                          Form Demo
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const token = inferExcludeToken();
-                          if (dbItem) {
-                            onConfirmSwap(dbItem, token);
-                          } else {
-                            onConfirmSwap(
-                              {
-                                id: sub.exerciseId,
-                                name: sub.exerciseName,
-                                level: "intermediate",
-                                equipment: null,
-                                primaryMuscles: targetExercise.primaryMuscles,
-                                secondaryMuscles: [],
-                                instructions: [],
-                                category: "strength",
-                                images: [],
-                              },
-                              token
-                            );
-                          }
-                        }}
-                        className="flex-1 min-h-[44px] px-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-bold flex items-center justify-center gap-1.5"
-                      >
-                        <ArrowRightLeft className="w-4 h-4" />
-                        Swap Into Workout
-                      </button>
-                    </div>
+      {substitutes.length > 0 && (
+        <section className="ip-modal-sec">
+          <span className="ip-label">Safe swaps</span>
+          {substitutes.map((sub, i) => {
+            const dbItem = findDbItem(sub.exerciseId, sub.exerciseName);
+            return (
+              <div key={`${sub.exerciseId}_${i}`} className="ip-pick-card">
+                <div className="ip-pick">
+                  <ExerciseThumb exercise={dbItem} name={sub.exerciseName} sizeClass="w-12 h-12" />
+                  <div className="ip-pick-main">
+                    <b>{dbItem?.name ?? sub.exerciseName}</b>
+                    <span>
+                      {dbItem
+                        ? `${dbItem.primaryMuscles.map(formatMuscleName).join(", ")} · ${dbItem.equipment ? formatMuscleName(dbItem.equipment) : "Bodyweight"}`
+                        : "Matched swap"}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+                </div>
+                <p>{sub.explanation}</p>
+                <div className="ip-pick-actions">
+                  {dbItem && (
+                    <Button size="sm" variant="ghost" icon={Info} onClick={() => onOpenDemo(dbItem)}>Form demo</Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    icon={ArrowRightLeft}
+                    onClick={() => {
+                      const token = inferExcludeToken();
+                      if (dbItem) {
+                        onConfirmSwap(dbItem, token);
+                      } else {
+                        onConfirmSwap(
+                          {
+                            id: sub.exerciseId,
+                            name: sub.exerciseName,
+                            level: "intermediate",
+                            equipment: null,
+                            primaryMuscles: targetExercise.primaryMuscles,
+                            secondaryMuscles: [],
+                            instructions: [],
+                            category: "strength",
+                            images: [],
+                          },
+                          token
+                        );
+                      }
+                    }}
+                  >
+                    Swap into workout
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </Modal>
   );
 };

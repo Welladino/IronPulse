@@ -1,0 +1,22 @@
+/* --- Button: raised, sinks when pressed --- */
+.ip-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-md); border: 0; background: var(--surface-1); color: var(--ink); box-shadow: var(--shadow-raised-sm); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: box-shadow 140ms, transform 140ms; }
+.ip-btn:hover { transform: translateY(-1px); }
+.ip-btn:active, .ip-btn[aria-pressed="true"] { box-shadow: var(--shadow-inset); transform: none; }
+.ip-btn-primary { background: var(--volt); color: var(--on-volt); font-weight: 700; box-shadow: var(--shadow-raised-sm), inset 0 0 0 1px var(--volt-edge); }
+.ip-btn-primary:active { box-shadow: inset 0 0 0 1px var(--volt-edge), inset 3px 3px 6px #0000002e; }
+.ip-btn-ghost { background: transparent; box-shadow: none; color: var(--ink-muted); }
+.ip-btn-ghost:hover { color: var(--ink); transform: none; box-shadow: var(--shadow-raised-sm); }
+.ip-btn-danger { background: var(--danger); color: var(--on-danger, #fff); font-weight: 700; box-shadow: var(--shadow-raised-sm); }
+.ip-btn-danger:active { box-shadow: inset 3px 3px 6px #0000002e; }
+.ip-btn-danger-ghost { background: transparent; box-shadow: none; color: var(--danger); }
+.ip-btn-danger-ghost:hover { transform: none; background: var(--danger-soft); }
+/* Light-red fill at rest, for a labelled destructive button that isn't the final confirm. */
+.ip-btn-danger-ghost.ip-btn-danger-soft { background: var(--danger-soft); }
+.ip-btn-danger-ghost.ip-btn-danger-soft:hover { background: color-mix(in srgb, var(--danger) 18%, var(--danger-soft)); }
+.ip-btn-sm { height: 36px; padding: 0 var(--space-3); font-size: 13px; border-radius: var(--radius-sm); }
+.ip-btn-lg { height: 56px; padding: 0 var(--space-6); font-size: 15px; border-radius: var(--radius-lg); }
+.ip-btn-block { width: 100%; }
+.ip-btn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+.ip-iconbtn { width: 44px; padding: 0; border-radius: 50%; }
+.ip-iconbtn.ip-btn-sm { width: 36px; }
+.ip-btn-ghost:hover { box-shadow: none; background: var(--surface-2); }
