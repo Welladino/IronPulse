@@ -15,8 +15,11 @@ const SEVERITY = [
 
 export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate: (fn: (p: UserProfile) => UserProfile, affectsRoutine?: boolean) => void }) {
   const [adding, setAdding] = useState(false);
+  /** The injury being edited in the dialog, or null when adding a new one. */
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [area, setArea] = useState("");
   const [notes, setNotes] = useState("");
+  const [details, setDetails] = useState("");
   const [severity, setSeverity] = useState<InjurySeverity>("Moderate");
 
   const setGear = (next: EquipmentOption[]) => {
@@ -27,13 +30,22 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
     onUpdate((p) => ({ ...p, equipment: out.length ? out : ["Bodyweight"] }), true);
   };
 
-  const addInjury = () => {
+  const saveInjury = () => {
     if (!area.trim()) return;
-    const injury: Injury = { id: uid("inj"), area: area.trim(), severity, notes: notes.trim() || "Avoid movements that hurt", active: true };
-    onUpdate((p) => ({ ...p, injuries: [injury, ...p.injuries] }), true);
+    const fields = { area: area.trim(), severity, notes: notes.trim() || "Avoid movements that hurt", details: details.trim() || undefined };
+    if (editingId) patchInjury(editingId, fields);
+    else onUpdate((p) => ({ ...p, injuries: [{ id: uid("inj"), ...fields, active: true } as Injury, ...p.injuries] }), true);
     closeAdd();
   };
-  const closeAdd = () => { setArea(""); setNotes(""); setSeverity("Moderate"); setAdding(false); };
+  const openEdit = (inj: Injury) => {
+    setEditingId(inj.id);
+    setArea(inj.area);
+    setNotes(inj.notes === "Avoid movements that hurt" ? "" : inj.notes);
+    setDetails(inj.details ?? "");
+    setSeverity(inj.severity);
+    setAdding(true);
+  };
+  const closeAdd = () => { setArea(""); setNotes(""); setDetails(""); setSeverity("Moderate"); setEditingId(null); setAdding(false); };
   const patchInjury = (id: string, patch: Partial<Injury>) =>
     onUpdate((p) => ({ ...p, injuries: p.injuries.map((i) => (i.id === id ? { ...i, ...patch } : i)) }), true);
 
@@ -74,10 +86,14 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           <div>
             {profile.injuries.map((inj) => (
               <div key={inj.id} className="ip-pl-inj" data-off={!inj.active || undefined}>
-                <div className="ip-pl-inj-main"><b>{inj.area}</b><span>{inj.notes}</span></div>
+                <button type="button" className="ip-pl-inj-main" onClick={() => openEdit(inj)} aria-label={`Edit ${inj.area}`}>
+                  <b>{inj.area}</b>
+                  <span>{inj.notes}</span>
+                  {inj.details && <small>{inj.details}</small>}
+                </button>
                 <Select<InjurySeverity> hideLabel label={`How bad is ${inj.area}`} value={inj.severity} options={SEVERITY} onChange={(v) => patchInjury(inj.id, { severity: v })} className="ip-pl-inj-sev" />
                 <Switch on={inj.active} label={`${inj.area} is active`} onChange={(v) => patchInjury(inj.id, { active: v })} />
-                <IconButton size="sm" variant="ghost" icon={Trash2} label={`Remove ${inj.area}`} onClick={() => onUpdate((p) => ({ ...p, injuries: p.injuries.filter((i) => i.id !== inj.id) }), true)} />
+                <IconButton size="sm" variant="danger-ghost" icon={Trash2} label={`Remove ${inj.area}`} onClick={() => onUpdate((p) => ({ ...p, injuries: p.injuries.filter((i) => i.id !== inj.id) }), true)} />
               </div>
             ))}
           </div>
@@ -89,8 +105,8 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
         onClose={closeAdd}
         size="lg"
         eyebrow="Profile"
-        title="Add an injury"
-        footer={<><Button variant="ghost" onClick={closeAdd}>Cancel</Button><Button variant="primary" icon={Plus} disabled={!area.trim()} onClick={addInjury}>Add injury</Button></>}
+        title={editingId ? `Edit ${area || "injury"}` : "Add an injury"}
+        footer={<><Button variant="ghost" onClick={closeAdd}>Cancel</Button><Button variant="primary" icon={editingId ? undefined : Plus} disabled={!area.trim()} onClick={saveInjury}>{editingId ? "Save" : "Add injury"}</Button></>}
       >
         <p className="ip-modal-lede">The routine steers away from movements that load it, and adds prehab warm-ups. You can switch it off later without deleting it.</p>
         <Select<string>
@@ -105,7 +121,16 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           <TextField label="Where" value={area} placeholder="e.g. Left shoulder" onChange={setArea} />
           <Select block label="How bad" value={severity} options={SEVERITY} onChange={setSeverity} />
         </div>
-        <TextField label="What to avoid" value={notes} placeholder="e.g. Heavy overhead pressing" onChange={setNotes} />
+        <TextField label="What to avoid" hint="Optional. Leave it empty if you're not sure: the AI works it out from the details below." value={notes} placeholder="e.g. Heavy overhead pressing" onChange={setNotes} />
+        <TextField
+          multiline
+          rows={5}
+          label="What's going on"
+          hint="In your own words: what happened, when it hurts, and anything a doctor or physio told you. The AI uses this to choose what to avoid and what helps."
+          value={details}
+          placeholder="e.g. Sprained it playing football a year ago. It still feels tight going down stairs and on deep squats, but walking is fine."
+          onChange={setDetails}
+        />
       </Modal>
     </>
   );

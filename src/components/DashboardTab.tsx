@@ -465,7 +465,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             <label className="block text-[11px] text-zinc-500 mb-1">
                               Session Title
                             </label>
-                            <input
+                            <input name="session-name"
                               type="text"
                               value={w.dayName}
                               onChange={(e) =>
@@ -511,7 +511,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                                   <span className="text-[11px] text-zinc-500 font-mono-num">
                                     #{idx + 1}
                                   </span>
-                                  <input
+                                  <input name="set-weight"
                                     type="number"
                                     step="0.5"
                                     value={s.weight}
@@ -527,7 +527,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                                     className="w-14 bg-zinc-950 border border-zinc-800 rounded px-1.5 py-0.5 font-mono-num text-xs text-white text-center"
                                   />
                                   <span className="text-xs text-zinc-500">×</span>
-                                  <input
+                                  <input name="set-reps"
                                     type="number"
                                     value={s.reps}
                                     onChange={(e) =>

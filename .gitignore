@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 .netlify/
+!.env.example
+# AI integration test output (full Gemini replies)
+tests/integration/output/

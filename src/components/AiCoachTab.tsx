@@ -1,9 +1,10 @@
 import { aiCoachChat } from "../ai/client";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, Loader2, Trash2, AlertCircle } from "lucide-react";
+import { ArrowUp, Loader2, Trash2, AlertCircle, Sparkles } from "lucide-react";
+import { AiSkillsModal } from "./AiSkills";
 import { ChatMessage, UserProfile } from "../types";
 import { uid } from "../lib/storage";
-import { Button, InfoFacts, InfoSection, PageInfo, TermText } from "./ui";
+import { Button, InfoFacts, InfoSection, PageInfo, RichText } from "./ui";
 
 interface AiCoachTabProps {
   profile: UserProfile;
@@ -24,6 +25,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -133,17 +135,24 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                 <button key={q} type="button" className="ip-coach-starter" onClick={() => sendMessage(q)}>{q}</button>
               ))}
             </div>
+            <button type="button" className="ip-coach-skills" onClick={() => setSkillsOpen(true)}>
+              <Sparkles className="ip-icon ip-icon-sm" aria-hidden />
+              <span><b>Use ChatGPT, Claude or Gemini too?</b> Add our skills so it can make files IronPulse imports, like your past workouts.</span>
+            </button>
           </div>
         ) : (
           <>
             <div className="ip-coach-top">
               <span className="ip-label">AI coach · {profile.chatHistory.length} messages</span>
-              <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={handleClearChat}>Clear</Button>
+              <div className="ip-coach-top-acts">
+                <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => setSkillsOpen(true)}>Skills for your AI</Button>
+                <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={handleClearChat}>Clear</Button>
+              </div>
             </div>
             {profile.chatHistory.map((msg) => (
               <div key={msg.id} className={msg.role === "user" ? "ip-coach-msg is-me" : "ip-coach-msg"}>
                 {msg.role !== "user" && <span className="ip-coach-who">Coach</span>}
-                <div className="ip-coach-text">{msg.role === "user" ? msg.text : <TermText text={msg.text} />}</div>
+                {msg.role === "user" ? <div className="ip-coach-text">{msg.text}</div> : <RichText className="ip-coach-text" text={msg.text} />}
               </div>
             ))}
           </>
@@ -173,7 +182,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           sendMessage(input);
         }}
       >
-        <textarea
+        <textarea name="coach-message"
           ref={boxRef}
           className="ip-bare"
           rows={1}
@@ -195,6 +204,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           </button>
         </div>
       </form>
+      <AiSkillsModal open={skillsOpen} onClose={() => setSkillsOpen(false)} />
     </div>
   );
 };

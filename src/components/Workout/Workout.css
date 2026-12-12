@@ -235,7 +235,8 @@
 
 /* Day preview: sections stacked, each with a black header across the full width of the panel */
 .ip-wk-pv { --pv-head: #121417; --pv-head-ink: #f3f4ef; }
-[data-theme="night"] .ip-wk-pv { --pv-head: #0d0f12; }
+/* Night: off-white section headers with dark text, like the Plan cards. */
+[data-theme="night"] .ip-wk-pv { --pv-head: #f3f4ef; --pv-head-ink: #121417; }
 .ip-wk-pv .ip-wk-duo { display: block; border-top: 0; }
 .ip-wk-pv .ip-wk-duo > .ip-wk-sec + .ip-wk-sec { border-left: 0; }
 .ip-wk-pv .ip-wk-sec { border-top: 0; padding-top: 0; gap: 14px; }

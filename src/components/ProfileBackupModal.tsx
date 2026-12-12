@@ -16,7 +16,7 @@ import {
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
 import { exportProfileToCSV, parseCSVToWorkouts } from "../lib/storage";
 import type { SyncState } from "../lib/useSheetSync";
-import { Button, IconButton, Modal, SegmentedControl, Select, Tag } from "./ui";
+import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag } from "./ui";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;
@@ -31,7 +31,7 @@ interface ProfileBackupModalProps {
   onSyncNow: () => void;
   onSignOut: (clearDevice: boolean) => void;
   onSelectProfile: (id: string) => void;
-  onAddProfile: (name: string, age: number, goal: FitnessGoal) => void;
+  onAddProfile: (name: string, age: number, goals: FitnessGoal[]) => void;
   onRenameProfile: (id: string, newName: string) => void;
   onDeleteProfile: (id: string) => void;
   onSetUnit: (unit: WeightUnit) => void;
@@ -71,7 +71,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
 }) => {
   const [newName, setNewName] = useState("");
   const [newAge, setNewAge] = useState(30);
-  const [newGoal, setNewGoal] = useState<FitnessGoal>("Hypertrophy");
+  const [newGoals, setNewGoals] = useState<FitnessGoal[]>(["Hypertrophy"]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -152,9 +152,9 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    onAddProfile(newName.trim(), newAge, newGoal);
+    onAddProfile(newName.trim(), newAge, newGoals);
     setNewName("");
-    setFeedback({ type: "ok", text: `Created profile "${newName.trim()}" (${newGoal}).` });
+    setFeedback({ type: "ok", text: `Created profile "${newName.trim()}" (${newGoals.join(", ")}).` });
   };
 
   return (
@@ -192,7 +192,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
                       setEditingId(null);
                     }}
                   >
-                    <input
+                    <input name="profile-name"
                       type="text"
                       className="ip-modal-input"
                       value={editingName}
@@ -227,7 +227,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         </div>
 
         <form onSubmit={handleAdd} className="ip-set-new">
-          <input
+          <input name="new-profile-name"
             type="text"
             className="ip-modal-input"
             value={newName}
@@ -235,7 +235,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
             placeholder="New profile name, e.g. Marathon prep"
             aria-label="New profile name"
           />
-          <input
+          <input name="new-profile-age"
             type="number"
             className="ip-modal-input"
             min={13}
@@ -244,7 +244,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
             onChange={(e) => setNewAge(Number(e.target.value) || 30)}
             aria-label="Age"
           />
-          <Select label="Main goal" hideLabel block className="ip-set-goal" value={newGoal} onChange={setNewGoal} options={STARTER_GOALS.map((g) => ({ value: g, label: g }))} />
+          <MultiSelect<FitnessGoal> label="Goals" hideLabel block min={1} className="ip-set-goal" values={newGoals} onChange={setNewGoals} placeholder="Pick your goals" options={STARTER_GOALS.map((g) => ({ value: g, label: g }))} />
           <Button type="submit" variant="primary" icon={UserPlus} disabled={!newName.trim()}>Create</Button>
         </form>
       </section>
@@ -305,7 +305,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           <Button variant="primary" icon={FileSpreadsheet} onClick={handleExportCSV}>Export CSV</Button>
           <Button variant="primary" icon={FileJson} onClick={handleExportJSON}>Export JSON</Button>
         </div>
-        <input
+        <input name="backup-file"
           ref={fileInputRef}
           type="file"
           accept=".json,.csv,application/json,text/csv"

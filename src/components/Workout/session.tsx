@@ -155,9 +155,9 @@ export function SetLogger({
         {ex.sets.map((s, si) => (
           <div key={s.id} className={cx("ip-wk-set", s.completed && "is-done", s.id === currentSetId && "is-current")}>
             <span className="ip-wk-set-n">{si + 1}</span>
-            <input type="number" inputMode="decimal" min={0} step="0.5" value={s.weight} aria-label={`Set ${si + 1} weight (${unit})`} onChange={(e) => onUpdateSet(s.id, "weight", e.target.value)} />
-            <input type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`Set ${si + 1} reps`} onChange={(e) => onUpdateSet(s.id, "reps", e.target.value)} />
-            <input type="number" inputMode="decimal" min={1} max={10} step="0.5" value={s.rpe ?? ""} placeholder="–" aria-label={`Set ${si + 1} RPE`} onChange={(e) => onUpdateSet(s.id, "rpe", e.target.value)} />
+            <input name="set-weight" type="number" inputMode="decimal" min={0} step="0.5" value={s.weight} aria-label={`Set ${si + 1} weight (${unit})`} onChange={(e) => onUpdateSet(s.id, "weight", e.target.value)} />
+            <input name="set-reps" type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`Set ${si + 1} reps`} onChange={(e) => onUpdateSet(s.id, "reps", e.target.value)} />
+            <input name="set-rpe" type="number" inputMode="decimal" min={1} max={10} step="0.5" value={s.rpe ?? ""} placeholder="–" aria-label={`Set ${si + 1} RPE`} onChange={(e) => onUpdateSet(s.id, "rpe", e.target.value)} />
             <button type="button" className="ip-wk-tick" aria-pressed={s.completed ? "true" : "false"} aria-label={`Set ${si + 1} done`} onClick={() => onToggleSet(s.id)}>
               <Check aria-hidden />
             </button>

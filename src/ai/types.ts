@@ -34,6 +34,7 @@ export interface InjuryInput {
   area: string;
   severity: string;
   notes: string;
+  details?: string;
   active: boolean;
 }
 

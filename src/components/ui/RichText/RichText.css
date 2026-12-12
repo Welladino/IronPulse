@@ -1,0 +1,9 @@
+/* --- RichText: formatted AI replies --- */
+.ip-rich { display: grid; gap: 10px; white-space: normal; }
+.ip-rich p { margin: 0; white-space: pre-line; }
+.ip-rich strong { font-weight: 700; color: var(--ink); }
+.ip-rich-h { font-weight: 800; margin-top: 4px !important; }
+.ip-rich ul, .ip-rich ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.ip-rich ul { list-style: disc; }
+.ip-rich ol { list-style: decimal; }
+.ip-rich li::marker { color: var(--volt-ink); }

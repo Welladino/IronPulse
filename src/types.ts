@@ -105,6 +105,8 @@ export interface Injury {
   area: string;
   severity: InjurySeverity;
   notes: string;
+  /** In the user's own words: what happened, when it hurts, any diagnosis. Helps the AI decide what to avoid. */
+  details?: string;
   active: boolean;
 }
 

@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:ai:routine": "tsx tests/integration/routine.ts",
+    "test:ai:coach": "tsx tests/integration/coach.ts",
+    "test:skills": "tsx tests/integration/skills.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

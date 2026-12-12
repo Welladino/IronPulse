@@ -63,7 +63,9 @@
 .ip-pl-inj { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto auto; gap: var(--space-3); align-items: center; padding: 12px 14px; }
 .ip-pl-inj + .ip-pl-inj { border-top: 1px solid var(--line); }
 .ip-pl-inj[data-off] .ip-pl-inj-main { opacity: .5; }
-.ip-pl-inj-main { display: grid; gap: 2px; min-width: 0; }
+.ip-pl-inj-main { display: grid; gap: 2px; min-width: 0; padding: 4px 6px; margin: -4px -6px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ip-pl-inj-main:hover { background: var(--surface-2); }
+.ip-pl-inj-main small { font-size: 12.5px; line-height: 1.4; color: var(--ink-faint); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ip-pl-inj-main b { font-size: 15px; }
 .ip-pl-inj-main span { font-size: 13px; color: var(--ink-muted); }
 .ip-pl-inj-sev { min-width: 0; }
@@ -97,6 +99,20 @@
 .ip-pl-spark.is-spin svg { animation: ip-pl-pulse 1.4s ease-in-out infinite; }
 @keyframes ip-pl-pulse { 50% { transform: scale(.8) rotate(20deg); } }
 .ip-pl-uses { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 60ch; }
+/* Building: a sparkle with dots circling it, a progress bar that eases on, and the clock. */
+.ip-pl-build p b { color: var(--ink); }
+.ip-pl-orbit { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+.ip-pl-orbit i { position: absolute; inset: 0; animation: ip-pl-orbit 2.4s linear infinite; }
+.ip-pl-orbit i::before { content: ""; position: absolute; top: 2px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--volt-edge); }
+.ip-pl-orbit i:nth-of-type(2) { animation-delay: -.8s; opacity: .6; }
+.ip-pl-orbit i:nth-of-type(3) { animation-delay: -1.6s; opacity: .3; }
+@keyframes ip-pl-orbit { to { transform: rotate(360deg); } }
+.ip-pl-bar { position: relative; width: 100%; max-width: 420px; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ip-pl-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--volt-edge); transition: width 1s linear; overflow: hidden; }
+.ip-pl-bar > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: ip-pl-shine 1.6s ease-in-out infinite; }
+@keyframes ip-pl-shine { to { transform: translateX(100%); } }
+.ip-pl-clock { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+@media (prefers-reduced-motion: reduce) { .ip-pl-orbit i, .ip-pl-bar > span::after { animation: none; } }
 .ip-pl-building { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: 100%; max-width: 420px; text-align: left; }
 .ip-pl-building li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--ink-faint); transition: color 300ms; }
 .ip-pl-building li.is-done, .ip-pl-building li.is-cur { color: var(--ink); }
@@ -173,8 +189,11 @@
 .ip-pl-pc-b { padding: var(--space-4); display: grid; gap: var(--space-4); }
 .ip-pl-pc-b.is-flush { padding: 0; gap: 0; }
 .ip-pl-pc-f { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-1); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-[data-theme="night"] .ip-pl-pc { --pc-head: #0d0f12; }
-[data-theme="night"] .ip-pl-pc-h { border-bottom: 1px solid var(--line); }
+/* Night: the header strip flips to off-white with dark text, so the cards read the same way round as in Sun. */
+[data-theme="night"] .ip-pl-pc { --pc-head: #f3f4ef; --pc-head-ink: #121417; }
+[data-theme="night"] .ip-pl-pc-aside .ip-btn-ghost:hover, [data-theme="night"] .ip-pl-pc-aside .ip-iconbtn:hover { background: rgba(0, 0, 0, .08); }
+[data-theme="night"] .ip-pl-pc-aside .ip-select { border-color: rgba(0, 0, 0, .28); }
+[data-theme="night"] .ip-pl-pc-n { box-shadow: inset 0 0 0 1px #6a860a; }
 
 /* Thin rows that open a pop-up (tracks, movements) */
 .ip-pl-rows { display: grid; }

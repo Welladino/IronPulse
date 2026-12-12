@@ -12,7 +12,8 @@ import { cx } from "../ui/utils";
 import { ExercisePickerModal } from "../ExercisePickerModal";
 import { StepYou } from "./StepYou";
 import { StepTracks } from "./StepTracks";
-import { BuildState, StepRoutine } from "./StepRoutine";
+import { StepRoutine } from "./StepRoutine";
+import { setBuild, useBuild } from "./buildStore";
 import { StepCalendar } from "./StepCalendar";
 import { RebuildModal, RebuildRequest } from "./RebuildModal";
 import { useIsPhone } from "../../lib/useIsPhone";
@@ -80,7 +81,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
 
   const [editWeek, setEditWeek] = useState<number | null>(null);
   const [dayIdx, setDayIdx] = useState(0);
-  const [build, setBuild] = useState<BuildState>({ status: "idle" });
+  const build = useBuild();
   const [rebuildOpen, setRebuildOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const phone = useIsPhone();
@@ -135,12 +136,12 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       "Balancing your tracks across the week",
       "Picking movements and setting sets, reps and rest",
       "Laying out the 12 weeks",
+      "Checking every movement against the library",
     ];
     const scope = req?.scope ?? "whole";
     const label = !req ? "Building your routine…" : scope === "day" ? `Rebuilding D${req.dayIdx + 1}…` : scope === "week" ? `Rebuilding week ${req.week}…` : scope === "month" ? `Rebuilding weeks ${req.month * 4 + 1}–${req.month * 4 + 4}…` : "Rebuilding your plan…";
-    setBuild({ status: "building", label, steps, at: 0 });
+    setBuild({ status: "building", label, steps, startedAt: Date.now(), long: scope === "whole" });
     onStep("routine");
-    const timer = window.setInterval(() => setBuild((b) => (b.status === "building" ? { ...b, at: Math.min(b.at + 1, b.steps.length - 1) } : b)), 1400);
     const snap = snapshot();
     try {
       // Phases always follow the progression chosen on Tracks.
@@ -221,8 +222,6 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       });
     } catch (err) {
       setBuild({ status: "failed", label, error: err instanceof Error ? err.message : "Something went wrong." });
-    } finally {
-      window.clearInterval(timer);
     }
   };
 

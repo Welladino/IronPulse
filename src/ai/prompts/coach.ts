@@ -47,7 +47,7 @@ ATHLETE PROFILE:
 - Training Goals: ${goals.length ? goals.join(", ") : "Hypertrophy"}
 - Preferred Weight Unit: ${unit}
 - Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}
-- Active Injuries: ${activeInjuries.length ? activeInjuries.map((i) => `${i.area} (${i.severity}): ${i.notes}`).join(" | ") : "None reported"}
+- Active Injuries: ${activeInjuries.length ? activeInjuries.map((i) => `${i.area} (${i.severity}): ${i.notes}${i.details ? ` (in their words: ${i.details.slice(0, 600)})` : ""}`).join(" | ") : "None reported"}
 - Quarter Roadmap: ${
     quarterPlan
       ? `${quarterPlan.title} — Currently Week ${currentWeek}/12 (${activePhase ? `${activePhase.name}${activePhase.splitName ? ` [${activePhase.splitName}]` : ""}: ${activePhase.intensityGuidance}` : "Active"}) | Active Tracks: ${tracks.length ? tracks.map((t) => `${t.name} (${t.scheduleMode === "dedicated_days" ? `${t.daysPerWeek}d/wk` : "daily add-on"})`).join("; ") : "Default"}`

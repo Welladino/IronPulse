@@ -49,7 +49,7 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
   };
 
   const fileInput = (
-    <input ref={input} type="file" accept=".zip,.xml,application/zip,text/xml" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+    <input name="health-export" ref={input} type="file" accept=".zip,.xml,application/zip,text/xml" hidden onChange={(e) => onFile(e.target.files?.[0])} />
   );
 
   if (!health) {

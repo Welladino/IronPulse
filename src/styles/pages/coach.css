@@ -44,3 +44,18 @@
   .ip-coach-box-foot > span { display: none; }
   .ip-coach-msg.is-me .ip-coach-text { max-width: 92%; }
 }
+
+/* Skills for your own AI: a quiet link under the starters, and the list in its pop-up. */
+.ip-coach-top-acts { display: flex; align-items: center; gap: var(--space-1); }
+.ip-coach-skills { display: flex; align-items: flex-start; gap: 10px; margin-top: var(--space-2); padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); background: transparent; color: var(--ink-muted); font: inherit; font-size: 13.5px; line-height: 1.45; text-align: left; cursor: pointer; transition: border-color 160ms, background 160ms; }
+.ip-coach-skills b { color: var(--ink); font-weight: 700; }
+.ip-coach-skills svg { flex: none; margin-top: 2px; color: var(--volt-ink); }
+.ip-coach-skills:hover { border-color: var(--ink-muted); background: var(--surface-1); }
+.ip-skill-how { margin: 0 0 var(--space-4); padding-left: 20px; list-style: decimal; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.ip-skill-how b { color: var(--ink); }
+.ip-skill { display: grid; gap: 10px; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ip-skill-h { display: grid; gap: 2px; }
+.ip-skill-h b { font-size: 15px; }
+.ip-skill-h span { font-size: 13px; color: var(--ink-muted); }
+.ip-skill-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ip-skill-try { margin: 0; font-size: 12.5px; color: var(--ink-faint); }

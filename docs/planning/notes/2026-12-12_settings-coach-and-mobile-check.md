@@ -148,3 +148,39 @@ Built from `docs/planning/research/mockups/2026-12-12_guide-wiki-and-terms.html`
   - `src/lib/guideArticles.ts` collects them with `import.meta.glob`, so a new file is picked up automatically.
   - The glossary no longer imports the articles. The Guide page is `React.lazy` in both App and Welcome, so the articles and the page build into their own file (~34 kB, 12.6 kB gzipped), loaded only when the Guide opens.
 - **Why not a database:** the articles are written by us and change with releases, and IronPulse has no server database by design (Netlify static site plus the user's own sheet). Shipping them as static files is the fastest option: served from the CDN, cached, no request at read time. Move them to a CMS or database only if non-developers need to edit them without a deploy.
+
+## Follow-up: AI integration tests, token limit, coach formatting and small fixes
+
+**AI integration tests** (`tests/integration/`, run with `npm run test:ai:routine`, `test:ai:coach`, `test:skills`). They run the app's own request and parsing code, with `apps-script/Code.gs` loaded unchanged in `node:vm` making the Gemini call, so the model and limits match a deployed script. The key comes from `.env` (git-ignored, see `.env.example`). Full replies go to `tests/integration/output/` (git-ignored). `tests/tsconfig.json` typechecks them.
+
+**Routine "cut off" error, confirmed.** With the old 32,768-token cap, the large test plan (7 goals, 4 tracks, 2 injuries, about 24 days of exercises) failed 1 in 3 runs with `finishReason: MAX_TOKENS`. The answer took 17.6k–24.3k tokens and thinking another 6.6k–8.4k, and both count towards the cap. Each run took 79–127 s.
+- Decision (user): raise the cap rather than build phase by phase, since splitting needs the earlier phases sent back as context anyway. `MAX_OUTPUT_TOKENS` is now 100,000.
+- `ai_()` now returns `ai-cut-off` with a clear message when `finishReason` is `MAX_TOKENS`, instead of passing on half a JSON.
+- Users must paste the new `Code.gs` into their sheet's script for either change to apply.
+- No time limit in our code; Apps Script's own 6-minute limit per run is the ceiling.
+
+**Coach replies show Markdown.** New `ui/RichText` renders paragraphs, bullet and numbered lists, headings, bold and italic, and keeps the dotted glossary terms (first mention per reply). It never renders HTML from the text.
+
+**Other changes**
+- Plan cards: in Night, the header strip is off-white with dark text.
+- Injuries: a long "What's going on" box (`Injury.details`), and "What to avoid" is now optional. Clicking an injury opens it for editing. Details go to the routine, swap and coach prompts and to the sheet's Injuries tab (new Details column).
+- `TextField` gained `multiline` and `hint`, and gives every field an id and name.
+- Settings, new profile: goals are a multi-select.
+- Menu order: Plan comes first.
+- Every raw `<input>`/`<textarea>` has a `name` (Chrome's "form field should have an id or name" issue).
+- Chrome's `about:srcdoc` CSP message: nothing in IronPulse makes a srcdoc iframe, and the CSP blocks all frames. It is a browser extension's injected frame being blocked. No change.
+
+**Skills for your own AI** (AI coach page, "Skills for your AI"). Skills live in `src/content/skills/`, one file each. The first, `ironpulse-workout-import`, turns notes, logbook photos or another app's export into the CSV that Settings imports. The pop-up offers "Copy prompt" (for ChatGPT or Gemini) and "Download SKILL.md" (for Claude). `npm run test:skills` checks the example CSV against `parseCSVToWorkouts`; all 17 exercise names it recommends were checked against the exercise library.
+
+**Checked:** typecheck, build, tests typecheck, the RichText output on a sample reply, `test:skills`. Not checked in the browser: the dev server wasn't running.
+
+## Follow-up: white headers in Night everywhere, and a wait screen for the routine build
+
+- **Header cards in Night** are off-white with dark text across the app: Plan cards, the Apple Watch card on Progress, and the day-preview section headers on Workout. Hover and the red delete button inside them were adjusted to suit a light background. The Guide's "In your plan" block is a callout, not a header card, and stays dark.
+- **Routine build wait** (the integration tests measured 1–2 minutes for a whole plan):
+  - The steps now follow the real time: 6 steps over about 2 minutes for a whole plan, faster for a day, week or month rebuild. Before, they ran through in 7 seconds and then sat still.
+  - Added an orbiting animation, a progress bar that eases towards 95% (it never claims to be done), and a clock. Past the expected time it says "taking longer than usual, still working".
+  - Whole-plan builds say "This takes 2–3 minutes… you can switch to another tab or app and come back; keep this tab open."
+  - The build state moved to `Plan/buildStore.ts` (outside the page), so leaving the Plan page and coming back still shows the build. While building, the browser tab's title says "Building your routine…". If the tab is in the background when the build finishes, the title says "✓ Routine ready" (or "failed") until you look.
+  - Known limit: a single-day rebuild started, then left on another page, finishes without being applied, because that day's edit lives in the page. Whole, week and month builds are saved to the profile either way.
+- Checked: typecheck, build, tests typecheck. The user checks the UI.

@@ -39,3 +39,4 @@ export { PageInfoProvider, usePageInfo, PageInfo, PageToolsButton, InfoSection, 
 export { BottomSheet } from "./BottomSheet/BottomSheet";
 export { Term, TermText, GuideNavProvider, useGuideNav } from "./Term/Term";
 export type { GuideTarget } from "./Term/Term";
+export { RichText } from "./RichText/RichText";

@@ -29,7 +29,7 @@ var SESSION_HOURS = 12;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var AI_PER_HOUR_DEFAULT = 60;
 var SYNC_PER_HOUR = 600;
-var MAX_OUTPUT_TOKENS = 32768;
+var MAX_OUTPUT_TOKENS = 100000;
 var MAX_REQUEST_CHARS = 400000;
 /** Google Sheets cells hold 50,000 characters; long JSON is split across cells below that. */
 var CELL_CHARS = 45000;
@@ -59,7 +59,7 @@ var COLS = {
     ['Weight', 'n'], ['Unit', 't'], ['Reps', 'n'], ['RPE', 'n'], ['Done', 'b'], ['workoutId', 't']],
   Routine: [['Profile', 't'], ['Phase', 't'], ['Weeks', 't'], ['Day', 't'], ['Weekday', 't'], ['#', 'n'], ['Section', 't'], ['Exercise', 't'],
     ['Block', 't'], ['Sets', 'n'], ['Reps', 't'], ['Rest (s)', 'n'], ['Track', 't'], ['Notes', 't']],
-  Injuries: [['Profile', 't'], ['Area', 't'], ['Severity', 't'], ['Active', 'b'], ['Notes', 't']],
+  Injuries: [['Profile', 't'], ['Area', 't'], ['Severity', 't'], ['Active', 'b'], ['Notes', 't'], ['Details', 't']],
   Access: [['At', 'd'], ['Event', 't'], ['Details', 't']],
 };
 /** Where the columns the app reads begin; they're hidden. */
@@ -569,7 +569,7 @@ function save_(d, rebuildSets) {
       });
     });
     (Array.isArray(c.injuries) ? c.injuries : []).forEach(function (x) {
-      if (x) injuries.push([names[p.id], str_(x.area, 100), str_(x.severity, 20), x.active !== false, str_(x.notes, 500)]);
+      if (x) injuries.push([names[p.id], str_(x.area, 100), str_(x.severity, 20), x.active !== false, str_(x.notes, 500), str_(x.details, 2000)]);
     });
   });
   write_(TAB_ROUTINE, routine);
@@ -720,6 +720,8 @@ function ai_(req) {
   var out = cand && cand.content && Array.isArray(cand.content.parts)
     ? cand.content.parts.map(function (p) { return p.text || ''; }).join('')
     : '';
+  // A long answer that hit the token limit is unusable (half a JSON plan): say so instead of passing it on.
+  if (cand && cand.finishReason === 'MAX_TOKENS') return { ok: false, error: 'ai-cut-off', message: 'The AI\'s answer was too long and got cut off. Try again, or ask for fewer days.' };
   if (!out) return { ok: false, error: 'ai-empty', message: 'Gemini returned no answer' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') + '.' };
   return { ok: true, text: out };
 }

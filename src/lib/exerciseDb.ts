@@ -416,7 +416,7 @@ export function getPrehabWarmupForInjuries(
   const usedIds = new Set<string>();
 
   for (const inj of active) {
-    const text = `${inj.area} ${inj.notes}`.toLowerCase();
+    const text = `${inj.area} ${inj.notes} ${inj.details ?? ""}`.toLowerCase();
     let muscleHints: string[] = [];
     if (text.includes("shoulder") || text.includes("rotator") || text.includes("pec")) {
       muscleHints = ["shoulders", "middle back", "chest"];

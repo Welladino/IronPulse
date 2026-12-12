@@ -4,8 +4,9 @@ import type { LucideIcon } from "lucide-react";
 import { PlanSubTab, TabId } from "../../types";
 
 export const NAV: { id: TabId; label: string; short: string; icon: LucideIcon }[] = [
-  { id: "workout", label: "Workout", short: "Workout", icon: Dumbbell },
+  // Plan first: it's set up before anything else works.
   { id: "plan", label: "Plan", short: "Plan", icon: CalendarDays },
+  { id: "workout", label: "Workout", short: "Workout", icon: Dumbbell },
   { id: "dashboard", label: "Progress", short: "Progress", icon: BarChart3 },
   { id: "guide", label: "Guide", short: "Guide", icon: BookOpen },
   { id: "coach", label: "AI coach", short: "Coach", icon: MessageSquare },

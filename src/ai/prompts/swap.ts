@@ -33,7 +33,7 @@ Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}
 Temporarily Unavailable Equipment Today (MUST NOT require these): ${excludedEquipmentToday.length ? excludedEquipmentToday.join(", ") : "None"}
 Already Completed / In Workout Today (avoid duplicates): ${completedExerciseNames.join(", ") || "None"}
 Active Injuries to STRICTLY protect:
-${activeInjuries.length ? activeInjuries.map((i) => `- ${i.area} (${i.severity}): ${i.notes}`).join("\n") : "None"}
+${activeInjuries.length ? activeInjuries.map((i) => `- ${i.area} (${i.severity}): ${i.notes}${i.details ? ` | In their words: ${i.details.slice(0, 600)}` : ""}`).join("\n") : "None"}
 
 Pick EXACTLY 3 safe substitute exercises from the catalog below that hit the same primary muscles / training role while strictly avoiding the swap reason, unavailable equipment today, and active injuries. Use EXACT id and name from the catalog.
 

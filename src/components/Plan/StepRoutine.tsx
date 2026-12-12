@@ -1,5 +1,5 @@
 /* Plan step 3: the routine. Empty until the AI or you build it. */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Hand, Pencil, Play, PlayCircle, Plus, RefreshCw, Repeat, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../../types";
 import { WEEKDAYS, dayList, hasOwnDays, mainSplitOf, phaseClass, progressionDrafts, progressionOf, shortSplit, trackDays } from "../../lib/plan";
@@ -9,7 +9,8 @@ import { cx } from "../ui/utils";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { Banner, PlanCard } from "./parts";
 
-export type BuildState = { status: "idle" } | { status: "building"; label: string; steps: string[]; at: number } | { status: "failed"; error: string; label: string };
+import type { BuildState } from "./buildStore";
+export type { BuildState } from "./buildStore";
 
 const SECTION_LABEL = { warmup: "Warm-up", main: "Main work", finisher: "Finisher" } as const;
 const sectionOf = (e: PlannedExercise) => e.section ?? "main";
@@ -57,19 +58,7 @@ export function StepRoutine(p: Props) {
   const tracks = (profile.quarterPlan.tracks ?? []).filter((t) => t.enabled);
   const trackMap = trackDays(profile.quarterPlan.tracks ?? []);
 
-  if (build.status === "building") {
-    return (
-      <div className="ip-pl-empty" aria-live="polite">
-        <span className="ip-pl-spark is-spin"><Sparkles /></span>
-        <h3>{build.label}</h3>
-        <ol className="ip-pl-building">
-          {build.steps.map((s, i) => (
-            <li key={s} className={cx(i < build.at && "is-done", i === build.at && "is-cur")}><i />{s}</li>
-          ))}
-        </ol>
-      </div>
-    );
-  }
+  if (build.status === "building") return <Building build={build} />;
 
   if (days.length === 0) {
     return (
@@ -319,5 +308,50 @@ export function StepRoutine(p: Props) {
         />
       </Modal>
     </>
+  );
+}
+
+/* ---------- While the AI builds ---------- */
+
+/** When each step starts, in seconds, for a whole-plan build (about 1–3 minutes) and for a smaller rebuild. */
+const STEP_AT_LONG = [0, 6, 18, 35, 65, 110];
+const STEP_AT_SHORT = [0, 3, 7, 12, 20, 30];
+
+function Building({ build }: { build: Extract<BuildState, { status: "building" }> }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.floor((now - build.startedAt) / 1000));
+  const at = (build.long ? STEP_AT_LONG : STEP_AT_SHORT);
+  const cur = Math.min(build.steps.length - 1, Math.max(0, at.filter((t) => secs >= t).length - 1));
+  // Eases towards 95% over the expected time, so it keeps moving without claiming to be done.
+  const expected = build.long ? 150 : 40;
+  const pct = Math.round(95 * (1 - Math.exp(-secs / (expected / 2.2))));
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const slow = secs > expected + 30;
+  return (
+    <div className="ip-pl-empty ip-pl-build" aria-live="polite">
+      <div className="ip-pl-orbit" aria-hidden>
+        <span className="ip-pl-spark is-spin"><Sparkles /></span>
+        <i /><i /><i />
+      </div>
+      <h3>{build.label}</h3>
+      {build.long ? (
+        <p><b>This takes 2–3 minutes.</b> The AI is writing every day of your 12 weeks. You can switch to another tab or app and come back; keep this tab open. The tab's title changes when it's ready.</p>
+      ) : (
+        <p>This usually takes under a minute.</p>
+      )}
+      <div className="ip-pl-bar" role="progressbar" aria-label="Building" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <span className="ip-pl-clock">{clock} elapsed{slow ? " · taking longer than usual, still working" : ""}</span>
+      <ol className="ip-pl-building">
+        {build.steps.map((s, i) => (
+          <li key={s} className={cx(i < cur && "is-done", i === cur && "is-cur")}><i />{s}</li>
+        ))}
+      </ol>
+    </div>
   );
 }

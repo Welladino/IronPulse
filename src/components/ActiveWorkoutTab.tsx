@@ -1074,7 +1074,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               <>
                 <p>Type what you did and it fills in the sets for you.</p>
                 <form className="ip-wk-field" onSubmit={handleNaturalLanguageLog}>
-                  <input
+                  <input name="log-text"
                     type="text"
                     value={nlInput}
                     onChange={(e) => setNlInput(e.target.value)}

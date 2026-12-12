@@ -71,10 +71,10 @@ export function RebuildModal({ open, onClose, days, dayIdx, currentWeek, onRun }
           onChange={(v) => set({ month: Number(v) })}
         />
       )}
-      <label className="ip-checkbox"><input type="checkbox" checked={req.keep} onChange={(e) => set({ keep: e.target.checked })} />Keep movements I added or swapped by hand</label>
+      <label className="ip-checkbox"><input name="rebuild-keep" type="checkbox" checked={req.keep} onChange={(e) => set({ keep: e.target.checked })} />Keep movements I added or swapped by hand</label>
       <label className="ip-field">
         <span>What should change? (optional)</span>
-        <textarea className="ip-modal-input ip-pl-textarea" rows={3} value={req.notes} placeholder="e.g. More back work, nothing over 50 minutes" onChange={(e) => set({ notes: e.target.value })} />
+        <textarea name="rebuild-notes" className="ip-modal-input ip-pl-textarea" rows={3} value={req.notes} placeholder="e.g. More back work, nothing over 50 minutes" onChange={(e) => set({ notes: e.target.value })} />
       </label>
     </Modal>
   );

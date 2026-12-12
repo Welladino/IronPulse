@@ -137,7 +137,7 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
             </Chip>
           ))}
         </div>
-        <input
+        <input name="swap-reason"
           type="text"
           className="ip-modal-input"
           value={customReason}
@@ -146,7 +146,7 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
           aria-label="Your own reason"
         />
         <label className="ip-checkbox">
-          <input type="checkbox" checked={excludeForRestOfDay} onChange={(e) => setExcludeForRestOfDay(e.target.checked)} />
+          <input name="swap-exclude-today" type="checkbox" checked={excludeForRestOfDay} onChange={(e) => setExcludeForRestOfDay(e.target.checked)} />
           Skip this gear for the rest of today&apos;s session
         </label>
       </section>

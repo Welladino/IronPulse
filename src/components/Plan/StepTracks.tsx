@@ -241,7 +241,7 @@ function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: U
             return (
               <div key={i} className="ip-pl-prow">
                 <i className={phaseClass(i, ph.light)} />
-                <input value={ph.name} aria-label={`Phase ${i + 1} name`} onChange={(e) => set({ name: e.target.value }, false)} />
+                <input name="phase-name" value={ph.name} aria-label={`Phase ${i + 1} name`} onChange={(e) => set({ name: e.target.value }, false)} />
                 <Stepper value={ph.weeks} label="Weeks" min={1} max={12} format={(v) => `${v} wk${v === 1 ? "" : "s"}`} onChange={(v) => set({ weeks: v })} />
                 <Select<string> hideLabel block label={`Phase ${i + 1} split`} value={ph.split} options={splitOptions(ph.split)} onChange={(v) => set({ split: v })} />
                 <span className="ip-pl-prow-light"><Switch on={ph.light} label={`Phase ${i + 1} lighter`} onChange={(v) => set({ light: v })} />Lighter</span>
@@ -263,7 +263,7 @@ function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: U
       {prog.mode === "ai" && (
         <div className="ip-pl-askbox">
           <label className="ip-select-label" htmlFor="ip-pl-ask">What should the 12 weeks look like?</label>
-          <textarea
+          <textarea name="ai-ask"
             id="ip-pl-ask"
             value={ask}
             maxLength={600}
