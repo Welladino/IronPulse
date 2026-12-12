@@ -395,7 +395,7 @@
 /* --- Phone: the four steps as one row of small tiles; movement names on two lines with the details under them --- */
 .ip-pl-trow-ph { display: none; }
 @media (max-width: 767px) {
-  .ip-pl-steps { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; gap: 6px; padding: 0 var(--space-3) var(--space-3); }
+  .ip-pl-steps { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; gap: 6px; padding: var(--space-3); }
   .ip-pl-step { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 10px 4px; }
   .ip-pl-step-n { width: 30px; height: 30px; }
   .ip-pl-step-t { justify-content: center; }

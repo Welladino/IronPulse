@@ -195,7 +195,7 @@ export function Landing({
   );
 }
 
-/** The floating nav: brand left, section links centred, sign-in and demo right. Shared with the public Guide page. */
+/** The top nav, a solid bar the page scrolls under: brand left, section links centred, sign-in and demo right. Shared with the public Guide page. */
 export function LandingNav({ returning, onLink, onGuide, onDemo, onSignIn, active }: {
   returning: boolean;
   onLink: (id: string) => void;
@@ -206,7 +206,7 @@ export function LandingNav({ returning, onLink, onGuide, onDemo, onSignIn, activ
 }) {
   return (
     <nav className="ip-lp-nav">
-      <div className="ip-lp-navpill ip-lp-glass">
+      <div className="ip-lp-navpill">
         <button type="button" className="ip-lp-brand" onClick={() => onLink("top")}>
           <span className="ip-lp-logo"><Dumbbell aria-hidden /></span>IronPulse
         </button>

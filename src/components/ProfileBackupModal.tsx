@@ -1,5 +1,8 @@
 import React, { useRef, useState } from "react";
 import {
+  ArrowLeft,
+  MessageSquare,
+  Send,
   UserPlus,
   Check,
   Upload,
@@ -16,7 +19,8 @@ import {
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
 import { exportProfileToCSV, parseCSVToWorkouts } from "../lib/storage";
 import type { SyncState } from "../lib/useSheetSync";
-import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag } from "./ui";
+import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag, TextField } from "./ui";
+import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;
@@ -79,6 +83,10 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
 
   const [confirmClear, setConfirmClear] = useState(false);
 
+  const [view, setView] = useState<"main" | "feedback">("main");
+  const [fbText, setFbText] = useState("");
+  const [fbEmail, setFbEmail] = useState("");
+  const [fbState, setFbState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   if (!isOpen) return null;
 
   const triggerDownload = (filename: string, content: string, mime: string) => {
@@ -149,6 +157,8 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     }
   };
 
+  const backToSettings = () => { setView("main"); if (fbState === "sent") setFbState("idle"); };
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -156,6 +166,55 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     setNewName("");
     setFeedback({ type: "ok", text: `Created profile "${newName.trim()}" (${newGoals.join(", ")}).` });
   };
+
+  if (view === "feedback") {
+    const canSend = fbText.trim().length > 0 && fbState !== "sending";
+    const submit = async () => {
+      if (!canSend) return;
+      setFbState("sending");
+      try {
+        await sendFeedback(fbText.trim(), fbEmail);
+        setFbText("");
+        setFbState("sent");
+      } catch {
+        setFbState("error");
+      }
+    };
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        size="lg"
+        eyebrow="Settings"
+        title="Send feedback"
+        footer={fbState === "sent"
+          ? <Button variant="primary" onClick={backToSettings}>Back to settings</Button>
+          : <>
+              <Button variant="ghost" icon={ArrowLeft} onClick={backToSettings}>Back</Button>
+              <Button variant="primary" icon={Send} disabled={!canSend} onClick={submit}>{fbState === "sending" ? "Sending…" : "Send"}</Button>
+            </>}
+      >
+        <div className="ip-set-view" key="feedback">
+          {fbState === "sent" ? (
+            <div className="ip-set-sent">
+              <span className="ip-set-sent-ic"><Check aria-hidden /></span>
+              <h3 className="ip-modal-h">Thanks, it's sent</h3>
+              <p className="ip-modal-lede">Every message is read. {fbEmail.trim() ? "We'll reply by email if we need more detail." : ""}</p>
+            </div>
+          ) : (
+            <section className="ip-modal-sec">
+              <p className="ip-modal-lede">Found a bug, missing an exercise, or want something changed? Tell us here. Only what you type is sent. Don't include your Gemini key.</p>
+              <TextField label="Your feedback" multiline rows={7} value={fbText} onChange={(v) => { setFbText(v.slice(0, FEEDBACK_MAX)); if (fbState === "error") setFbState("idle"); }} placeholder="What happened, or what would you like?" name="message" />
+              <TextField label="Your email (optional)" type="email" value={fbEmail} onChange={setFbEmail} placeholder="Only if you'd like a reply" name="email" />
+              {fbState === "error" && (
+                <div className="ip-modal-error" role="alert"><AlertCircle aria-hidden /><span>Couldn't send it. Check your connection and try again.</span></div>
+              )}
+            </section>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -166,6 +225,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
       title="Profiles, Google Sheets & backup"
       footer={<Button variant="primary" onClick={onClose}>Done</Button>}
     >
+      <div className="ip-set-view" key="main">
       {feedback && (
         <div className={feedback.type === "ok" ? "ip-modal-ok" : "ip-modal-error"} role="status">
           <AlertCircle aria-hidden />
@@ -318,6 +378,13 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         </button>
       </section>
 
+      {/* Feedback */}
+      <section className="ip-modal-sec ip-modal-divide">
+        <h3 className="ip-modal-h">Feedback</h3>
+        <p className="ip-modal-lede">Tell us what's broken or what you'd like next.</p>
+        <Button icon={MessageSquare} className="ip-set-fb" onClick={() => { setFbState("idle"); setView("feedback"); }}>Send feedback</Button>
+      </section>
+
       {/* Sign out */}
       <section className="ip-modal-sec ip-modal-divide">
         <h3 className="ip-modal-h">Sign out</h3>
@@ -335,6 +402,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           )}
         </div>
       </section>
+      </div>
     </Modal>
   );
 };

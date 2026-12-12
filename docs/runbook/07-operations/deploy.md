@@ -38,3 +38,14 @@ npm test
 ## Changing the site's address
 
 The script only sends sessions to `APP_ORIGIN` in `Code.gs`. A new address needs a new `Code.gs` for every user (see [script updates](script-updates.md)), or each user adds it to `ALLOWED_ORIGIN`.
+
+## Feedback (Netlify Forms)
+
+Settings has a **Send feedback** page. It posts to Netlify Forms (`src/lib/feedback.ts`), and Netlify finds the form from the hidden `<form name="feedback">` in `index.html` when it deploys.
+
+One-time setup in the Netlify dashboard:
+
+1. **Forms → Enable form detection**, then deploy again so Netlify picks up the form.
+2. **Forms → Form notifications → Add notification → Email notification**, for the `feedback` form, to the address that should get it.
+
+Messages also show under **Forms → feedback**. The free plan covers 100 submissions a month. Spam goes to the Spam tab; the hidden `bot-field` catches simple bots. Locally (`npm run dev`) sending fails, because only Netlify accepts the form.

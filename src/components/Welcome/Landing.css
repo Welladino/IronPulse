@@ -23,8 +23,9 @@
 .ip-lp-sp { flex: 1; }
 
 /* Nav */
-.ip-lp-nav { position: sticky !important; top: 14px; z-index: 50 !important; display: flex; justify-content: center; padding: 0 20px; }
-.ip-lp-navpill { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px; width: min(1100px, 100%); }
+/* A solid bar across the top: the links sit on the page colour, and the page scrolls under it. */
+.ip-lp-nav { position: sticky !important; top: 0; z-index: 50 !important; display: flex; justify-content: center; padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ip-lp-navpill { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; width: min(1100px, 100%); }
 .ip-lp-brand { justify-self: start; }
 .ip-lp-actions { justify-self: end; display: flex; align-items: center; gap: 6px; }
 .ip-lp-navpill .ip-btn { border-radius: 999px; }

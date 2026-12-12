@@ -36,6 +36,10 @@ If the app needs a new host, add it to the right CSP directive. `tests/security/
 
 A console message about an `about:srcdoc` script being blocked comes from Netlify's injected "Powered by Netlify" badge (or a browser extension); the policy is doing its job.
 
+## Feedback
+
+The Settings feedback page sends only what the person types (message and an optional email) to Netlify Forms on this site. No sheet data, profile or key is attached. `tests/unit/feedback.test.ts` checks the fields sent.
+
 ## Text from outside
 
 - AI replies are rendered as text (`RichText`), never as HTML.

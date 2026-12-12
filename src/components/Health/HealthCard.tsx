@@ -5,6 +5,7 @@ import { Activity, HeartPulse, Moon, Trash2, Upload, Watch } from "lucide-react"
 import { LoggedWorkout, UserProfile } from "../../types";
 import { KEEP_DAYS, matchWatchWorkout, readHealthExport, recentAvg, watchReadiness } from "../../lib/health";
 import { Button, IconButton, Tag, TermText, useToast } from "../ui";
+import { useIsPhone } from "../../lib/useIsPhone";
 
 const fmtSleep = (m?: number) => (m === undefined ? "—" : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -19,6 +20,7 @@ function vs(now?: number, usual?: number, unit = "") {
 }
 
 export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile; onUpdateProfile: (fn: (p: UserProfile) => UserProfile) => void }) {
+  const phone = useIsPhone();
   const health = profile.health;
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -91,7 +93,9 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
         <h2 id="ip-hl-t">Apple Watch</h2>
         <span>Up to {fmtDay(to)}{ageDays > 1 ? ` · ${ageDays} days old` : ""}</span>
         <span className="ip-hl-grow" />
-        <Button size="sm" variant="primary" icon={Upload} disabled={busy !== null} onClick={pick}>{busy !== null ? "Reading…" : "Import newer export"}</Button>
+        {phone
+          ? <IconButton size="sm" variant="primary" icon={Upload} label={busy !== null ? "Reading…" : "Import a new export"} disabled={busy !== null} onClick={pick} />
+          : <Button size="sm" variant="primary" icon={Upload} disabled={busy !== null} onClick={pick}>{busy !== null ? "Reading…" : "Import new"}</Button>}
         <IconButton size="sm" variant="danger-ghost" icon={Trash2} label="Remove Apple Watch data" onClick={remove} />
       </div>
       <Status busy={busy} error={error} />
@@ -146,7 +150,7 @@ function Status({ busy, error }: { busy: number | null; error: string | null }) 
 function Stat({ icon: Icon, label, value, note }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; note?: string }) {
   return (
     <div className="ip-hl-stat">
-      <span><Icon className="ip-hl-ic" /><TermText text={label} /></span>
+      <span><Icon className="ip-hl-ic" /><span className="ip-hl-stat-t"><TermText text={label} /></span></span>
       <b>{value}</b>
       {note && <small>{note}</small>}
     </div>

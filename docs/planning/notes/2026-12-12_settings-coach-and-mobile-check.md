@@ -219,3 +219,15 @@ From the user's iPhone screenshots (Safari and Chrome):
 - **Coach page and Settings cut off on the right.** Not reproducible in desktop Chrome's phone view. Cause: iPhone Safari zooms in when a text box under 16px gets focus (the coach box is 15px, fields 14px) and stays zoomed. On touch screens, text boxes are now at least 16px.
 - **The `about:srcdoc` CSP message** comes from Netlify's "Powered by Netlify" badge, injected into the live site as an iframe; its inline script is blocked by our CSP. Harmless. This corrects the earlier note that blamed a browser extension.
 - **Zoom, second guard:** the viewport meta now has `maximum-scale=1`. iPhone Safari then doesn't zoom when a text box gets focus, while pinch-to-zoom still works (iOS ignores the limit for the user's own zoom). The Settings pop-up measured 388px wide on a 390px screen at rest, so its cut-off look on the iPhone was the zoom too.
+- **Settings pop-up still too wide (correction).** It wasn't the zoom. The "Sign out and clear this device" button can't wrap and sat in a two-column row, so the sheet grew to 436px on a 390px screen (the grid item's minimum width was its content). Fixed on phones: the sheet is capped with `minmax(0, 1fr)` and `min-width: 0`, and the paired buttons and the new-profile fields stack in one column. Checked on the live site at 390×844 with the CSS injected: nothing inside goes past the edge.
+
+## Follow-up: solid top bars, feedback, Plan and Apple Watch tidy-ups
+
+- **Landing nav:** no longer a floating glass pill. It's a solid bar across the top in the page colour, with a hairline under it; the page scrolls under it. Layout of the links and buttons is unchanged.
+- **App top bar:** solid page colour instead of see-through glass, so text scrolling under it no longer shows through.
+- **Plan step boxes:** a small gap between the header's hairline and the four step boxes at tablet and phone widths.
+- **Apple Watch header:** "Import new" on desktop; on phones an icon-only import button, and the "Up to …" date on its own line. Stat labels now wrap as text beside their icon instead of word by word.
+- **Feedback:** a "Feedback" section in Settings opens a "Send feedback" page inside the same pop-up (slide-in), with a message box and an optional email. It posts to Netlify Forms; Netlify emails it once a form notification is set up (runbook: 07-operations/deploy.md). Only typed text is sent. Three tests in `tests/unit/feedback.test.ts`.
+- Bug caught while checking: the feedback state hooks first sat after the pop-up's `if (!isOpen) return null`, which crashed the app (React error 310) when Settings opened. Moved above it.
+- Checked on a local build at 390×844: landing nav, Settings → feedback page, Progress → Apple Watch. Typecheck, build and 68 tests pass.
+- **Docs on the landing page (open question d):** not built. See the reply in chat.

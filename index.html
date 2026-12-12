@@ -17,6 +17,12 @@
   </head>
   <body class="antialiased">
     <div id="root"></div>
+    <!-- For Netlify Forms: lets Netlify find the feedback form at deploy time. The app posts to it from Settings (src/lib/feedback.ts). -->
+    <form name="feedback" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <textarea name="message"></textarea>
+      <input type="email" name="email" />
+      <input name="bot-field" />
+    </form>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
