@@ -11,7 +11,7 @@
 /* Footer: the profile, then the theme and sign-out underneath it. */
 .ip-nav-foot { margin-top: auto; padding-top: var(--space-6); display: grid; gap: var(--space-3); }
 .ip-nav-user { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.ip-nav-acts { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-left: 50px; }
+.ip-nav-acts { display: flex; align-items: center; gap: var(--space-3); }
 .ip-navlink-wrap { display: contents; }
 .ip-navoverlay .ip-navlink-sub { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3) 40px; }
 @media (max-width: 767px) {

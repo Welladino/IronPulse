@@ -3,6 +3,9 @@
    "About this page" Modal on pages without filters.
    ========================================================================= */
 .ip-pagebtn { position: relative; background: var(--ink); color: var(--bg); box-shadow: none; }
+/* Same size as the profile avatar beside it in the top bar. */
+.ip-btn.ip-pagebtn { width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; }
+.ip-btn.ip-pagebtn svg { width: 18px; height: 18px; }
 .ip-pagebtn[aria-pressed="true"] { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
 .ip-pagebtn-n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); font-family: var(--font-mono); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 
