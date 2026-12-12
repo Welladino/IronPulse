@@ -267,6 +267,9 @@
 .ip-wk-flow-label { margin: var(--space-4) 2px 0; }
 .ip-wk-pin { position: sticky; bottom: calc(var(--bottom-inset) + var(--space-6)); z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); overflow: hidden; }
 .ip-wk-pin .ip-wk-bar { border-top: 0; }
+/* Phones: the action bar is one solid sheet along the bottom edge, not a card floating over the list
+   (Safari's and Chrome's own bottom bars sit just below it). The page leaves room for it (AppShell.css). */
+.ip-wk.is-phone .ip-wk-pin { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; border: 0; border-top: 1px solid var(--line); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .22); padding-bottom: var(--bottom-inset); }
 .ip-wk-pin .ip-wk-sheet.is-open + .ip-wk-bar { border-top: 1px solid var(--line); }
 /* Days: keep the Up next / Ready tags; the "last done" note is in the preview. */
 .is-phone .ip-wk-day { grid-template-columns: 40px minmax(0, 1fr) auto; }

@@ -34,7 +34,7 @@ Security headers are set in `netlify.toml`:
 
 If the app needs a new host, add it to the right CSP directive. `tests/security/app.test.ts` checks the hosts the code fetches from are allowed, and that the theme script's hash matches.
 
-A console message about an `about:srcdoc` script being blocked comes from a browser extension injecting a frame; the policy is doing its job.
+A console message about an `about:srcdoc` script being blocked comes from Netlify's injected "Powered by Netlify" badge (or a browser extension); the policy is doing its job.
 
 ## Text from outside
 

@@ -17,4 +17,6 @@
 .ip-toast-x:hover { opacity: 1; }
 .ip-toast-x svg { width: 15px; height: 15px; }
 @media (max-width: 767px) { .ip-toasts { bottom: calc(var(--bottom-inset) + var(--space-4)); } }
+/* Above the fixed bottom action bar on Workout and Plan. */
+@media (max-width: 767px) { body:has(.ip-wk-pin, .ip-pl-foot) .ip-toasts { bottom: calc(var(--bottom-inset) + 112px); } }
 @media (prefers-reduced-motion: reduce) { .ip-toast, .ip-toast.is-leaving { animation: none; } }
