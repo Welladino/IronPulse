@@ -62,7 +62,7 @@ ${EXAMPLE_CSV}
 
 ## Importing
 
-Tell the user: in IronPulse, open Settings, choose "Import a JSON backup or CSV workouts" and pick this file. The workouts are added to the profile that's open.`;
+Tell the user: in IronPulse, open Settings, choose "Import a training file" and pick this file. IronPulse shows what it will add first; the workouts go into the profile that's open, and sessions it already has are skipped.`;
 
 export const workoutImport: AiSkill = {
   id: "ironpulse-workout-import",

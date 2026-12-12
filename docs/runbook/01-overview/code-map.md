@@ -20,7 +20,8 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `components/ui/` | The UI kit: one folder per component with its own CSS, exported from `ui/index.ts`. Stylesheets are listed in `styles/ui.css`. |
 | `styles/tokens.css` | Colours, spacing and sizes for the Sun and Night themes. Use tokens, not hard-coded colours. |
 | `lib/plan.ts` | Plan logic: track days, phases, routines per week, turning AI answers into routines. |
-| `lib/storage.ts` | The local store, blank profiles, CSV import and export, phase lookup. |
+| `lib/storage.ts` | The local store, blank profiles, workouts CSV import and export, phase lookup. |
+| `lib/trainingFile.ts` | The training file: export, import, the import preview. |
 | `lib/bridge.ts` | Talking to the user's script: address, session, sign-in, `callBridge()`. |
 | `lib/sync.ts`, `lib/useSheetSync.ts` | Keeping the device and the sheet in step. |
 | `lib/exerciseDb.ts` | Loading and caching the exercise library and yoga poses, and choosing candidates for the AI. |

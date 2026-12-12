@@ -18,7 +18,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
-import { exportProfileToCSV, parseCSVToWorkouts } from "../lib/storage";
+import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../lib/trainingFile";
 import type { SyncState } from "../lib/useSheetSync";
 import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag, TextField } from "./ui";
 import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
@@ -40,7 +40,8 @@ interface ProfileBackupModalProps {
   onRenameProfile: (id: string, newName: string) => void;
   onDeleteProfile: (id: string) => void;
   onSetUnit: (unit: WeightUnit) => void;
-  onImportProfileData: (imported: Partial<UserProfile>, mode: "json" | "csv") => void;
+  onImportProfileData: (imported: Partial<UserProfile>) => void;
+  onApplyTrainingImport: (imp: TrainingImport) => void;
   exerciseMap: Map<string, ExerciseDBItem>;
 }
 
@@ -72,6 +73,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   onDeleteProfile,
   onSetUnit,
   onImportProfileData,
+  onApplyTrainingImport,
   exerciseMap,
 }) => {
   const [newName, setNewName] = useState("");
@@ -81,10 +83,12 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [editingName, setEditingName] = useState("");
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
+  const [imp, setImp] = useState<{ name: string; data: TrainingImport } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const [view, setView] = useState<"main" | "feedback">("main");
+  const [view, setView] = useState<"main" | "feedback" | "import">("main");
   const [fbText, setFbText] = useState("");
   const [fbEmail, setFbEmail] = useState("");
   const [fbState, setFbState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -102,59 +106,48 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleExportJSON = () => {
-    const safeName = activeProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const filename = `ironpulse-${safeName}-${new Date().toISOString().slice(0, 10)}.json`;
-    triggerDownload(filename, JSON.stringify(activeProfile, null, 2), "application/json");
-    setFeedback({ type: "ok", text: `Exported ${activeProfile.name}'s full backup (JSON).` });
+  const safeName = activeProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const today = new Date().toISOString().slice(0, 10);
+
+  const handleExportBackup = () => {
+    triggerDownload(`ironpulse-${safeName}-device-backup-${today}.json`, JSON.stringify(activeProfile, null, 2), "application/json");
+    setFeedback({ type: "ok", text: `Downloaded ${activeProfile.name}'s device backup.` });
   };
 
-  const handleExportCSV = () => {
-    const safeName = activeProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const filename = `ironpulse-${safeName}-workouts-${new Date().toISOString().slice(0, 10)}.csv`;
-    const csv = exportProfileToCSV(activeProfile);
-    triggerDownload(filename, csv, "text/csv;charset=utf-8;");
-    setFeedback({
-      type: "ok",
-      text: "Exported workout log CSV (ready for Google Sheets or Excel).",
-    });
+  const handleExportTraining = () => {
+    triggerDownload(`ironpulse-${safeName}-training-${today}.csv`, exportTrainingFile(activeProfile), "text/csv;charset=utf-8;");
+    setFeedback({ type: "ok", text: "Downloaded your training file. Open it in Sheets or Excel, or give it to your own AI." });
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTrainingFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-
     try {
-      const text = await file.text();
-      if (file.name.toLowerCase().endsWith(".csv")) {
-        const workouts = parseCSVToWorkouts(text, exerciseMap);
-        if (workouts.length === 0) {
-          setFeedback({ type: "err", text: "No valid workout rows found in that CSV file." });
-          return;
-        }
-        onImportProfileData({ workoutHistory: workouts }, "csv");
-        setFeedback({
-          type: "ok",
-          text: `Imported ${workouts.length} workout(s) from CSV into ${activeProfile.name}.`,
-        });
-      } else {
-        const parsed = JSON.parse(text) as Partial<UserProfile>;
-        if (!parsed || typeof parsed !== "object") {
-          throw new Error("Invalid JSON");
-        }
-        onImportProfileData(parsed, "json");
-        setFeedback({
-          type: "ok",
-          text: `Restored backup data into ${activeProfile.name}.`,
-        });
+      const data = parseTrainingFile(await file.text(), activeProfile, exerciseMap);
+      if (!data.routines.length && !data.workouts.length) {
+        setFeedback({ type: "err", text: data.problems[0] ?? "Nothing to import in that file. Use a training file or workouts CSV from IronPulse, or one made with the skills." });
+        return;
       }
+      setFeedback(null);
+      setImp({ name: file.name, data });
+      setView("import");
     } catch {
-      setFeedback({
-        type: "err",
-        text: "Could not read that file. Please select a valid IronPulse JSON or CSV export.",
-      });
-    } finally {
-      e.target.value = "";
+      setFeedback({ type: "err", text: "Couldn't read that file. Pick a CSV from IronPulse or one made with the skills." });
+    }
+  };
+
+  const handleBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<UserProfile>;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid JSON");
+      onImportProfileData(parsed);
+      setFeedback({ type: "ok", text: `Restored the device backup into ${activeProfile.name}.` });
+    } catch {
+      setFeedback({ type: "err", text: "Couldn't read that file. Pick a device backup (.json) from IronPulse." });
     }
   };
 
@@ -167,6 +160,63 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     setNewName("");
     setFeedback({ type: "ok", text: `Created profile "${newName.trim()}" (${newGoals.join(", ")}).` });
   };
+
+  if (view === "import" && imp) {
+    const pv = previewImport(activeProfile, imp.data);
+    const cancel = () => { setImp(null); setView("main"); };
+    const apply = () => {
+      onApplyTrainingImport(imp.data);
+      const bits = [pv.routines.length && "routine updated", pv.newWorkouts && `${pv.newWorkouts} workout${pv.newWorkouts === 1 ? "" : "s"} added`].filter(Boolean);
+      setFeedback({ type: "ok", text: `Imported into ${activeProfile.name}: ${bits.join(", ")}.` });
+      setImp(null);
+      setView("main");
+    };
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        size="lg"
+        eyebrow="Settings"
+        title="Check before importing"
+        footer={<>
+          <Button variant="ghost" icon={ArrowLeft} onClick={cancel}>Back</Button>
+          <Button variant="primary" icon={Check} disabled={!pv.hasChanges} onClick={apply}>{pv.hasChanges ? "Import" : "Nothing to import"}</Button>
+        </>}
+      >
+        <div className="ip-set-view" key="import">
+          <p className="ip-modal-lede">From <b>{imp.name}</b> into <b>{activeProfile.name}</b>. Your profile, injuries, tracks and phases stay as they are.</p>
+          <section className="ip-modal-sec">
+            <h3 className="ip-modal-h">Routine</h3>
+            {pv.routines.length ? pv.routines.map((r) => (
+              <div key={r.label} className="ip-imp-group">
+                <b>{r.label}</b>
+                <ul>{r.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+              </div>
+            )) : <p className="ip-modal-lede">{imp.data.routines.length ? "No changes." : "Not in this file."}</p>}
+            {pv.routines.length > 0 && <p className="ip-imp-note">Each routine listed is replaced by the one in the file.</p>}
+          </section>
+          <section className="ip-modal-sec">
+            <h3 className="ip-modal-h">Workouts</h3>
+            <p className="ip-modal-lede">
+              {pv.newWorkouts ? `${pv.newWorkouts} new workout${pv.newWorkouts === 1 ? "" : "s"} will be added.` : "No new workouts."}
+              {pv.skippedWorkouts ? ` ${pv.skippedWorkouts} already here (same day and name) will be skipped.` : ""}
+            </p>
+          </section>
+          {(imp.data.unmatched.length > 0 || imp.data.problems.length > 0) && (
+            <section className="ip-modal-sec">
+              <h3 className="ip-modal-h">Check these</h3>
+              {imp.data.unmatched.length > 0 && (
+                <div className="ip-modal-error" role="status"><AlertCircle aria-hidden /><span>Not in the exercise library, so they'll have no picture or muscle info: {imp.data.unmatched.join(", ")}. Fix the names in the file and import again, or import as is.</span></div>
+              )}
+              {imp.data.problems.map((p) => (
+                <div key={p} className="ip-modal-error" role="status"><AlertCircle aria-hidden /><span>{p}</span></div>
+              ))}
+            </section>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   if (view === "feedback") {
     const canSend = fbText.trim().length > 0 && fbState !== "sending";
@@ -358,25 +408,26 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         />
       </section>
 
-      {/* Files */}
+      {/* Training file */}
       <section className="ip-modal-sec ip-modal-divide">
-        <h3 className="ip-modal-h">File export and import</h3>
-        <p className="ip-modal-lede">Download a CSV or JSON copy any time, or bring a backup back in.</p>
+        <h3 className="ip-modal-h">Your training file</h3>
+        <p className="ip-modal-lede">One CSV with your profile, plan, routine and every set you've logged. Open it in Sheets or Excel, or talk it through with your own AI (see Skills on the AI coach page), then import the changes here. Importing shows you what will change first.</p>
         <div className="ip-set-two">
-          <Button variant="primary" icon={FileSpreadsheet} onClick={handleExportCSV}>Export CSV</Button>
-          <Button variant="primary" icon={FileJson} onClick={handleExportJSON}>Export JSON</Button>
+          <Button variant="primary" icon={FileSpreadsheet} onClick={handleExportTraining}>Export my training (CSV)</Button>
+          <Button variant="secondary" icon={Upload} onClick={() => fileInputRef.current?.click()}>Import a training file</Button>
         </div>
-        <input name="backup-file"
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.csv,application/json,text/csv"
-          onChange={handleFileChange}
-          hidden
-        />
-        <button type="button" className="ip-set-drop" onClick={() => fileInputRef.current?.click()}>
-          <Upload aria-hidden />
-          Import a JSON backup or CSV workouts
-        </button>
+        <input name="training-file" ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={handleTrainingFile} hidden />
+      </section>
+
+      {/* Device backup */}
+      <section className="ip-modal-sec ip-modal-divide">
+        <h3 className="ip-modal-h">Device backup</h3>
+        <p className="ip-modal-lede">Everything on this device in one file, including Apple Watch data and chat, which aren't in the training file. Restoring replaces this profile's data with the backup's.</p>
+        <div className="ip-set-two">
+          <Button variant="secondary" icon={FileJson} onClick={handleExportBackup}>Download device backup</Button>
+          <Button variant="secondary" icon={Upload} onClick={() => backupInputRef.current?.click()}>Restore a backup</Button>
+        </div>
+        <input name="backup-file" ref={backupInputRef} type="file" accept=".json,application/json" onChange={handleBackupFile} hidden />
       </section>
 
       {/* Feedback */}

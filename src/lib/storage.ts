@@ -324,7 +324,7 @@ export function estimateOneRepMax(weight: number, reps: number): number {
 /** Spreadsheet apps run a cell starting with = + - or @ as a formula. A leading ' keeps it as text (CSV injection).
  *  parseCSVToWorkouts takes it off again. Names can come from outside sources (the exercise library, the AI). */
 export const csvSafe = (val: string) => (/^[=+\-@\t\r]/.test(val) ? `'${val}` : val);
-const csvUnsafe = (val: string) => val.replace(/^'(?=[=+\-@\t\r])/, "");
+export const csvUnsafe = (val: string) => val.replace(/^'(?=[=+\-@\t\r])/, "");
 
 export function exportProfileToCSV(profile: UserProfile): string {
   const rows: string[] = [

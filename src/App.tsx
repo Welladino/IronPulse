@@ -16,6 +16,7 @@ import {
   UserProfile,
   WeightUnit,
 } from "./types";
+import { applyTrainingImport } from "./lib/trainingFile";
 import { classifyExerciseBlock, getDefaultRestForBlock, loadExerciseDatabase } from "./lib/exerciseDb";
 import {
   createBlankProfile,
@@ -191,15 +192,9 @@ export default function App() {
     updateProfile((prev) => ({ ...prev, unit }));
   };
 
-  const handleImportProfileData = (
-    imported: Partial<UserProfile>,
-    mode: "json" | "csv"
-  ) => {
+  /** Device backup (JSON): replaces the profile's data with the backup's. */
+  const handleImportProfileData = (imported: Partial<UserProfile>) => {
     updateProfile((prev) => {
-      if (mode === "csv") {
-        const merged = [...(imported.workoutHistory ?? []), ...prev.workoutHistory];
-        return { ...prev, workoutHistory: merged };
-      }
       const normalized = normalizeProfile({
         ...prev,
         ...imported,
@@ -469,6 +464,7 @@ export default function App() {
         onDeleteProfile={handleDeleteProfile}
         onSetUnit={handleSetUnit}
         onImportProfileData={handleImportProfileData}
+        onApplyTrainingImport={(imp) => updateProfile((prev) => applyTrainingImport(prev, imp))}
         exerciseMap={exerciseMap}
       />
     </div>

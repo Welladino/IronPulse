@@ -41,4 +41,12 @@ Two devices can edit the same sheet, so the merge decides what's new, what was d
 
 ## Backups
 
-Settings can export a JSON backup (everything) or a CSV of workouts, and import either. The CSV puts a `'` in front of any text starting with `=`, `+`, `-` or `@`, so spreadsheet apps don't run it as a formula; the importer removes it again.
+Settings has two kinds of file:
+
+- **Training file (CSV)**, `lib/trainingFile.ts`: sections `[Profile]`, `[Injuries]`, `[Tracks]`, `[Phases]`, `[Routine]` and `[Workouts]`, each a header row then rows, for a spreadsheet or an AI. Routine rows say which routine they belong to: `Default` (the base days), `Phase: <name>` or `Week <n>`.
+  - Importing shows a preview first: per routine, days and exercises added, removed, changed or moved; how many workouts are new and how many are skipped; exercise names not in the library; rows it couldn't use (for example an unknown phase).
+  - It only changes routines that differ (each replaced whole, keeping day and exercise ids and hand-edit flags) and adds workouts not already present (same day and workout name). Profile, injuries, tracks and phases are never changed by an import.
+  - An older workouts-only CSV still imports, as workouts.
+- **Device backup (JSON)**: the whole profile, including chat and the Apple Watch summary, which aren't in the sheet or the training file. Restoring replaces the profile's data with the backup's.
+
+The CSV puts a `'` in front of any text starting with `=`, `+`, `-` or `@`, so spreadsheet apps don't run it as a formula; the importer removes it again.

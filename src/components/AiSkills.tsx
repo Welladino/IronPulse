@@ -40,7 +40,7 @@ function SkillRow({ skill }: { skill: AiSkill }) {
 export function AiSkillsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} size="lg" eyebrow="AI coach" title="Skills for your own AI" footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
-      <p className="ip-modal-lede">Add these to the AI you already use, and it can make files IronPulse imports. Nothing is sent from here: you copy or download the instructions.</p>
+      <p className="ip-modal-lede">Add these to the AI you already use, and it can read your training file, talk it through with you, and make files IronPulse imports. Nothing is sent from here: you copy or download the instructions.</p>
       <ol className="ip-skill-how">
         <li><b>Claude:</b> download SKILL.md, put it in a folder named after the skill, zip the folder, and upload it as a skill in Claude's settings.</li>
         <li><b>ChatGPT or Gemini:</b> copy the prompt and paste it into a chat, a custom GPT or a Gem.</li>

@@ -250,3 +250,19 @@ From the user's iPhone screenshots (Safari and Chrome):
 - Not done: posts have no URL of their own (the app has no routes), so a post can't be shared as a link yet.
 - **Then:** the user dropped Guide from the landing nav ("Blog will do"). The public Guide view stays only as the target of "Read in the Guide" on a glossary term in a post, so that button still works. The blog page now has the landing page's dot-field background.
 - **Then:** Netlify's form email notifications turned out to be a Pro feature. The user chose to stay on Netlify Forms and read feedback in the dashboard (Forms → feedback); an Apps Script mailer was the alternative if email is wanted later. Runbook `07-operations/deploy.md` updated. The GitHub button on the landing nav is now a raised round button like the theme toggle.
+
+## Follow-up: grey Night cards, clearer export
+
+- **Night surfaces:** cards and tiles are a lighter grey (`--card` #111316 → #1a1d22, hover #20242a, `--surface-2` #060708 → #121418, `--surface-3` #2a2e35, `--line` #2a2e35); the raised-shadow highlight follows. The page background stays #0a0b0d. Sun is unchanged.
+- **Export:** the user got an empty CSV. The CSV only holds logged sets (one row each), so with no workouts it was a header line only. It now shows a message instead. Buttons renamed "Workouts (CSV)" and "Full backup (JSON)" with a line saying what each holds.
+- **CSV import:** importing the same file twice used to double the sessions. Sessions already present (same day and workout name) are now skipped.
+
+## Follow-up: training file, import preview, training coach skill
+
+Asked: could an outside AI (ChatGPT, Claude) review and change the routine? The workouts CSV had no routine and its import only added workouts; the in-app coach only chats and doesn't get the exercise library. The user chose one training file in place of the workouts CSV, a preview on import, a new skill, and the JSON kept as "Device backup".
+
+- **`src/lib/trainingFile.ts`:** `exportTrainingFile` writes `[Profile]`, `[Injuries]`, `[Tracks]`, `[Phases]`, `[Routine]` (one row per exercise; "Applies to" is `Default`, `Phase: <name>` or `Week <n>`) and `[Workouts]` (the existing workouts CSV). `parseTrainingFile` reads it, or an older workouts-only CSV, and tolerates a spreadsheet's trailing commas and CRLF. `previewImport` lists changes in words; `applyTrainingImport` replaces only routines that differ, keeps day and exercise ids and hand-edit flags, and adds workouts not already present. Profile, injuries, tracks and phases are read-only in the file.
+- **Settings:** "Your training file" (Export my training (CSV), Import a training file) and "Device backup" (Download device backup, Restore a backup). Importing opens a "Check before importing" page in the same pop-up: routine changes per routine, new and skipped workouts, unmatched exercise names and unusable rows; Import is disabled when nothing would change.
+- **Skill `ironpulse-training-coach`:** explains the format, links the exercise library repo and its `exercises.json` for exact names and ids (with a fallback when the AI can't fetch it; the preview flags unmatched names), how to coach (summarise first, respect injuries and equipment, change only what was agreed), and to return the whole file. Listed first on the Skills pop-up. The workout import skill now points at "Import a training file".
+- **Tests:** `tests/unit/trainingFile.test.ts` (9): sections, round trip with no changes, edits previewed and applied (ids, weekday, hand-edit flag, name matching, unmatched names), removals, unknown phase, spreadsheet round trip, old CSV, formula-looking text, the skill's example. 94 tests pass; typecheck and build clean.
+- Not checked on screen: the new Settings sections and the preview page (browser tab closed); the user checks UI.

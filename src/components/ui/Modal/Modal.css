@@ -85,9 +85,6 @@
 .ip-set-guide b { color: var(--ink); }
 .ip-set-guide code { font-family: var(--font-mono); color: var(--ink); }
 .ip-set-guide .ip-btn { justify-self: start; }
-.ip-set-drop { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.ip-set-drop:hover { border-color: var(--ink); color: var(--ink); }
-.ip-set-drop svg { width: 16px; height: 16px; }
 @media (max-width: 767px) {
   /* One column on phones: a long button label (e.g. "Sign out and clear this device") can't push the sheet wider than the screen. */
   .ip-set-new, .ip-set-two { grid-template-columns: minmax(0, 1fr); }
@@ -115,3 +112,9 @@
 .ip-set-sent { display: grid; justify-items: center; text-align: center; gap: var(--space-2); padding: var(--space-8) 0; }
 .ip-set-sent-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--volt); color: var(--on-volt); margin-bottom: var(--space-2); }
 .ip-set-sent-ic svg { width: 24px; height: 24px; }
+
+/* Training file import preview */
+.ip-imp-group { display: grid; gap: 6px; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+.ip-imp-group b { font-size: 14px; }
+.ip-imp-group ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+.ip-imp-note { margin: 0; font-size: 13px; color: var(--ink-faint); }

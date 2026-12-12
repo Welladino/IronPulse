@@ -80,13 +80,13 @@
   color-scheme: dark;
   --bg: #0a0b0d;
   --surface-1: #0a0b0d;
-  --surface-2: #060708;
-  --surface-3: #1b1e23;
-  --card: #111316;
-  --card-hover: #16181c;
+  --surface-2: #121418;
+  --surface-3: #2a2e35;
+  --card: #1a1d22;
+  --card-hover: #20242a;
   --shade: #000000;
-  --highlight: #1d2025;
-  --line: #1f2227;
+  --highlight: #24282e;
+  --line: #2a2e35;
   --line-strong: #5f6774;
   --glass: #0a0b0dc7;
   --scrim: #000000b3;
@@ -112,9 +112,9 @@
   --amber: #fbbf24;
   --violet: #a78bfa;
   --focus-ring: #d4ff3a;
-  --shadow-raised: -6px -6px 16px #1d2025, 6px 6px 16px #000000;
-  --shadow-raised-sm: -3px -3px 8px #1d2025, 3px 3px 8px #000000;
-  --shadow-inset: inset 3px 3px 7px #000000, inset -3px -3px 7px #1d2025;
+  --shadow-raised: -6px -6px 16px #1a1d22, 6px 6px 16px #000000;
+  --shadow-raised-sm: -3px -3px 8px #1a1d22, 3px 3px 8px #000000;
+  --shadow-inset: inset 3px 3px 7px #000000, inset -3px -3px 7px #24282e;
   --shadow-float: 0 24px 64px #000000cc;
-  --shadow-glow: -6px -6px 16px #1d2025, 6px 6px 16px #000000, 0 0 0 2px #d4ff3a;
+  --shadow-glow: -6px -6px 16px #1a1d22, 6px 6px 16px #000000, 0 0 0 2px #d4ff3a;
 }

@@ -85,7 +85,7 @@ const post: BlogPost = {
         ["Sun or Night", "Local storage", "Read before the page paints, so it doesn't flash"],
       ],
     },
-    { type: "p", text: "Settings also lets you export a full JSON backup or a CSV of your workouts, and import either. Handy for moving between sheets, or bringing in history from another app." },
+    { type: "p", text: "Settings also has two files. Your **training file** is one CSV with your profile, plan, routine and every logged set: open it in a spreadsheet or talk it through with your own AI, then import the changes, and IronPulse shows what will change first. A **device backup** keeps everything on this device, Apple Watch data and chat included." },
   ],
 };
 

@@ -21,7 +21,10 @@ Instructions a user adds to the AI tool they already use (Claude, ChatGPT, Gemin
 
 | Skill | Makes | Imported in |
 |---|---|---|
-| `ironpulse-workout-import` | A workout CSV from notes, logbook photos or another app's export | Settings → "Import a JSON backup or CSV workouts" |
+| `ironpulse-training-coach` | Reads the user's training file, coaches them on changes, and returns an updated training file. Points the AI at the exercise library on GitHub (`yuhonas/free-exercise-db`) for exact names and ids | Settings → "Import a training file" |
+| `ironpulse-workout-import` | A workout CSV from notes, logbook photos or another app's export | Settings → "Import a training file" |
+
+The in-app AI coach only chats: it sees the profile, routine and recent workouts but can't change the routine and doesn't get the exercise library. The training coach skill is the way to change a routine with an outside AI.
 
 ### Adding a skill
 
@@ -29,4 +32,4 @@ Instructions a user adds to the AI tool they already use (Claude, ChatGPT, Gemin
 2. List it in `content/skills/index.ts`.
 3. If it makes a file the app imports, put an example in it and check the example with the app's own importer (see `tests/integration/skills.ts`), so the skill and the importer can't drift apart.
 
-The workout CSV columns are defined by `exportProfileToCSV` and `parseCSVToWorkouts` in `lib/storage.ts`. Change the skill when those change.
+The workout CSV columns are defined by `exportProfileToCSV` and `parseCSVToWorkouts` in `lib/storage.ts`; the training file by `lib/trainingFile.ts`. Change the skills when those change. `tests/unit/trainingFile.test.ts` imports the training coach's example.
