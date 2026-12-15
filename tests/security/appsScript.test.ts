@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { loadScript } from "../helpers/appsScript";
 
 const APP = "https://welladino-ironpulse.netlify.app";
-const PROTECTED = ["whoami", "pull", "push", "ai"];
+const PROTECTED = ["whoami", "pull", "push", "ai", "setkey"];
 
 describe("requests need a valid session", () => {
   it("ping works without one and only says whether a key is set", () => {
@@ -184,5 +184,127 @@ describe("AI requests", () => {
   it("explains a missing key", () => {
     const s = loadScript({ props: { GEMINI_API_KEY: "" } });
     assert.equal(ai(s, { contents: "hi" }).error, "no-key");
+  });
+});
+
+describe("saving a Gemini key from the app", () => {
+  const NEW_KEY = "AIzaNEWkey_0123456789abcdefghijklmnopq";
+  const setkey = (s: ReturnType<typeof loadScript>, key: unknown) => s.post({ action: "setkey", session: s.session(), key });
+
+  it("needs a session, so nobody else can swap the owner's key", () => {
+    const s = loadScript();
+    assert.equal(s.post({ action: "setkey", key: NEW_KEY }).error, "not-signed-in");
+    assert.equal(s.props.GEMINI_API_KEY, "test-key-AIzaFAKE");
+    assert.equal(s.state.fetched.length, 0);
+  });
+
+  it("checks the key with Google, in a header, then saves it without sending it back", () => {
+    const s = loadScript({ props: { GEMINI_API_KEY: "" } });
+    s.state.gemini = () => ({ status: 200, body: { models: [] } });
+    const r = setkey(s, `  ${NEW_KEY}\n`);
+    assert.deepEqual(r, { ok: true, hasKey: true });
+    assert.equal(s.props.GEMINI_API_KEY, NEW_KEY, "saved, trimmed");
+    const f = s.state.fetched[0];
+    assert.match(f.url, /^https:\/\/generativelanguage\.googleapis\.com\//);
+    assert.ok(!f.url.includes(NEW_KEY), "key not in the URL");
+    assert.equal(f.headers["x-goog-api-key"], NEW_KEY);
+    assert.equal(s.post({ action: "ping" }).hasKey, true);
+  });
+
+  it("keeps the old key when Google refuses the new one", () => {
+    const s = loadScript();
+    s.state.gemini = () => ({ status: 400, body: { error: { message: `API key ${NEW_KEY} not valid` } } });
+    const r = setkey(s, NEW_KEY);
+    assert.equal(r.error, "bad-key");
+    assert.ok(!JSON.stringify(r).includes(NEW_KEY), "the key is not echoed back");
+    assert.equal(s.props.GEMINI_API_KEY, "test-key-AIzaFAKE");
+  });
+
+  it("keeps the old key when Google can't be reached", () => {
+    const s = loadScript();
+    s.state.gemini = () => ({ status: 503, body: {} });
+    assert.equal(setkey(s, NEW_KEY).error, "ai-error");
+    assert.equal(s.props.GEMINI_API_KEY, "test-key-AIzaFAKE");
+  });
+
+  it("refuses anything that isn't key-shaped without calling Google", () => {
+    const s = loadScript();
+    for (const key of ["", "short", "a".repeat(101), "AIza key with spaces 0123456789", "AIza/../../v1/files?x=0123456789", 12345, null, { k: 1 }]) {
+      assert.equal(setkey(s, key).error, "bad-key-format", String(key));
+    }
+    assert.equal(s.state.fetched.length, 0);
+    assert.equal(s.props.GEMINI_API_KEY, "test-key-AIzaFAKE");
+  });
+
+  it("is rate-limited per hour", () => {
+    const s = loadScript();
+    s.state.gemini = () => ({ status: 400, body: {} });
+    for (let i = 0; i < 10; i++) assert.equal(setkey(s, NEW_KEY).error, "bad-key");
+    assert.equal(setkey(s, NEW_KEY).error, "rate-limited");
+    assert.equal(s.state.fetched.length, 10);
+  });
+});
+
+describe("one-time sign-in codes", () => {
+  const codeIn = (html: string) => {
+    const m = /letter-spacing:\.12em">([A-Z0-9]{4})-([A-Z0-9]{4})</.exec(html);
+    assert.ok(m, "the page shows a code");
+    return m![1] + m![2];
+  };
+
+  it("the owner's sign-in page shows a code that swaps for a working session", () => {
+    const s = loadScript();
+    const code = codeIn(s.signIn(`${APP}/`));
+    const r = s.post({ action: "redeem", code: `${code.slice(0, 4).toLowerCase()}-${code.slice(4)}` });
+    assert.equal(r.ok, true);
+    assert.equal(s.post({ action: "whoami", session: r.session }).ok, true);
+  });
+
+  it("no code for a non-owner or an unknown site", () => {
+    assert.ok(!/letter-spacing:\.12em/.test(loadScript({ owner: false }).signIn(`${APP}/`)));
+    assert.ok(!/letter-spacing:\.12em/.test(loadScript().signIn("https://evil.example/")));
+  });
+
+  it("a code works only once", () => {
+    const s = loadScript();
+    const code = codeIn(s.signIn(`${APP}/`));
+    assert.equal(s.post({ action: "redeem", code }).ok, true);
+    const again = s.post({ action: "redeem", code });
+    assert.equal(again.ok, false);
+    assert.equal(again.error, "bad-code");
+    assert.equal(again.session, undefined);
+  });
+
+  it("a code runs out after 5 minutes", () => {
+    const s = loadScript();
+    const code = codeIn(s.signIn(`${APP}/`));
+    s.advanceClock(5 * 60 * 1000 + 1000);
+    assert.equal(s.post({ action: "redeem", code }).error, "bad-code");
+  });
+
+  it("made-up and odd-shaped codes get nothing", () => {
+    const s = loadScript();
+    codeIn(s.signIn(`${APP}/`));
+    for (const code of ["AAAAAAAA", "", "short", "ABCDEFGHJKLM", 12345678, null, { $ne: 1 }, "IIII0000"]) {
+      const r = s.post({ action: "redeem", code });
+      assert.equal(r.ok, false, `refused: ${JSON.stringify(code)}`);
+      assert.equal(r.session, undefined);
+    }
+  });
+
+  it("is rate-limited at 10 tries an hour, right codes included", () => {
+    const s = loadScript();
+    for (let i = 0; i < 10; i++) s.post({ action: "redeem", code: "AAAAAAAA" });
+    const code = codeIn(s.signIn(`${APP}/`));
+    const r = s.post({ action: "redeem", code });
+    assert.equal(r.error, "rate-limited");
+    assert.equal(r.session, undefined);
+  });
+
+  it("codes from one sheet don't work on another", () => {
+    const a = loadScript();
+    const b = loadScript();
+    const code = codeIn(a.signIn(`${APP}/`));
+    assert.equal(b.post({ action: "redeem", code }).error, "bad-code");
   });
 });

@@ -15,7 +15,9 @@ const bytes = (b: Buffer) => Array.from(b);
 
 export function loadScript(opts: { props?: Record<string, string>; owner?: boolean; sheetName?: string } = {}) {
   const props: Record<string, string> = { GEMINI_API_KEY: "test-key-AIzaFAKE", ...opts.props };
-  const cache = new Map<string, string>();
+  /** The fake cache keeps entries until their time runs out, on the sandbox's clock (see advanceClock). */
+  const cache = new Map<string, { v: string; until: number }>();
+  let now = () => Date.now();
   const state = {
     /** Who's looking at the sign-in page: the owner, or someone else. */
     owner: opts.owner ?? true,
@@ -53,7 +55,13 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
       getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }),
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
-    CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => { cache.set(k, v); } }) },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k: string) => { const e = cache.get(k); return e && e.until > now() ? e.v : null; },
+        put: (k: string, v: string, seconds = 600) => { cache.set(k, { v, until: now() + seconds * 1000 }); },
+        remove: (k: string) => { cache.delete(k); },
+      }),
+    },
     // No sheet: sign-in logging fails quietly, as Code.gs intends ("logging must never stop a request").
     SpreadsheetApp: { getActiveSpreadsheet: () => (opts.sheetName ? { getId: () => "sheet-id", getName: () => opts.sheetName, getSheetByName: () => { throw new Error("no sheet in tests"); } } : null) },
     UrlFetchApp: {
@@ -66,6 +74,7 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
   };
   vm.createContext(sandbox);
   vm.runInContext(CODE, sandbox, { filename: "Code.gs" });
+  now = () => vm.runInContext("Date.now()", sandbox) as number;
   const fn = (name: string) => sandbox[name] as (...a: unknown[]) => any;
 
   return {

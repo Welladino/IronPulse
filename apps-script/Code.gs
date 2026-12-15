@@ -4,11 +4,13 @@
  * It is the only thing that can read your IronPulse sheet or use your Gemini key:
  *  - Sign-in: only the sheet's owner gets a session (12 hours), checked by Google itself.
  *  - Every other request must carry that session.
+ *  - The sign-in page also shows a one-time code (5 minutes), for signing in from another browser window.
  *  - Your Gemini key stays in Script Properties and is never sent to the browser.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
  * Script Properties (Project Settings → Script properties):
- *  GEMINI_API_KEY   your key from Google AI Studio (required for AI features)
+ *  GEMINI_API_KEY   your key from Google AI Studio (required for AI features). Paste it in IronPulse after
+ *                   signing in, or add it here yourself.
  *  GEMINI_MODEL     optional, overrides DEFAULT_MODEL below
  *  AI_PER_HOUR      optional, AI calls allowed per hour (default 60)
  *  ALLOWED_ORIGIN   optional, extra app addresses allowed to sign in, comma-separated (e.g. http://localhost:3000)
@@ -29,6 +31,12 @@ var SESSION_HOURS = 12;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var AI_PER_HOUR_DEFAULT = 60;
 var SYNC_PER_HOUR = 600;
+var KEY_PER_HOUR = 10;
+/** One-time sign-in codes: how long one lasts, and how many tries the app gets an hour. */
+var CODE_MINUTES = 5;
+var CODE_PER_HOUR = 10;
+/** No I, O, 0 or 1, so a code is easy to read out. 32 characters: each one is 5 random bits. */
+var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var MAX_OUTPUT_TOKENS = 100000;
 var MAX_REQUEST_CHARS = 400000;
 /** Google Sheets cells hold 50,000 characters; long JSON is split across cells below that. */
@@ -86,6 +94,10 @@ function doPost(e) {
   }
   if (!body || typeof body !== 'object') return json_({ ok: false, error: 'bad-request' });
   if (body.action === 'ping') return json_(ping_());
+  if (body.action === 'redeem') {
+    if (!allow_('code', CODE_PER_HOUR)) return json_({ ok: false, error: 'rate-limited', message: 'Too many codes tried. Wait an hour, or sign in with the button.' });
+    return json_(redeemCode_(body.code));
+  }
 
   var session = checkSession_(body.session);
   if (!session) {
@@ -104,6 +116,9 @@ function doPost(e) {
       case 'push':
         if (!allow_('sync', SYNC_PER_HOUR)) return json_({ ok: false, error: 'rate-limited' });
         return json_(push_(body));
+      case 'setkey':
+        if (!allow_('key', KEY_PER_HOUR)) return json_({ ok: false, error: 'rate-limited' });
+        return json_(setKey_(body.key));
       case 'ai':
         var limit = Number(props_().getProperty('AI_PER_HOUR')) || AI_PER_HOUR_DEFAULT;
         if (!allow_('ai', limit)) return json_({ ok: false, error: 'rate-limited', message: 'AI limit reached (' + limit + ' an hour). Try again later.' });
@@ -258,11 +273,53 @@ function signInPage_(params) {
       '<p style="color:#555">To allow another address, add it to the <code>ALLOWED_ORIGIN</code> script property.</p>');
   }
   var url = ret.split('#')[0] + '#ip_session=' + encodeURIComponent(makeSession_());
+  var code = makeCode_();
   var info = sheetInfo_();
   logAccess_('Signed in', 'to ' + from);
   return page_('You\'re signed in',
     '<p>IronPulse can use <b>' + esc_(info ? info.name : 'your sheet') + '</b> for the next ' + SESSION_HOURS + ' hours.</p>' +
-    '<p><a href="' + esc_(url) + '" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:700">Continue to IronPulse</a></p>');
+    '<p><a href="' + esc_(url) + '" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:700">Continue to IronPulse</a></p>' +
+    '<div style="margin-top:28px;padding:16px 18px;border:1px solid #ddd;border-radius:8px">' +
+      '<p style="margin:0 0 6px;font-weight:700">Using IronPulse in another window?</p>' +
+      '<p style="margin:0 0 10px;color:#555">Type this code there instead. It works once, for ' + CODE_MINUTES + ' minutes.</p>' +
+      '<p style="margin:0;font:700 28px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em">' + esc_(code.slice(0, 4) + '-' + code.slice(4)) + '</p>' +
+      '<p style="margin:10px 0 0;color:#555;font-size:14px">Only type it into IronPulse yourself. Nobody will ever ask you for it.</p>' +
+    '</div>');
+}
+
+/* ======================= One-time sign-in codes ======================= */
+
+/** A random 8-character code, kept in the cache (as a hash) for CODE_MINUTES. Only the owner's sign-in page makes one. */
+function makeCode_() {
+  var bytes = Utilities.computeHmacSha256Signature(Utilities.getUuid() + Utilities.getUuid(), secret_());
+  var code = '';
+  for (var i = 0; i < 8; i++) code += CODE_CHARS.charAt(bytes[i] & 31);
+  CacheService.getScriptCache().put('signin:' + hmac_(code), '1', CODE_MINUTES * 60);
+  return code;
+}
+
+/** Swap a code for a session. The code is deleted first, so it works only once. */
+function redeemCode_(raw) {
+  var code = typeof raw === 'string' ? raw.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return { ok: false, error: 'bad-code', message: 'Codes are 8 letters and numbers, like K7PM-Q2XD.' };
+  var key = 'signin:' + hmac_(code);
+  var found = false;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'busy', message: 'Your sheet is busy. Try again.' };
+  try {
+    var cache = CacheService.getScriptCache();
+    found = cache.get(key) === '1';
+    if (found) cache.remove(key);
+  } finally {
+    lock.releaseLock();
+  }
+  if (!found) {
+    logAccess_('Sign-in code refused', 'wrong, used or expired');
+    return { ok: false, error: 'bad-code', message: 'That code didn\'t work. Codes last ' + CODE_MINUTES + ' minutes and work once. Open the sign-in page again for a new one.' };
+  }
+  var session = makeSession_();
+  logAccess_('Signed in', 'with a code');
+  return { ok: true, session: session, expiresAt: new Date(checkSession_(session).exp).toISOString() };
 }
 
 /* ======================= Rate limits ======================= */
@@ -669,6 +726,26 @@ function logAccess_(event, details) {
 
 /* ======================= Gemini ======================= */
 
+/**
+ * Save the owner's Gemini key, pasted in the app. Google is asked first whether the key works, so a typo is
+ * never saved. The key is never sent back: the reply only says it was saved.
+ */
+function setKey_(raw) {
+  var key = typeof raw === 'string' ? raw.trim() : '';
+  if (!/^[A-Za-z0-9_\-]{20,100}$/.test(key)) return { ok: false, error: 'bad-key-format', message: 'That doesn\'t look like a Gemini key. Copy the whole key from Google AI Studio.' };
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+    method: 'get',
+    headers: { 'x-goog-api-key': key },
+    muteHttpExceptions: true,
+  });
+  var code = res.getResponseCode();
+  if (code === 400 || code === 401 || code === 403) return { ok: false, error: 'bad-key', message: 'Google refused that key. Check you copied all of it, or make a new one.' };
+  if (code !== 200) return { ok: false, error: 'ai-error', message: 'Couldn\'t check the key with Google (' + code + '). Try again in a moment.' };
+  props_().setProperty('GEMINI_API_KEY', key);
+  logAccess_('Gemini key saved', 'From the app');
+  return { ok: true, hasKey: true };
+}
+
 function contents_(raw) {
   if (typeof raw === 'string') return [{ role: 'user', parts: [{ text: raw }] }];
   if (!Array.isArray(raw)) return null;
@@ -684,7 +761,7 @@ function contents_(raw) {
 function ai_(req) {
   if (!req || typeof req !== 'object') return { ok: false, error: 'bad-request' };
   var key = props_().getProperty('GEMINI_API_KEY');
-  if (!key) return { ok: false, error: 'no-key', message: 'Add GEMINI_API_KEY in your script\'s Script Properties.' };
+  if (!key) return { ok: false, error: 'no-key', message: 'Add your Gemini key in IronPulse: Settings, under Your IronPulse sheet.' };
   var model = props_().getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
   if (!/^[a-z0-9.\-]+$/i.test(model)) model = DEFAULT_MODEL;
 

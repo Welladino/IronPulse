@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LogIn, RefreshCw, WifiOff } from "lucide-react";
-import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeSessionFromUrl } from "./lib/bridge";
+import { KeyRound, LogIn, RefreshCw, WifiOff, X } from "lucide-react";
+import { getScriptUrl, isSignedIn, onSessionChange, pingScript, signIn, signOut, takeSessionFromUrl } from "./lib/bridge";
 import { forgetSynced } from "./lib/sync";
 import { buildDemoStore } from "./demo/profile";
 import { setDemo } from "./demo/mode";
@@ -34,6 +34,8 @@ import type { AppLink } from "./lib/guidePlan";
 const TrainingGuideTab = lazy(() => import("./components/TrainingGuideTab"));
 import { FormDemoModal } from "./components/FormDemoModal";
 import { ProfileBackupModal } from "./components/ProfileBackupModal";
+import { GeminiKeyForm } from "./components/GeminiKey/GeminiKeyForm";
+import { SignInCode } from "./components/SignInCode/SignInCode";
 import { PlanBuilder } from "./components/Plan/PlanBuilder";
 import { ActiveWorkoutTab } from "./components/ActiveWorkoutTab";
 import { DashboardTab } from "./components/DashboardTab";
@@ -88,6 +90,19 @@ export default function App() {
     });
   }, []);
   const { state: syncState, syncNow } = useSheetSync(store, setStore, signedIn && !demo);
+
+  // Whether the user's script has a Gemini key. Asked once per visit after sign-in; null until the script answers.
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [keyBannerHidden, setKeyBannerHidden] = useState(false);
+  /** The "use a code" sign-in panel in the session-ended banner. */
+  const [codeOpen, setCodeOpen] = useState(false);
+  useEffect(() => {
+    const url = getScriptUrl();
+    if (!signedIn || demo || !url || hasKey !== null) return;
+    let live = true;
+    pingScript(url).then((r) => { if (live) setHasKey(r.hasKey); }).catch(() => { /* offline: ask again next visit */ });
+    return () => { live = false; };
+  }, [signedIn, demo, hasKey]);
 
   const exerciseMap = useMemo(() => {
     const map = new Map<string, ExerciseDBItem>();
@@ -386,9 +401,13 @@ export default function App() {
 
       {!signedIn && !demo && (
         <div style={{ padding: "16px var(--space-8) 0" }}>
-          <div className="ip-callout ip-callout-caution" style={{ alignItems: "center", justifyContent: "space-between" }}>
+          <div className="ip-callout ip-callout-caution" style={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
             <span>Your session ended, so changes are only saved on this device for now.</span>
-            <Button size="sm" icon={LogIn} onClick={() => signIn()}>Sign in</Button>
+            <span className="ip-hstack">
+              <Button size="sm" variant="ghost" aria-expanded={codeOpen} onClick={() => setCodeOpen((o) => !o)}>Use a code</Button>
+              <Button size="sm" icon={LogIn} onClick={() => signIn()}>Sign in</Button>
+            </span>
+            {codeOpen && <div style={{ flexBasis: "100%" }}><SignInCode /></div>}
           </div>
         </div>
       )}
@@ -398,6 +417,21 @@ export default function App() {
             <span className="ip-hstack"><WifiOff className="ip-icon" />{syncState.status === "offline" ? "Offline: changes are saved on this device and will go to your sheet later." : `Couldn't save to your sheet: ${syncState.message}`}</span>
             <Button size="sm" icon={RefreshCw} onClick={syncNow}>Try again</Button>
           </div>
+        </div>
+      )}
+
+      {signedIn && !demo && hasKey === false && !keyBannerHidden && (
+        <div style={{ padding: "16px var(--space-8) 0" }}>
+          <section className="ip-gk-banner" aria-label="Add your Gemini key">
+            <div className="ip-gk-banner-head">
+              <div>
+                <h2 className="ip-hstack"><KeyRound className="ip-icon" aria-hidden />Last step: add your Gemini key</h2>
+                <p>The AI coach and plan builder use your own free Gemini key. Paste it here and it's saved in your sheet's script.</p>
+              </div>
+              <Button size="sm" variant="ghost" icon={X} onClick={() => setKeyBannerHidden(true)}>Later</Button>
+            </div>
+            <GeminiKeyForm onSaved={() => setHasKey(true)} />
+          </section>
         </div>
       )}
 
@@ -453,6 +487,8 @@ export default function App() {
         activeProfile={activeProfile}
         sheet={store.sheet}
         signedIn={signedIn}
+        hasKey={hasKey}
+        onKeySaved={() => setHasKey(true)}
         syncState={syncState}
         dirty={!!store.dirtyAt}
         lastSheetSyncAt={store.lastSheetSyncAt}

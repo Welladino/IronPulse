@@ -49,6 +49,8 @@
 @import "../components/Workout/Workout.css";
 @import "../components/Plan/Plan.css";
 @import "../components/Health/Health.css";
+@import "../components/GeminiKey/GeminiKey.css";
+@import "../components/SignInCode/SignInCode.css";
 @import "../components/Welcome/Welcome.css";
 @import "../components/Welcome/Landing.css";
 @import "./pages/guide.css";

@@ -6,7 +6,10 @@ Problems by what the user sees, with the cause and the fix. Error codes come fro
 
 | What they see | Cause | Fix |
 |---|---|---|
-| "This isn't your IronPulse sheet" | The Google account viewing the sign-in page isn't the sheet's owner. Often several Google accounts are signed in in one window. | Open the sign-in in a window signed into only the owner's account, or a private window. |
+| "This isn't your IronPulse sheet" | The Google account viewing the sign-in page isn't the sheet's owner. Often several Google accounts are signed in in one window. | Use **Sign in with a code**: open the copied sign-in link in a browser profile where the owner is the main account, then type the code in the app. Or sign out of the other accounts first. |
+| "That code didn't work" | The code was mistyped, already used, or older than 5 minutes. | Open the sign-in link again for a new code. |
+| "too old for sign-in codes" | The script predates `redeem`. | Update the script, or use the normal sign-in. |
+| "Too many codes tried" | 10 codes were tried in the last hour. | Wait for the next hour, or use the normal sign-in. |
 | "Unknown app address" | The app's address isn't `APP_ORIGIN` or in `ALLOWED_ORIGIN`. Common when running locally. | Add the address to the `ALLOWED_ORIGIN` script property. |
 | Signed out after a while | Sessions last 12 hours and only for that browser tab. | Sign in again. |
 | Everyone signed out at once | `SESSION_SECRET` was changed or deleted. | Expected. Sign in again on each device. |
@@ -18,8 +21,10 @@ The sheet's Access tab lists sign-ins and refused requests, newest first, with t
 
 | Code / message | Cause | Fix |
 |---|---|---|
-| `no-key` | `GEMINI_API_KEY` isn't in Script Properties. | Add it. |
-| `bad-key` | Gemini rejected the key. | Make a new key and replace it. |
+| `no-key` | `GEMINI_API_KEY` isn't in Script Properties. | Paste it in Settings → Your IronPulse sheet, or add it in Script Properties. |
+| `bad-key` | Gemini rejected the key. | Make a new key and paste it in Settings (Change key). |
+| `bad-key-format` | What was pasted in Settings isn't shaped like a key (spaces, part of it, something else). | Copy the whole key from Google AI Studio. |
+| "too old to take a key from here" | The script predates `setkey`. | Add the key in Script Properties, or update the script. |
 | `quota` | Gemini's own limit for that key (HTTP 429). | Wait, or check the key's quota in Google AI Studio. |
 | `rate-limited` | More than `AI_PER_HOUR` requests (default 60) this hour. | Wait for the next hour, or raise `AI_PER_HOUR`. |
 | `ai-cut-off` | The answer hit `MAX_OUTPUT_TOKENS`. | Try again. If it keeps happening, fewer tracks or days, or raise the limit in `Code.gs`. |

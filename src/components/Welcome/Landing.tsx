@@ -6,8 +6,10 @@ import type { LucideIcon } from "lucide-react";
 
 /** The public repo. Private until it is opened up; the links go live with it. */
 export const REPO_URL = "https://github.com/Welladino/IronPulse";
-import { ArrowRight, CalendarDays, Check, Dumbbell, Github, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Dumbbell, ExternalLink, Github, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
+import { TEMPLATE_SHEET_COPY_URL } from "../../config";
 import { Callout, ThemeToggle } from "../ui";
+import { SignInCode } from "../SignInCode/SignInCode";
 import { DotField } from "./DotField";
 import { DEMO_CHAT } from "../../demo/coach";
 
@@ -28,11 +30,10 @@ const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
 ];
 
 const STEPS = [
-  ["Make your sheet", "Copy the IronPulse sheet to your Drive."],
-  ["Add your Gemini key", "A free key from Google AI Studio."],
-  ["Deploy the script", "Two clicks in the script editor."],
-  ["Connect it", "Paste its address. We check it works."],
-  ["Sign in", "Google confirms it's you."],
+  ["Copy the sheet", "Your own copy goes in your Drive, with the script inside."],
+  ["Deploy its script", "Extensions → Apps Script → Deploy, as a web app."],
+  ["Connect and sign in", "Paste its address here. Google confirms it's you."],
+  ["Add your Gemini key", "A free key from Google AI Studio, pasted in the app."],
 ];
 
 export function Landing({
@@ -56,6 +57,9 @@ export function Landing({
   scrollTo?: string | null;
 }) {
   const [pane, setPane] = useState<Pane>("workout");
+  /** The template copy opened in a new tab: point to the next step. */
+  const [copiedSheet, setCopiedSheet] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const current = PANES.find((p) => p.id === pane)!;
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   useEffect(() => {
@@ -89,9 +93,20 @@ export function Landing({
             )}
           </div>
           {returning ? (
-            <p className="ip-lp-fine">Use a browser window signed into only the Google account that owns your sheet. <button type="button" onClick={onSetup}>Setup and help</button></p>
+            <>
+              <p className="ip-lp-fine">Signed into several Google accounts? <button type="button" aria-expanded={codeOpen} onClick={() => setCodeOpen((o) => !o)}>Sign in with a code</button> · <button type="button" onClick={onSetup}>Setup and help</button></p>
+              {codeOpen && <div className="ip-lp-code ip-lp-glass"><SignInCode /></div>}
+            </>
           ) : (
-            <p className="ip-lp-fine">No account needed for the demo. Already set up? <button type="button" onClick={onSignIn}>Sign in</button></p>
+            <p className="ip-lp-fine">
+              {TEMPLATE_SHEET_COPY_URL && (
+                <>Ready to start? <a href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener" onClick={() => setCopiedSheet(true)}>Copy the IronPulse sheet<ExternalLink aria-hidden /></a> · </>
+              )}
+              Already set up? <button type="button" onClick={onSignIn}>Sign in</button>
+            </p>
+          )}
+          {!returning && copiedSheet && (
+            <p className="ip-lp-fine" role="status">Copied it? Next, deploy its script. <button type="button" onClick={onSetup}>Continue setup</button></p>
           )}
           <div className="ip-lp-cue" aria-hidden>Scroll<i /></div>
         </div>
@@ -155,7 +170,7 @@ export function Landing({
             <p>No IronPulse database, no accounts. The website is just the app.</p>
           </div>
           <div className="ip-lp-flow">
-            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Monitor aria-hidden /></span><h3>This website</h3><p>Shows the app. Stores nothing and never sees your key.</p></div>
+            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Monitor aria-hidden /></span><h3>This website</h3><p>Shows the app. Stores nothing. Your key passes through once, straight to your script.</p></div>
             <ArrowRight className="ip-lp-arrow" aria-hidden />
             <div className="ip-lp-node ip-lp-glass ip-lp-mine"><span className="ip-lp-ic"><Sheet aria-hidden /></span><h3>Your Google Sheet</h3><p>Holds your data and your Gemini key. Only you can sign in.</p></div>
             <ArrowRight className="ip-lp-arrow" aria-hidden />
@@ -173,7 +188,7 @@ export function Landing({
         <div className="ip-lp-in">
           <div className="ip-lp-head">
             <span className="ip-lp-k">Setup</span>
-            <h2 className="ip-lp-h2">Ready in about 10 minutes</h2>
+            <h2 className="ip-lp-h2">Ready in about 5 minutes</h2>
             <p>Once only. After that, you just sign in.</p>
           </div>
           <ol className="ip-lp-steps">
@@ -186,7 +201,7 @@ export function Landing({
         <div className="ip-lp-end ip-lp-glass">
           <span className="ip-lp-k">Start today</span>
           <h2 className="ip-lp-h2">Start your 12 weeks</h2>
-          <p>Try it with sample data, or set up your own in about 10 minutes.</p>
+          <p>Try it with sample data, or set up your own in about 5 minutes.</p>
           <div className="ip-lp-ctas">
             <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}>Try the demo</button>
             <button type="button" className="ip-btn ip-btn-lg" onClick={returning ? onSignIn : onSetup}>{returning ? "Sign in" : "Start setup"}</button>

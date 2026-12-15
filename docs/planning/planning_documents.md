@@ -35,6 +35,7 @@ Where we record what we look into and what we decide while building IronPulse.
 |---|---|---|
 | 2026-12-12 | [Landing page and demo mode](notes/2026-12-12_landing-page-and-demo.md) | landing-page-and-demo |
 | 2026-12-12 | [Settings, coach page and phone check](notes/2026-12-12_settings-coach-and-mobile-check.md) | settings-coach-and-mobile-check |
+| 2026-12-15 | [Template sheet, in-app Gemini key, sign-in codes](notes/2026-12-15_template-sheet-and-in-app-key_note.md) | template-sheet-and-in-app-key |
 
 ## Archive index
 

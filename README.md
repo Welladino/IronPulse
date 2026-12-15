@@ -51,11 +51,11 @@ Opens on <http://localhost:3000>. In development you can skip sign-in ("Developm
 ## Deploying (Netlify)
 
 1. Set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address, e.g. `https://welladino-ironpulse.netlify.app`.
-2. Optional: make a template Google Sheet containing the script, share it as "Anyone with the link can view", and put its `/copy` link in `TEMPLATE_SHEET_COPY_URL` in `src/config.ts`.
+2. Optional: make a template Google Sheet containing the script, share it as "Anyone with the link can view", and put its `/copy` link in `TEMPLATE_SHEET_COPY_URL` in `src/config.ts`. Ours is in Drive at `08_IronPulse/01_Starter_Pack/IronPulse` (see [script updates](docs/runbook/07-operations/script-updates.md)).
 3. In Netlify, add the repository. `netlify.toml` sets the build (`npm run build`, publish `dist`), the single-page redirect and the security headers. The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching.
 
 No environment variables are needed.
 
 ## Setting up as a user
 
-The app's landing page walks through it: make the sheet, add `GEMINI_API_KEY` in Script Properties, deploy the script as a web app (Execute as: Me, Who has access: Anyone), paste its URL, and sign in.
+The app's landing page walks through it: copy the template sheet, deploy its script as a web app (Execute as: Me, Who has access: Anyone), paste its URL, and sign in. The app then asks for the Gemini key and saves it in the script's Script Properties.

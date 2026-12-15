@@ -7,7 +7,7 @@ There is **no IronPulse server and no shared database**. The website is static f
 - **their own Google Sheet**, which stores their data, and
 - **their own Gemini key**, which pays for their AI use.
 
-They connect them with a small Apps Script (`apps-script/Code.gs`) that they paste into their sheet.
+They connect them with a small Apps Script (`apps-script/Code.gs`) that comes with the template sheet they copy (or that they paste into a blank sheet).
 
 ## What runs where
 
@@ -38,7 +38,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 |---|---|---|
 | Profiles, plan, workouts, chat | Browser (`localStorage`) **and** the user's sheet | Synced both ways. The sheet is the copy that survives a cleared browser. |
 | Apple Watch / Health summary | Browser only | Read from the export file in the browser. Never uploaded, never in the sheet. |
-| Gemini key | Script Properties of the user's script | Never in the browser or the sheet. |
+| Gemini key | Script Properties of the user's script | Never stored in the browser or the sheet. Pasted in the app, it passes straight through to the script once. |
 | Sign-in session | The browser tab (`sessionStorage`) | Lasts 12 hours. Signed with a secret in Script Properties. |
 | Script address | Browser (`localStorage`) | So the user doesn't paste it again. |
 | Exercise library | Browser cache (`localStorage`) | Downloaded once, refreshed now and then. |

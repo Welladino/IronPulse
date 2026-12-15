@@ -62,6 +62,9 @@
 .ip-lp-ctas .ip-btn, .ip-lp-under .ip-btn { border-radius: 999px; }
 .ip-lp-fine { margin: 16px 0 0; font-size: 13px; color: var(--ink-faint); }
 .ip-lp-fine button { border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ip-lp-fine a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 4px; }
+.ip-lp-fine a svg { width: 13px; height: 13px; }
+.ip-lp-code { margin: 16px auto 0; max-width: 520px; padding: var(--space-5); border-radius: var(--radius-xl); }
 .ip-lp-cue { margin-top: 64px; display: grid; justify-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); }
 .ip-lp-cue i { width: 1px; height: 40px; background: linear-gradient(var(--ink-faint), transparent); transform-origin: top; animation: ip-lp-cue 2.2s ease-in-out infinite; }
 @keyframes ip-lp-cue { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
@@ -152,7 +155,7 @@
 .ip-lp-facts svg { width: 14px; height: 14px; color: var(--success); }
 
 /* Setup */
-.ip-lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: relative; counter-reset: lpstep; }
+.ip-lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; counter-reset: lpstep; }
 .ip-lp-steps::before { content: ""; position: absolute; top: 22px; left: 10%; right: 10%; height: 1px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); opacity: .5; }
 .ip-lp-steps li { counter-increment: lpstep; text-align: center; display: grid; justify-items: center; gap: 10px; padding: 0 10px; position: relative; }
 .ip-lp-steps li::before { content: counter(lpstep); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 700; font-size: 15px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 20px color-mix(in srgb, var(--shade) 60%, transparent); }
