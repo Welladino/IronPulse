@@ -13,7 +13,7 @@ const post: BlogPost = {
     { type: "callout", tone: "info", title: "What does it cost?", text: "Google AI Studio has a free tier with daily limits, which covers normal use of IronPulse. Limits and prices are set by Google and change from time to time, so check AI Studio for the current ones." },
 
     { type: "h", text: "Where the key is kept" },
-    { type: "p", text: "The key lives in your script's **Script Properties**: a small settings list that belongs to the script, separate from the sheet's tabs. After you sign in, IronPulse asks for the key and passes it straight to your script, which saves it there. It's never stored in your browser and never written to a cell. You can also add it in Script Properties yourself." },
+    { type: "p", text: "During setup you paste the key into your script's **Script Properties**: a small settings list that belongs to the script, separate from the sheet's tabs. It's never typed into the website, never stored in your browser, and never written to a cell." },
     {
       type: "table",
       head: ["Script property", "Needed?", "What it does"],
@@ -66,9 +66,8 @@ const post: BlogPost = {
       { value: "30", label: "chat messages passed on, at most" },
     ] },
 
-    { type: "h", text: "Saving and checking your key" },
-    { type: "p", text: "When you paste a key, your script first asks Google whether it works. Only a working key is saved, so a typo can't replace a good key. Saving needs your sign-in, so nobody else can swap your key for theirs." },
-    { type: "p", text: "After you sign in, IronPulse asks your script a simple question (a \"ping\"): are you an IronPulse script, which version, and is a key set? The answer is yes or no. The script never sends the key itself, even to you." },
+    { type: "h", text: "Checking your key is set" },
+    { type: "p", text: "When you connect your script, IronPulse asks it a simple question (a \"ping\"): are you an IronPulse script, which version, and is a key set? The answer is yes or no. The script never sends the key itself, even to you." },
 
     { type: "h", text: "If your key ever leaks" },
     {
@@ -77,7 +76,7 @@ const post: BlogPost = {
       items: [
         "Delete the key in Google AI Studio. It stops working at once.",
         "Create a new one.",
-        "Paste it in IronPulse: Settings → Your IronPulse sheet → Change key. No redeploy needed.",
+        "Paste it into `GEMINI_API_KEY` in your script's properties. No redeploy needed, and the website doesn't need to know.",
       ],
     },
     { type: "p", text: "For how the rest of the app keeps working without a server, read [A gym app with no server](post:no-server)." },

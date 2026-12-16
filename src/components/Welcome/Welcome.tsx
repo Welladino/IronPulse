@@ -11,7 +11,6 @@ import { Button, Tag, TextField } from "../ui";
 import { GuideNavProvider, GuideTarget } from "../ui";
 import { DotField } from "./DotField";
 import { Landing, LandingNav } from "./Landing";
-import { SignInCode } from "../SignInCode/SignInCode";
 
 // The public Guide loads only when opened.
 const TrainingGuideTab = lazy(() => import("../TrainingGuideTab"));
@@ -47,7 +46,6 @@ export function Welcome({
   const [copied, setCopied] = useState(false);
   const [oldUrl, setOldUrl] = useState(oldSheetUrl ?? "");
   const [oldDone, setOldDone] = useState<string | null>(null);
-  const [codeOpen, setCodeOpen] = useState(false);
   const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
   const connect = async () => {
@@ -165,14 +163,14 @@ export function Welcome({
       <div className="ip-wl-col">
         <button type="button" className="ip-wl-back" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}><ArrowLeft aria-hidden /> Back</button>
         <h1 className="ip-wl-h1">Set up IronPulse</h1>
-        <p className="ip-wl-lede">About 5 minutes, once. You'll copy the IronPulse sheet, switch on its script, and connect it here. Then you paste your Gemini key in the app.</p>
+        <p className="ip-wl-lede">About 10 minutes, once. You'll make your own IronPulse sheet, give its script your Gemini key, and connect it here.</p>
 
         <ol className="ip-wl-steps">
           <li>
             <h2>Make your IronPulse sheet</h2>
             {TEMPLATE_SHEET_COPY_URL ? (
               <>
-                <p>Make your own copy of the IronPulse sheet. It goes in your Google Drive, and the script comes with it.</p>
+                <p>Make your own copy of the IronPulse template. The script comes with it.</p>
                 <a className="ip-btn ip-btn-primary" href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Make a copy</a>
               </>
             ) : (
@@ -184,13 +182,18 @@ export function Welcome({
             )}
           </li>
           <li>
+            <h2>Add your Gemini key</h2>
+            <p>Create a key at <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a>. A key on a project without billing is free and can't cost you money.</p>
+            <p>In the Apps Script editor, open <b>Project Settings</b> (the gear), scroll to <b>Script properties</b>, and add <code>GEMINI_API_KEY</code> with your key as the value.</p>
+            {isLocal && (
+              <p>Testing on this computer? Also add <code>ALLOWED_ORIGIN</code> with the value <code>{window.location.origin}</code>.</p>
+            )}
+          </li>
+          <li>
             <h2>Deploy the script</h2>
-            <p>In your sheet, open <b>Extensions → Apps Script</b>. Choose <b>Deploy → New deployment</b>, pick <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</p>
+            <p>Choose <b>Deploy → New deployment</b>, pick <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</p>
             <p>Google asks you to allow access. It may warn that the app isn't verified: that's your own script, so choose <b>Advanced → Go to IronPulse</b>. Copy the <b>Web app URL</b>.</p>
             <p className="ip-wl-fine">"Anyone" only lets the IronPulse website reach your script. Your data still needs your sign-in.</p>
-            {isLocal && (
-              <p>Testing on this computer? In <b>Project Settings → Script properties</b>, add <code>ALLOWED_ORIGIN</code> with the value <code>{window.location.origin}</code>.</p>
-            )}
           </li>
           <li>
             <h2>Connect it here</h2>
@@ -201,7 +204,7 @@ export function Welcome({
             {check && (
               <div className="ip-wl-check" role="status">
                 <Tag size="sm" tone="ready" dot>Connected</Tag>
-                {check.hasKey && <Tag size="sm" tone="ready" dot>Gemini key added</Tag>}
+                {check.hasKey ? <Tag size="sm" tone="ready" dot>Gemini key added</Tag> : <Tag size="sm" tone="tired" dot>No Gemini key yet</Tag>}
                 {check.version < BRIDGE_VERSION && <Tag size="sm" tone="recover" dot>Script out of date: copy it again and redeploy</Tag>}
               </div>
             )}
@@ -209,13 +212,8 @@ export function Welcome({
           <li>
             <h2>Sign in</h2>
             <p>This opens your sheet's sign-in page, then brings you back here. Google adds a note that the page was made by an Apps Script user: that's your script.</p>
+            <p className="ip-wl-fine">Signed into several Google accounts? Use a browser window (or profile) with only the account that owns the sheet.</p>
             <Button variant="primary" icon={LogIn} disabled={!check && !getScriptUrl()} onClick={doSignIn}>Sign in</Button>
-            <p className="ip-wl-fine">Signed into several Google accounts? <button type="button" className="ip-wl-link" aria-expanded={codeOpen} onClick={() => setCodeOpen((o) => !o)}>Sign in with a code</button></p>
-            {codeOpen && <SignInCode url={normalizeScriptUrl(url) ?? getScriptUrl()} />}
-          </li>
-          <li>
-            <h2>Add your Gemini key</h2>
-            <p>Once you're signed in, IronPulse asks for your key and saves it in your script. Make one at <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a>. A key on a project without billing is free and can't cost you money.</p>
           </li>
         </ol>
 

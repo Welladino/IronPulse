@@ -4,14 +4,12 @@ The landing page's set-up screen walks users through this. This page is the same
 
 ## Set up
 
-1. **Make the sheet.** Copy the template sheet with **Make a copy** (the `/copy` link in `TEMPLATE_SHEET_COPY_URL`, `src/config.ts`). The script comes with it. Without a template link, the setup screen instead says to make a blank sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
-2. **Deploy as a web app.** In the copy: Extensions → Apps Script → Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**. Google asks for permission here; it may say the app isn't verified, which is expected for your own script (Advanced → Go to IronPulse).
+1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/config.ts`), or make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
+2. **Add the Gemini key.** Get one at <https://aistudio.google.com/apikey>. In Apps Script → Project Settings → Script Properties, add `GEMINI_API_KEY`.
+3. **Run `setup` once.** In the editor, choose `setup` and Run. Google asks for permission. This creates the tabs and the session secret.
+4. **Deploy as a web app.** Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**.
    - "Anyone" is needed so the website can reach the script. The script itself refuses everything without a valid session, and only the sheet's owner can get one.
-3. **Paste the web app address** (`https://script.google.com/macros/s/…/exec`) into IronPulse and sign in.
-   - Signed into several Google accounts? Google opens the sign-in page as the browser's main account. Use **Sign in with a code**: open the copied link in a browser profile where the owner is the main account, then type the 8-character code in IronPulse. See `05-data-and-security/sign-in-and-security.md`.
-4. **Add the Gemini key.** Get one at <https://aistudio.google.com/apikey>. After sign-in, a banner asks for it (it's also in Settings → Your IronPulse sheet). The script checks it with Google and saves it as `GEMINI_API_KEY`. Adding it in Script Properties by hand works too.
-
-The tabs and `SESSION_SECRET` are made on first use, so there's no `setup` to run. (`setup` still exists in the editor, and is safe to run.)
+5. **Paste the web app address** (`https://script.google.com/macros/s/…/exec`) into IronPulse and sign in.
 
 ## Script properties
 

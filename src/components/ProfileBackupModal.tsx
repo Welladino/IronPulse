@@ -13,7 +13,6 @@ import {
   Edit3,
   AlertCircle,
   ExternalLink,
-  KeyRound,
   Loader2,
   LogOut,
   RefreshCw,
@@ -23,7 +22,6 @@ import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImpo
 import type { SyncState } from "../lib/useSheetSync";
 import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag, TextField } from "./ui";
 import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
-import { GeminiKeyForm } from "./GeminiKey/GeminiKeyForm";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;
@@ -32,9 +30,6 @@ interface ProfileBackupModalProps {
   activeProfile: UserProfile;
   sheet?: { id: string; name: string };
   signedIn: boolean;
-  /** Whether the user's script has a Gemini key: null until the script answers (or in the demo). */
-  hasKey?: boolean | null;
-  onKeySaved?: () => void;
   syncState: SyncState;
   dirty: boolean;
   lastSheetSyncAt?: string;
@@ -67,8 +62,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   activeProfile,
   sheet,
   signedIn,
-  hasKey = null,
-  onKeySaved,
   syncState,
   dirty,
   lastSheetSyncAt,
@@ -94,7 +87,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [imp, setImp] = useState<{ name: string; data: TrainingImport } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
-  const [changingKey, setChangingKey] = useState(false);
 
   const [view, setView] = useState<"main" | "feedback" | "import">("main");
   const [fbText, setFbText] = useState("");
@@ -401,18 +393,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           <Button size="sm" variant="primary" icon={syncState.status === "syncing" ? Loader2 : RefreshCw} disabled={!signedIn || syncState.status === "syncing"} onClick={onSyncNow}>Save now</Button>
         </div>
         {syncState.message && (syncState.status === "error" || syncState.status === "offline") && <p className="ip-set-note">{syncState.message}</p>}
-        {signedIn && hasKey !== null && (
-          <>
-            <div className="ip-gk-key">
-              <span className="ip-set-note">
-                {hasKey ? <Tag size="sm" tone="ready" dot>Gemini key added</Tag> : <Tag size="sm" tone="tired" dot>No Gemini key yet</Tag>}
-                {" "}Used by the AI coach and plan builder. It stays in your script.
-              </span>
-              {hasKey && !changingKey && <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setChangingKey(true)}>Change key</Button>}
-            </div>
-            {(!hasKey || changingKey) && <GeminiKeyForm compact onSaved={() => { setChangingKey(false); onKeySaved?.(); }} />}
-          </>
-        )}
       </section>
 
       {/* Units */}

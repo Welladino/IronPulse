@@ -17,15 +17,13 @@ export class BridgeError extends Error {
 const MESSAGES: Record<string, string> = {
   "not-signed-in": "Your session ended. Sign in again.",
   "rate-limited": "Too many requests this hour. Try again later.",
-  "no-key": "Add your Gemini key in Settings, under Your IronPulse sheet.",
-  "bad-key": "Your Gemini key was refused. Paste a new one in Settings, under Your IronPulse sheet.",
-  "bad-key-format": "That doesn't look like a Gemini key. Copy the whole key from Google AI Studio.",
+  "no-key": "Add your Gemini key (GEMINI_API_KEY) in your script's Script Properties.",
+  "bad-key": "Your Gemini key was refused. Check GEMINI_API_KEY in Script Properties.",
   quota: "Your Gemini quota is used up for now. Try again later.",
   "too-large": "That request is too large.",
   busy: "Your sheet is busy. Try again in a moment.",
   "bad-request": "The script didn't understand that request. Is it up to date?",
   "unknown-action": "Your script is out of date. Update it from the setup page.",
-  "bad-code": "That code didn't work. Open the sign-in page again for a new one.",
 };
 
 /** https://script.google.com/macros/s/<id>/exec, or the Workspace form /a/macros/<domain>/s/<id>/exec. */
@@ -111,31 +109,11 @@ export function takeSessionFromUrl(): boolean {
   return true;
 }
 
-/** The script's sign-in page for this app. */
-export function signInLink(url = getScriptUrl()): string {
-  if (!url) throw new BridgeError("no-url", "Add your script's web app URL first.");
-  return `${url}?mode=signin&return=${encodeURIComponent(`${window.location.origin}/`)}`;
-}
-
 /** Go to the script's sign-in page. It sends the user back here with a session. */
 export function signIn(url = getScriptUrl()) {
-  window.location.href = signInLink(url);
-}
-
-/** Sign in with the one-time code from the sign-in page, opened in another window or browser profile. */
-export async function signInWithCode(code: string, url = getScriptUrl()): Promise<void> {
-  if (!url) throw new BridgeError("no-url", "Connect your IronPulse sheet first.");
-  let r: Reply & { session?: string };
-  try {
-    r = await callBridge<Reply & { session?: string }>("redeem", { code }, { url, auth: false });
-  } catch (err) {
-    if (err instanceof BridgeError && err.code === "unknown-action") {
-      throw new BridgeError(err.code, "Your script is too old for sign-in codes. Update it, or sign in with the button.");
-    }
-    throw err;
-  }
-  if (typeof r.session !== "string" || !r.session) throw new BridgeError("bad-code", "Your script didn't send a session back.");
-  setSession(r.session);
+  if (!url) throw new BridgeError("no-url", "Add your script's web app URL first.");
+  const back = `${window.location.origin}/`;
+  window.location.href = `${url}?mode=signin&return=${encodeURIComponent(back)}`;
 }
 
 export function signOut() {
@@ -182,16 +160,4 @@ export async function pingScript(url: string): Promise<PingReply> {
   const r = await callBridge<PingReply>("ping", {}, { url, auth: false });
   if (r.app !== "ironpulse") throw new BridgeError("not-ironpulse", "That address isn't an IronPulse script.");
   return r;
-}
-
-/** Save a Gemini key to the user's own script. The script checks it with Google first and never sends it back. */
-export async function saveGeminiKey(key: string): Promise<void> {
-  try {
-    await callBridge("setkey", { key: key.trim() });
-  } catch (err) {
-    if (err instanceof BridgeError && err.code === "unknown-action") {
-      throw new BridgeError(err.code, "Your script is too old to take a key from here. Add GEMINI_API_KEY in the script's Script Properties, or update the script.");
-    }
-    throw err;
-  }
 }

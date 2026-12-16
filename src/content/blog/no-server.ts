@@ -64,10 +64,7 @@ const post: BlogPost = {
       ],
       caption: "Refusals are logged, at most 60 an hour, so nobody can flood your sheet by hammering the address.",
     },
-    { type: "p", text: "Two actions need no pass. **ping** answers \"I'm an IronPulse script, this version, and a key is (or isn't) set\", so the setup screen can check your address. **redeem** swaps a one-time sign-in code for a pass (see below). Nothing else." },
-    { type: "h", text: "Signed into several Google accounts?" },
-    { type: "p", text: "Google opens your sign-in page as your browser's main account. If that isn't the one that owns your sheet, the script refuses. So IronPulse has a second way in: copy the sign-in link, open it in a browser profile where your owner account is the main one, and type the code it shows back into IronPulse. Only sign-in cares about the account. After that, the pass works in any window." },
-    { type: "p", text: "The code is 8 characters, only made after the usual owner check, and works **once, within 5 minutes**. Your script keeps only a scrambled copy of it, allows 10 tries an hour, and logs wrong ones in the Access tab." },
+    { type: "p", text: "There's exactly one action that needs no pass: **ping**. It answers \"I'm an IronPulse script, this version, and a key is (or isn't) set\", so the setup screen can check your address. Nothing else." },
     { type: "callout", tone: "ok", title: "Sign out everywhere", text: "Change `SESSION_SECRET` in Script Properties and every pass ever issued stops working at once, on every device." },
 
     { type: "h", text: "The website's own armour" },
@@ -92,7 +89,7 @@ const post: BlogPost = {
       { value: "1", label: "static site on Netlify" },
       { value: "1 per user", label: "Apps Script, in their own Google account" },
     ] },
-    { type: "p", text: "The trade-off is setup: about five minutes, once, to copy the sheet, deploy its script and paste a key. In return there's no account to create, nothing to breach centrally, and nothing to lose if IronPulse disappears. How we make sure the script behaves: [How we test an app that runs in your sheet](post:testing)." },
+    { type: "p", text: "The trade-off is setup: about ten minutes, once, to copy the sheet, add a key and deploy the script. In return there's no account to create, nothing to breach centrally, and nothing to lose if IronPulse disappears. How we make sure the script behaves: [How we test an app that runs in your sheet](post:testing)." },
   ],
 };
 
