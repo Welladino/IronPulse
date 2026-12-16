@@ -1,16 +1,18 @@
 /* Test day on the Workout page: the row in "Pick a day", its preview, and the session that runs it.
  * Built from the same pieces as a normal session (WorkoutSplit, list rows, logger, right panel). Styles: ./Workout.css. */
 import React, { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ClipboardCheck, Info, Trash2 } from "lucide-react";
-import type { TestDayRecord, TestResult, UserProfile } from "../../types";
+import { Check, ChevronLeft, ChevronRight, ClipboardCheck, Info, Trash2, Video } from "lucide-react";
+import type { ExerciseDBItem, TestDayRecord, TestResult, UserProfile } from "../../types";
 import { estimated1RM, fromLengthUnit, fromWeightUnit, lengthUnit } from "../../lib/body";
 import { isoDate } from "../../lib/plan";
 import { uid } from "../../lib/storage";
 import {
+  demoIdFor,
+  testVideoUrl,
   AREA_LABEL, TESTS, TestArea, TestDef, compare, formatResult, hasResult, mmss, parseTime,
 } from "../../lib/testDay";
 import { Button, IconButton, Select, Tag, Term, cx, useToast } from "../ui";
-import { ToolSheet, WorkoutSplit } from "./panels";
+import { DemoFrames, ToolSheet, WorkoutSplit } from "./panels";
 import { useIsPhone } from "../../lib/useIsPhone";
 
 const AREAS: TestArea[] = ["movement", "strength", "fitness", "body"];
@@ -78,10 +80,13 @@ export function TestDaySession({
   profile,
   onUpdateProfile,
   onDays,
+  exerciseMap,
 }: {
   profile: UserProfile;
   onUpdateProfile: (fn: (p: UserProfile) => UserProfile) => void;
   onDays: () => void;
+  /** For the demo photos of tests that match a library exercise. */
+  exerciseMap?: Map<string, ExerciseDBItem>;
 }) {
   const phone = useIsPhone();
   const toast = useToast();
@@ -97,6 +102,9 @@ export function TestDaySession({
   const base = records[0];
   const last = records.at(-1);
   const doneCount = TESTS.filter((t) => hasResult(active.results[t.id])).length;
+  const variant = active.results[def.id]?.variant ?? def.variants?.[0];
+  const demoId = demoIdFor(def, variant);
+  const demo = demoId ? exerciseMap?.get(demoId) : undefined;
 
   const setResult = (id: string, patch: Partial<TestResult>) =>
     onUpdateProfile((p) => p.activeTest ? { ...p, activeTest: { ...p.activeTest, results: { ...p.activeTest.results, [id]: { ...p.activeTest.results[id], ...patch } } } } : p);
@@ -193,9 +201,14 @@ export function TestDaySession({
       <div className="ip-wk-vhead">
         <div>
           <span className="ip-label">How to test · {idx + 1} of {TESTS.length}</span>
-          <h2>{def.name}</h2>
+          <h2>{variant && variant !== def.name ? variant : def.name}</h2>
         </div>
+        <a className="ip-btn ip-btn-sm ip-btn-ghost" href={testVideoUrl(def, variant)} target="_blank" rel="noopener noreferrer">
+          <Video className="ip-icon ip-icon-sm" aria-hidden />
+          Video
+        </a>
       </div>
+      {demo && <div className="ip-wk-demo"><DemoFrames exercise={demo} name={variant ?? def.name} /></div>}
       <section className="ip-wk-sec">
         <h3>How to do it</h3>
         <ol className="ip-wk-steps">{def.steps.map((s) => <li key={s}>{s}</li>)}</ol>

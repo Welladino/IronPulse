@@ -54,3 +54,9 @@
 - Workout: a **12-week calendar** button opens the same grid; days in this week can be picked from it. On a test week the test row says which session it replaces, and that day is tagged.
 - Workout calendar: tapping a day now switches Pick a day to that week (look only, sessions start from this week), instead of opening a pop-up.
 - The right panel's week strip shows the shown week's planned sessions by weekday. Sessions are numbered D1–D36 across the quarter on Workout and the calendars; the Routine step keeps D1–D3 for the weekly template.
+
+## Follow-up: third look (16 Dec 2026)
+
+- Demo: test weeks (1 and 4) no longer also log Push A on the test day's Monday.
+- Tests show demo photos where the library has a true match (lifts, push-ups, plank, cardio, toe touch, squat hold) and a YouTube link for every test. Movement checks with no matching photo use a specific YouTube search.
+- Workout: a day picked from another week in the calendar can now be started. It's logged as that week, with that week's phase.

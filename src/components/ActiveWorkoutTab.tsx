@@ -126,7 +126,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   // The day picker can show another week from the calendar. Sessions always use this week.
   const shownWeek = viewWeek !== null && viewWeek !== currentWeek && (!session || showDays) ? viewWeek : currentWeek;
   const otherWeek = shownWeek !== currentWeek;
-  const activePhase = getPhaseForWeek(profile.quarterPlan, shownWeek);
+  // A running session keeps the phase of the week it was started for.
+  const phaseWeek = session && !showDays ? session.weekNumber ?? currentWeek : shownWeek;
+  const activePhase = getPhaseForWeek(profile.quarterPlan, phaseWeek);
 
   // Keep active index bounded whenever exercises change
   useEffect(() => {
@@ -231,7 +233,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       id: uid("sess"),
       dayId: day.id,
       dayName: day.dayName,
-      weekNumber: profile.quarterPlan.currentWeek,
+      // A day picked from another week in the calendar is logged as that week.
+      weekNumber: shownWeek,
       phaseName: activePhase.name,
       startedAt: new Date().toISOString(),
       excludedEquipmentToday: [],
@@ -242,6 +245,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const handleStartDay = (day: RoutineDay) => {
     const next = buildSessionFromDay(day);
     onUpdateProfile((prev) => ({ ...prev, activeSession: next }));
+    setViewWeek(null);
     setActiveExIdx(0);
     setNlFeedback(null);
     setLogOpen(false);
@@ -728,6 +732,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const startTest = () => {
     if (!profile.activeTest) onUpdateProfile((p) => ({ ...p, activeTest: { startedAt: new Date().toISOString(), week: testWeek, results: {} } }));
     closePhoneSheet();
+    setViewWeek(null);
     setTestOpen(true);
   };
   const pickedId =
@@ -770,7 +775,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             <p>Skip anything you can't do safely. Your results save as you go, so you can leave and come back.</p>
           </InfoSection>
         </PageInfo>
-        <TestDaySession profile={profile} onUpdateProfile={onUpdateProfile} onDays={() => { setTestOpen(false); setShowDays(true); setPreviewDayId(profile.activeTest ? "test" : null); }} />
+        <TestDaySession profile={profile} exerciseMap={exerciseMap} onUpdateProfile={onUpdateProfile} onDays={() => { setTestOpen(false); setShowDays(true); setPreviewDayId(profile.activeTest ? "test" : null); }} />
       </>
     );
   }
@@ -810,9 +815,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   );
                 })();
     // The main button: start the picked day, resume the session, or ask before replacing it.
-    const startButton = otherWeek ? (
-      <Button variant="primary" icon={Undo2} onClick={() => { closePhoneSheet(); setViewWeek(null); setPreviewDayId(null); }}>Back to week {currentWeek}</Button>
-    ) : pickedId === "test" ? (
+    const startButton = pickedId === "test" ? (
       <Button variant="primary" icon={Play} onClick={startTest}>{profile.activeTest ? "Resume test day" : "Start test day"}</Button>
     ) : session ? (
       pickedId === sessionDayId ? (
@@ -844,7 +847,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                 <span><TermText text={activePhase.name} /></span>
                 <span><TermText text={activePhase.intensityGuidance} /></span>
               </div>
-              {otherWeek && <p className="ip-wk-note-s">You're looking ahead or back. Sessions start from this week only.</p>}
+              {otherWeek && <p className="ip-wk-note-s">This isn't the current week. A session you start here is logged as week {shownWeek}, with its phase.</p>}
               {routineDays.length > 0 && (
                 <span className="ip-wk-headbtns">
                   <Button size="sm" icon={CalendarDays} onClick={() => setCalOpen(true)}>12-week calendar</Button>

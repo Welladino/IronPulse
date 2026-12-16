@@ -8,7 +8,7 @@ import {
   LEVER_OPTIONS, bodyFatNavy, bodyNumbers, buildNotes, fromLengthUnit, fromWeightUnit, latestBody, lengthUnit,
   round1, toLengthUnit, toWeightUnit, waistToHeight, whtrLabel,
 } from "../../lib/body";
-import { MOVEMENT_TESTS, formatResult, hasResult, isLimited, latestMovement, nextTestWeek } from "../../lib/testDay";
+import { MOVEMENT_TESTS, testVideoUrl, formatResult, hasResult, isLimited, latestMovement, nextTestWeek } from "../../lib/testDay";
 import { TestInputs } from "../Workout/testDay";
 import { cx } from "../ui/utils";
 import { Button, Modal, SegmentedControl, StatTile, Tag, Term, TextField, Tip } from "../ui";
@@ -296,7 +296,7 @@ function MovementModal({ open, onClose, profile, onUpdate }: { open: boolean; on
       <div className="ip-pl-dots" aria-hidden>
         {MOVEMENT_TESTS.map((t, i) => <i key={t.id} className={cx(i === idx && "is-on", hasResult(results[t.id]) && "is-done")} />)}
       </div>
-      <p className="ip-modal-lede">{def.what}.</p>
+      <p className="ip-modal-lede">{def.what}. <a className="ip-pl-linkbtn" href={testVideoUrl(def)} target="_blank" rel="noopener noreferrer">Watch how on YouTube</a></p>
       <ol className="ip-wk-steps">{def.steps.map((s) => <li key={s}>{s}</li>)}</ol>
       {def.passIf && <div className="ip-wk-note">Pass if: {def.passIf}.</div>}
       <TestInputs def={def} r={results[def.id] ?? {}} unit={profile.unit} lengthUnit={lu} onChange={(patch) => setResults((r) => ({ ...r, [def.id]: { ...r[def.id], ...patch } }))} />

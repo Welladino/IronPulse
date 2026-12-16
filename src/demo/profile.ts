@@ -104,11 +104,12 @@ export function buildDemoStore(): AppStore {
     } },
   ];
 
-  // Six weeks, three sessions a week; one missed session in week 4. Weights climb every other week.
+  // Six weeks, three sessions a week. On the test weeks (1 and 4) the test day takes Monday's Push A,
+  // so those weeks have two sessions; a day never has both. Weights climb every other week.
   const history: LoggedWorkout[] = [];
   for (let week = 1; week <= WEEKS_DONE; week++) {
     DAYS.forEach((d, di) => {
-      if (week === 4 && di === 1) return;
+      if ((week === 1 || week === 4) && di === 0) return;
       const date = at(week, d.weekday, 18);
       const exercises: SessionExercise[] = d.lifts.map((l, li) => {
         const weight = round(l.start + l.step * Math.floor((week - 1) / 2) * (week === 4 ? 0.5 : 1), l.step < 1 ? 0.5 : l.step);

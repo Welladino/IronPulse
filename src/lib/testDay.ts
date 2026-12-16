@@ -26,6 +26,10 @@ export interface TestDef {
   okFrom?: number;
   /** Other versions for people who can't do the first. The first is the default. */
   variants?: string[];
+  /** Demo photos: an exercise-library id, or one per version. Left out where the library has no true match. */
+  demo?: string | Record<string, string>;
+  /** YouTube search for how to do it, when it isn't just the version's name. */
+  video?: string;
   steps: string[];
 }
 
@@ -33,92 +37,92 @@ export const AREA_LABEL: Record<TestArea, string> = { movement: "Movement", stre
 
 export const TESTS: TestDef[] = [
   // Movement checks
-  { id: "ankle", area: "movement", name: "Ankle · knee to wall", what: "How far your knee travels over your toes", kind: "sided-cm", okFrom: 10, steps: [
+  { id: "ankle", area: "movement", name: "Ankle · knee to wall", what: "How far your knee travels over your toes", kind: "sided-cm", okFrom: 10, video: "knee to wall ankle dorsiflexion test", steps: [
     "Face a wall, toes a few centimetres from it.",
     "Bend the knee to touch the wall, keeping the heel down.",
     "Slide the foot back until the knee only just touches.",
     "Measure from your big toe to the wall. Do both sides.",
   ] },
-  { id: "overhead", area: "movement", name: "Shoulders · overhead reach", what: "Lats and shoulders for overhead work", kind: "pass", passIf: "Thumbs touch the wall overhead with your low back flat", steps: [
+  { id: "overhead", area: "movement", name: "Shoulders · overhead reach", what: "Lats and shoulders for overhead work", kind: "pass", passIf: "Thumbs touch the wall overhead with your low back flat", video: "shoulder flexion wall test overhead mobility", steps: [
     "Lie on your back, knees bent, low back pressed flat to the floor.",
     "Lift both arms overhead, straight, thumbs up.",
     "Pass if your thumbs touch the floor without your back arching.",
   ] },
-  { id: "backscratch", area: "movement", name: "Shoulders · back scratch", what: "Shoulder rotation", kind: "sided-pass", passIf: "Fingertips meet or overlap behind your back", steps: [
+  { id: "backscratch", area: "movement", name: "Shoulders · back scratch", what: "Shoulder rotation", kind: "sided-pass", passIf: "Fingertips meet or overlap behind your back", video: "apley back scratch shoulder test", steps: [
     "Reach one hand over the shoulder and down your back, the other up from below.",
     "Pass if the fingertips touch or overlap.",
     "The side is the arm on top. Swap and check the other side.",
   ] },
-  { id: "turn", area: "movement", name: "Upper back · seated turn", what: "Rotation through the upper back", kind: "sided-pass", passIf: "Shoulders turn 45° or more with the hips still", steps: [
+  { id: "turn", area: "movement", name: "Upper back · seated turn", what: "Rotation through the upper back", kind: "sided-pass", passIf: "Shoulders turn 45° or more with the hips still", video: "seated thoracic rotation test", steps: [
     "Sit on a bench, a ball or rolled towel between your knees.",
     "Hold a bar or stick across your chest.",
     "Turn as far as you can without the knees moving.",
     "Pass if the stick turns 45° or more. Do both sides.",
   ] },
-  { id: "thomas", area: "movement", name: "Hip flexors · Thomas test", what: "Tight hip flexors pull on the low back", kind: "sided-pass", passIf: "The hanging thigh stays down on the bench", steps: [
+  { id: "thomas", area: "movement", name: "Hip flexors · Thomas test", what: "Tight hip flexors pull on the low back", kind: "sided-pass", passIf: "The hanging thigh stays down on the bench", video: "modified Thomas test hip flexors", steps: [
     "Sit on the end of a bench and roll back, hugging one knee to your chest.",
     "Let the other leg hang off the end, relaxed.",
     "Pass if the back of that thigh stays down on the bench.",
     "If it lifts, that hip flexor is tight. Do both sides.",
   ] },
-  { id: "slr", area: "movement", name: "Hamstrings · straight-leg raise", what: "Hamstring length for hinges", kind: "sided-pass", passIf: "Leg lifts to 70° or more with the knee straight", steps: [
+  { id: "slr", area: "movement", name: "Hamstrings · straight-leg raise", what: "Hamstring length for hinges", kind: "sided-pass", passIf: "Leg lifts to 70° or more with the knee straight", video: "active straight leg raise hamstring test", steps: [
     "Lie on your back, both legs straight.",
     "Lift one leg, knee locked, the other leg flat on the floor.",
     "Pass if it reaches about 70°: the ankle above the other knee's height when seated.",
     "Do both sides.",
   ] },
-  { id: "hips9090", area: "movement", name: "Hips · 90/90 sit", what: "Hip rotation both ways", kind: "sided-pass", passIf: "You can sit tall for 10 seconds without your hands", steps: [
+  { id: "hips9090", area: "movement", name: "Hips · 90/90 sit", what: "Hip rotation both ways", kind: "sided-pass", passIf: "You can sit tall for 10 seconds without your hands", video: "90 90 hip sit test", steps: [
     "Sit with the front leg bent at 90° in front of you and the back leg bent at 90° to the side.",
     "Sit tall, hands off the floor, for 10 seconds.",
     "The side is the front leg. Swap and check the other side.",
   ] },
-  { id: "groin", area: "movement", name: "Groin · side squat", what: "Inner-thigh length for squats, lunges and wide stances", kind: "sided-pass", passIf: "Thigh reaches parallel with the heel down and the other leg straight", steps: [
+  { id: "groin", area: "movement", name: "Groin · side squat", what: "Inner-thigh length for squats, lunges and wide stances", kind: "sided-pass", passIf: "Thigh reaches parallel with the heel down and the other leg straight", video: "cossack squat side squat mobility", steps: [
     "Stand with your feet about twice shoulder width apart, toes slightly out.",
     "Shift your weight to one side and sit down into that hip. Keep the other leg straight with its toes up.",
     "Hold on to something for balance if you need to. Stop if you feel a pinch in the groin.",
     "The side is the bent leg. Swap and check the other side.",
   ] },
-  { id: "toetouch", area: "movement", name: "Back of legs · toe touch", what: "Hamstrings and low back together", kind: "pass", passIf: "Fingertips reach your toes with the knees straight", steps: [
+  { id: "toetouch", area: "movement", name: "Back of legs · toe touch", what: "Hamstrings and low back together", kind: "pass", passIf: "Fingertips reach your toes with the knees straight", demo: "Standing_Toe_Touches", video: "toe touch test hamstring flexibility", steps: [
     "Stand tall, feet together, knees straight.",
     "Reach down slowly, no bouncing.",
     "Pass if your fingertips reach your toes.",
   ] },
-  { id: "deepsquat", area: "movement", name: "Squat · deep hold", what: "Ankles, hips and upper back together", kind: "pass", passIf: "Thighs below parallel, heels down, for 30 seconds", steps: [
+  { id: "deepsquat", area: "movement", name: "Squat · deep hold", what: "Ankles, hips and upper back together", kind: "pass", passIf: "Thighs below parallel, heels down, for 30 seconds", demo: "Bodyweight_Squat", video: "deep squat hold mobility test", steps: [
     "Feet shoulder-width, toes slightly out, arms out in front.",
     "Sit as deep as you can, heels on the floor.",
     "Pass if you can hold below parallel for 30 seconds without the heels lifting.",
   ] },
   // Strength
-  { id: "squat5", area: "strength", name: "Squat · set of 5", what: "Estimated 1RM for your squat", kind: "strength", variants: ["Back squat", "Front squat", "Goblet squat", "Leg press", "Split squat (per leg)"], steps: [
+  { id: "squat5", area: "strength", name: "Squat · set of 5", what: "Estimated 1RM for your squat", kind: "strength", variants: ["Back squat", "Front squat", "Goblet squat", "Leg press", "Split squat (per leg)"], demo: { "Back squat": "Barbell_Squat", "Front squat": "Front_Barbell_Squat", "Goblet squat": "Goblet_Squat", "Leg press": "Leg_Press", "Split squat (per leg)": "Split_Squats" }, steps: [
     "Warm up with 2–3 lighter sets.",
     "Pick a weight you can do 5 times with 1–2 reps left in the tank.",
     "Log the weight and the reps you did. Pick the version you did: it's only compared with the same version.",
   ] },
-  { id: "press5", area: "strength", name: "Press · set of 5", what: "Estimated 1RM for your press", kind: "strength", variants: ["Bench press", "Dumbbell bench press", "Machine chest press", "Overhead press"], steps: [
+  { id: "press5", area: "strength", name: "Press · set of 5", what: "Estimated 1RM for your press", kind: "strength", variants: ["Bench press", "Dumbbell bench press", "Machine chest press", "Overhead press"], demo: { "Bench press": "Barbell_Bench_Press_-_Medium_Grip", "Dumbbell bench press": "Dumbbell_Bench_Press", "Machine chest press": "Leverage_Chest_Press", "Overhead press": "Standing_Military_Press" }, steps: [
     "Warm up with 2–3 lighter sets.",
     "One hard set of about 5, stopping with 1–2 reps left.",
     "Can't bench? Pick another press below. It's only compared with the same press.",
   ] },
-  { id: "hinge5", area: "strength", name: "Hinge · set of 5", what: "Estimated 1RM for your hinge", kind: "strength", variants: ["Romanian deadlift", "Deadlift", "Trap-bar deadlift", "Dumbbell Romanian deadlift", "Hip thrust"], steps: [
+  { id: "hinge5", area: "strength", name: "Hinge · set of 5", what: "Estimated 1RM for your hinge", kind: "strength", variants: ["Romanian deadlift", "Deadlift", "Trap-bar deadlift", "Dumbbell Romanian deadlift", "Hip thrust"], demo: { "Romanian deadlift": "Romanian_Deadlift", "Deadlift": "Barbell_Deadlift", "Trap-bar deadlift": "Trap_Bar_Deadlift", "Dumbbell Romanian deadlift": "Stiff-Legged_Dumbbell_Deadlift", "Hip thrust": "Barbell_Hip_Thrust" }, steps: [
     "Warm up with 2–3 lighter sets.",
     "One hard set of about 5, back flat, stopping with 1–2 reps left.",
     "Can't do a Romanian deadlift? Pick another hinge below. It's only compared with the same one.",
   ] },
   // Fitness
-  { id: "pushups", area: "fitness", name: "Push-ups", what: "Upper-body endurance", kind: "reps", variants: ["Push-ups", "Knee push-ups", "Incline push-ups (hands on a bench)"], steps: [
+  { id: "pushups", area: "fitness", name: "Push-ups", what: "Upper-body endurance", kind: "reps", variants: ["Push-ups", "Knee push-ups", "Incline push-ups (hands on a bench)"], demo: { "Push-ups": "Pushups", "Incline push-ups (hands on a bench)": "Incline_Push-Up" }, steps: [
     "Hands under the shoulders, body in a straight line.",
     "Chest to a fist's height off the floor each rep.",
     "As many as you can with good form. Too hard? Pick knee or incline push-ups below.",
   ] },
-  { id: "plank", area: "fitness", name: "Plank", what: "Trunk endurance", kind: "seconds", steps: [
+  { id: "plank", area: "fitness", name: "Plank", what: "Trunk endurance", kind: "seconds", demo: "Plank", steps: [
     "Forearms down, body in a straight line, glutes squeezed.",
     "Hold until your hips sag or lift. Log the seconds.",
   ] },
-  { id: "hang", area: "fitness", name: "Dead hang", what: "Grip and shoulders", kind: "seconds", steps: [
+  { id: "hang", area: "fitness", name: "Dead hang", what: "Grip and shoulders", kind: "seconds", video: "dead hang from a pull-up bar", steps: [
     "Hang from a pull-up bar, arms straight, shoulders gently pulled down.",
     "Hold until you let go. Log the seconds.",
   ] },
-  { id: "row1k", area: "fitness", name: "Cardio · 1 km row", what: "Fitness: heart and lungs", kind: "time", variants: ["Row 1 km", "Run 1.6 km", "Bike 4 km"], steps: [
+  { id: "row1k", area: "fitness", name: "Cardio · 1 km row", what: "Fitness: heart and lungs", kind: "time", variants: ["Row 1 km", "Run 1.6 km", "Bike 4 km"], demo: { "Row 1 km": "Rowing_Stationary", "Run 1.6 km": "Running_Treadmill", "Bike 4 km": "Bicycling_Stationary" }, steps: [
     "Damper about 5. Warm up for 2–3 minutes.",
     "Row 1,000 m as fast as you can hold an even pace.",
     "Log the time. No rower? Pick a run or bike below.",
@@ -230,6 +234,20 @@ export function nextTestWeek(p: UserProfile): number | null {
 /* ---------- Comparing ---------- */
 
 export type Change = "better" | "same" | "worse";
+
+/** The exercise-library id for a test's demo photos, for the version being done. */
+export function demoIdFor(def: TestDef, variant?: string): string | undefined {
+  if (!def.demo) return undefined;
+  if (typeof def.demo === "string") return def.demo;
+  return def.demo[variant ?? def.variants?.[0] ?? ""];
+}
+
+/** A YouTube search showing how to do a test. */
+export function testVideoUrl(def: TestDef, variant?: string): string {
+  const v = variant ?? def.variants?.[0];
+  const q = def.video ?? `${v ?? def.name} proper form`;
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+}
 
 /** The version a result was done with: its own, or the test's default. */
 export const variantOf = (def: TestDef, r?: TestResult) => r?.variant ?? def.variants?.[0];
