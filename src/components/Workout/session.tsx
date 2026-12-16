@@ -1,5 +1,6 @@
 /* Workout session pieces for the left panel: movement list, set logger and rest timer. Styles: ./Workout.css. */
 import React from "react";
+import { hasResult } from "../../lib/testDay";
 import { ArrowRightLeft, Check, ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { ExerciseDBItem, SessionExercise } from "../../types";
 import { formatMuscleName } from "../../lib/exerciseDb";
@@ -31,7 +32,8 @@ export function SessionList({
   return (
     <>
       {exercises.map((ex, i) => {
-        const done = ex.sets.filter((s) => s.completed).length;
+        // A test is done once it has a result (see ActiveWorkoutTab's handleUpdateTest).
+        const done = ex.testId ? (hasResult(ex.test) ? ex.sets.length : 0) : ex.sets.filter((s) => s.completed).length;
         return (
           <button
             key={ex.uid}
@@ -44,7 +46,7 @@ export function SessionList({
             <span style={{ minWidth: 0 }}>
               <b>{ex.exerciseName}</b>
               <span className="ip-wk-meta">
-                {ex.sets.length} sets · {ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"}
+                {ex.testId ? (done ? "Test · recorded" : "Test · record a result") : `${ex.sets.length} sets · ${ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"}`}
                 {ex.block === "Rehab & Mobility" ? <> · <Term id="prehab">Prehab</Term></> : ""}
               </span>
               <span className="ip-wk-dots" aria-hidden>
@@ -105,6 +107,7 @@ export function SetLogger({
   onRemoveSet,
   onSwap,
   onRemoveExercise,
+  test,
 }: {
   exercise: SessionExercise;
   index: number;
@@ -123,6 +126,8 @@ export function SetLogger({
   onRemoveSet: (setId: string) => void;
   onSwap: () => void;
   onRemoveExercise: () => void;
+  /** On a test day: the result logger, shown instead of sets. */
+  test?: React.ReactNode;
 }) {
   const ex = exercise;
   // The first set not ticked yet is the one to do now.
@@ -140,7 +145,7 @@ export function SetLogger({
       <div className="ip-wk-title">
         <h2>{ex.exerciseName}</h2>
         <span className="ip-wk-meta">
-          {ex.sets.length} sets · {ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"} · rest {ex.restSeconds} s
+          {test ? "Test" : `${ex.sets.length} sets`} · {ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"} · rest {ex.restSeconds} s
           {lastTime ? ` · last time ${lastTime}` : ""}
         </span>
       </div>
@@ -148,7 +153,7 @@ export function SetLogger({
       {ex.notes && <div className="ip-wk-note">{ex.notes}</div>}
       {gearWarning && <div className="ip-wk-note is-warn">This uses gear you marked as taken today. Swap it for a free-gear option.</div>}
 
-      <div className="ip-wk-sets">
+      {test ?? <div className="ip-wk-sets">
         <div className="ip-wk-set is-head" aria-hidden>
           <span>Set</span><span>{unit}</span><span>Reps</span><span>RPE</span><span /><span />
         </div>
@@ -166,11 +171,11 @@ export function SetLogger({
             </button>
           </div>
         ))}
-      </div>
+      </div>}
 
       <div className="ip-wk-row">
-        <Button size="sm" variant="ghost" icon={Plus} onClick={onAddSet}>Add set</Button>
-        <Button size="sm" variant="ghost" icon={ArrowRightLeft} onClick={onSwap}>Gear taken? Swap</Button>
+        {!test && <Button size="sm" variant="ghost" icon={Plus} onClick={onAddSet}>Add set</Button>}
+        {!test && <Button size="sm" variant="ghost" icon={ArrowRightLeft} onClick={onSwap}>Gear taken? Swap</Button>}
         <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={onRemoveExercise}>Remove</Button>
       </div>
 

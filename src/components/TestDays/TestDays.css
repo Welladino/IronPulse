@@ -13,3 +13,4 @@
 /* The earlier test day and the change column sit on a grey band, so the latest column stands out. */
 .ip-td-table th.is-base, .ip-td-table td.is-base, .ip-td-table th.is-chg, .ip-td-table td.is-chg { background: var(--surface-2); }
 .ip-td-table th.is-base, .ip-td-table td.is-base { color: var(--ink-muted); }
+.ip-td-when { display: block; font-family: var(--font-sans, inherit); font-size: 11px; color: var(--ink-faint); }

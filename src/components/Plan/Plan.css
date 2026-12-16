@@ -465,3 +465,11 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-calday li:first-child { border-top: 0; }
 .ip-pl-calday li b { font-weight: 700; }
 .ip-pl-calday li small { color: var(--ink-muted); font-size: 13px; text-align: right; }
+
+/* Tracks step, card 2: the test days row and its pop-up. */
+.ip-pl-track-ic.is-t { background: var(--volt-soft); color: var(--volt-ink); }
+.ip-pl-tplan { display: grid; gap: var(--space-2); }
+.ip-pl-tplan-row { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md, 12px); background: var(--surface-2); }
+.ip-pl-tplan-h { display: flex; align-items: center; gap: var(--space-2); }
+.ip-pl-tplan-row p { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.ip-pl-tplan-row small { font-size: 12px; color: var(--ink-faint); }

@@ -3,7 +3,7 @@ import "../helpers/browser";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bodyFatNavy, bodyNumbers, buildNotes, estimated1RM, latestBody, waistToHeight } from "../../src/lib/body";
-import { TESTS, areaSummary, athleteNotes, compare, formatResult, hasResult, isLimited, latestMovement, nextTestWeek, parseTime, testById, testDue, testWeeks } from "../../src/lib/testDay";
+import { TESTS, areaSummary, athleteNotes, compare, formatResult, hasResult, isLimited, latestMovement, nextTestWeek, parseTime, recordFromSession, testById, testWeeks, withTestDay, DEFAULT_TESTING, FALLBACK_TEST_DAYS, isTestDay, testHistory, testPlanFor } from "../../src/lib/testDay";
 import { sessionOffset } from "../../src/lib/plan";
 import { createBlankProfile } from "../../src/lib/storage";
 import type { TestDayRecord } from "../../src/types";
@@ -56,23 +56,70 @@ describe("test days", () => {
     for (const t of TESTS) assert.ok(t.steps.length > 0, t.id);
   });
 
-  it("tests at the start of each default phase", () => {
+  it("has no test weeks until test days are turned on", () => {
     const p = createBlankProfile("T", 30, ["Strength"]);
+    assert.deepEqual(testWeeks(p.quarterPlan), []);
+    p.quarterPlan.testing = { ...DEFAULT_TESTING, enabled: true };
     assert.deepEqual(testWeeks(p.quarterPlan), [1, 4, 8, 11]);
+    p.quarterPlan.testing.when = "monthly";
+    assert.deepEqual(testWeeks(p.quarterPlan), [1, 5, 9]);
+    p.quarterPlan.currentWeek = 2;
+    assert.equal(nextTestWeek(p), 5);
   });
 
-  it("offers the baseline first, then only on test weeks", () => {
+  it("uses the AI's plan for a test week, else a default focus in turn", () => {
     const p = createBlankProfile("T", 30, ["Strength"]);
-    p.quarterPlan.currentWeek = 2;
-    assert.deepEqual(testDue(p), { week: 2, baseline: true });
-    const now = Date.parse("2026-12-16T12:00:00Z");
-    p.testDays = [{ id: "a", date: "2026-12-14", week: 2, results: {} }];
-    assert.equal(testDue(p, now), null);
-    p.quarterPlan.currentWeek = 4;
-    assert.deepEqual(testDue(p, now), { week: 4, baseline: false });
-    p.testDays.push({ id: "b", date: "2026-12-16", week: 4, results: {} });
-    assert.equal(testDue(p, now), null);
-    assert.equal(nextTestWeek(p), 8);
+    p.quarterPlan.testing = { ...DEFAULT_TESTING, enabled: true, days: { "4": { focus: "Mobility", tests: ["ankle", "thomas"] } } };
+    assert.deepEqual(testPlanFor(p.quarterPlan, 4), { plan: { focus: "Mobility", tests: ["ankle", "thomas"] }, byAi: true });
+    assert.equal(testPlanFor(p.quarterPlan, 1).byAi, false);
+    assert.equal(testPlanFor(p.quarterPlan, 8).plan, FALLBACK_TEST_DAYS[2]);
+    for (const d of FALLBACK_TEST_DAYS) for (const id of d.tests) assert.ok(testById.get(id), id);
+  });
+
+  it("follows each test over test days that differ", () => {
+    const recs: TestDayRecord[] = [
+      { id: "a", date: "2026-01-05", week: 1, results: { plank: { value: 60 } } },
+      { id: "b", date: "2026-01-26", week: 4, results: { ankle: { left: 9, right: 9 } } },
+      { id: "c", date: "2026-02-23", week: 8, results: { plank: { value: 75 } } },
+    ];
+    assert.deepEqual(testHistory(recs, "plank").map((h) => h.week), [1, 8]);
+    assert.equal(testHistory(recs, "hang").length, 0);
+  });
+
+  it("takes each movement check's newest result", () => {
+    const p = createBlankProfile("T", 30, ["Strength"]);
+    p.movement = { date: "2026-01-01", results: { ankle: { left: 8, right: 8 }, toetouch: { pass: false } } };
+    p.testDays = [{ id: "x", date: "2026-02-01", week: 4, results: { ankle: { left: 11, right: 10 } } }];
+    const m = latestMovement(p)!;
+    assert.equal(m.date, "2026-02-01");
+    assert.deepEqual(m.results.ankle, { left: 11, right: 10 });
+    assert.deepEqual(m.results.toetouch, { pass: false });
+  });
+
+  it("adds the test day on a spare day, or in place of the first session", () => {
+    const p = createBlankProfile("T", 30, ["Strength"]);
+    const day = (id: string) => ({ id, dayName: id, focus: "", exercises: [] });
+    const days = [day("a"), day("b"), day("c")];
+    const wd = { a: 0, b: 2, c: 4 };
+    p.quarterPlan.testing = { ...DEFAULT_TESTING, enabled: true };
+    assert.equal(withTestDay(p.quarterPlan, days, wd, 2).length, 3, "not a test week");
+    const added = withTestDay(p.quarterPlan, days, wd, 4);
+    assert.deepEqual(added.map((d) => d.id), ["a", "test_day", "b", "c"]);
+    assert.equal(added[1].weekday, 1);
+    assert.equal(added[1].exercises.length, FALLBACK_TEST_DAYS[1].tests.length);
+    assert.ok(added[1].exercises.every((e) => e.testId));
+    p.quarterPlan.testing.mode = "replace";
+    const replaced = withTestDay(p.quarterPlan, days, wd, 4);
+    assert.deepEqual(replaced.map((d) => d.id), ["test_day", "b", "c"]);
+    assert.ok(isTestDay(replaced[0]));
+  });
+
+  it("saves a finished test session as a test day record", () => {
+    const ex = (testId: string, test?: object) => ({ uid: testId, exerciseId: testId, exerciseName: testId, block: "Core" as const, primaryMuscles: [], equipment: null, restSeconds: 60, transitionRestSeconds: 60, sets: [], testId, test });
+    const rec = recordFromSession({ id: "s", dayName: "Test day", startedAt: "", weekNumber: 4, exercises: [ex("plank", { value: 80 }), ex("hang")] } as never, "2026-12-16");
+    assert.deepEqual(rec?.results, { plank: { value: 80 } });
+    assert.equal(rec?.week, 4);
+    assert.equal(recordFromSession({ id: "s", dayName: "Push", startedAt: "", exercises: [] } as never, "2026-12-16"), null);
   });
 
   it("compares results the right way round", () => {

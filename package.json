@@ -14,6 +14,7 @@
     "test:security": "tsx --test tests/security/*.test.ts",
     "test:ai:routine": "tsx tests/integration/routine.ts",
     "test:ai:coach": "tsx tests/integration/coach.ts",
+    "test:ai:testdays": "tsx tests/integration/testDays.ts",
     "test:skills": "tsx tests/integration/skills.ts"
   },
   "dependencies": {

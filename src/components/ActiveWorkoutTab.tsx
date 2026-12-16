@@ -8,6 +8,7 @@ import {
   LoggedWorkout,
   RoutineDay,
   SessionExercise,
+  TestResult,
   UserProfile,
 } from "../types";
 import {
@@ -22,15 +23,15 @@ import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
-import { WEEKDAYS, nextMonday, routineForWeek, scheduleForWeek, sessionOffset, todayWeekday, weekStartDate, weekdaysFor } from "../lib/plan";
+import { WEEKDAYS, isoDate, nextMonday, weekSessions, scheduleForWeek, sessionOffset, todayWeekday, weekStartDate, weekdaysFor } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
 import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
 import { RestTimer, SessionList, SetLogger } from "./Workout/session";
-import { TestDayRow, TestDaySession, TestPreviewPanel } from "./Workout/testDay";
+import { TestLogger } from "./Workout/testDay";
 import { FormCheckModal, YourFormSection } from "./Workout/formCheck";
-import { TESTS, testDue, testWeeks } from "../lib/testDay";
-import { LEGEND, PlanCalendarGrid, weekLayout } from "./Plan/PlanCalendar";
+import { demoIdFor, hasResult, recordFromSession, testById, testVideoUrl, withWeighIn } from "../lib/testDay";
+import { LEGEND, PlanCalendarGrid } from "./Plan/PlanCalendar";
 
 interface ActiveWorkoutTabProps {
   profile: UserProfile;
@@ -97,8 +98,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [formOpen, setFormOpen] = useState(false);
   /** Another week picked from the 12-week calendar, to look at (not to start). null = this week. */
   const [viewWeek, setViewWeek] = useState<number | null>(null);
-  /** The test day is on screen (it stays saved on the profile while you look at other days). */
-  const [testOpen, setTestOpen] = useState(() => !!profile.activeTest);
   const [logOpen, setLogOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Phone only: the day preview or the form demo, shown in a sheet from the bottom.
@@ -209,6 +208,21 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       const defaultReps = parseInt(pe.targetReps, 10) || 10;
       const last = getLastLoggedForExercise(pe.exerciseId, pe.exerciseName);
       const block = pe.block ?? classifyExerciseBlock(dbItem);
+      // A test records one result, not sets.
+      if (pe.testId) {
+        return {
+          uid: uid("sx"),
+          exerciseId: pe.exerciseId,
+          exerciseName: pe.exerciseName,
+          block,
+          primaryMuscles: dbItem?.primaryMuscles ?? ["other"],
+          equipment: dbItem?.equipment ?? null,
+          restSeconds: pe.restSeconds,
+          transitionRestSeconds: pe.transitionRestSeconds,
+          testId: pe.testId,
+          sets: [{ id: uid("set"), weight: 0, reps: 0, completed: false }],
+        };
+      }
 
       return {
         uid: uid("sx"),
@@ -387,6 +401,26 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             }
             return { ...s, [field]: Number(val) || 0 };
           }),
+        };
+      }),
+    }));
+  };
+
+  /** A test's result. A strength test's weight × reps also go on its one set (so they count as lifting);
+   *  other tests leave the set unticked, so a plank time never shows as "0 × 0" on a normal day. */
+  const handleUpdateTest = (exUid: string, patch: Partial<TestResult>) => {
+    updateSession((sess) => ({
+      ...sess,
+      exercises: sess.exercises.map((ex) => {
+        if (ex.uid !== exUid) return ex;
+        const test = { ...ex.test, ...patch };
+        const def = ex.testId ? testById.get(ex.testId) : undefined;
+        const demo = def ? demoIdFor(def, test.variant) : undefined;
+        return {
+          ...ex,
+          test,
+          exerciseId: demo ?? ex.exerciseId,
+          sets: ex.sets.map((s, i) => (i === 0 ? { ...s, completed: def?.kind === "strength" && hasResult(test), weight: def?.kind === "strength" ? test.weight ?? 0 : s.weight, reps: def?.kind === "strength" ? test.reps ?? 0 : s.reps } : s)),
         };
       }),
     }));
@@ -618,11 +652,12 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       exercises: session.exercises,
     };
 
-    onUpdateProfile((prev) => ({
-      ...prev,
-      workoutHistory: [workoutRecord, ...prev.workoutHistory],
-      activeSession: null,
-    }));
+    // A test day's results also go to the test day records (for Progress) and its weigh-in to the body check.
+    const test = recordFromSession(session, isoDate(new Date()));
+    onUpdateProfile((prev) => {
+      const next = { ...prev, workoutHistory: [workoutRecord, ...prev.workoutHistory], activeSession: null };
+      return test ? withWeighIn({ ...next, testDays: [...(prev.testDays ?? []), test] }, test) : next;
+    });
     setSheet(null);
     setLogOpen(false);
     setRestRunning(false);
@@ -632,7 +667,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   };
 
   // ------------------------------------------------------------ Derived values for both screens
-  const routineDays = routineForWeek(profile.quarterPlan, profile.routineDays, shownWeek);
+  const routineDays = weekSessions(profile.quarterPlan, profile.routineDays, shownWeek);
   const stripDayPrefix = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
 
   const tallyDay = (day: RoutineDay) => {
@@ -656,6 +691,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       10,
       Math.round(
         day.exercises.reduce((acc, pe) => {
+          if (pe.testId) return acc + 240; // about 4 minutes a test, with warm-up sets for the lifts
           const sets = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
           return acc + sets * (40 + (pe.restSeconds || 90) * activePhase.restMultiplier);
         }, 0) / 60
@@ -719,26 +755,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
 
   // An in-progress session's day is picked by default; otherwise the day that's up next.
   const sessionDayId = session ? session.dayId ?? "free" : null;
-  // A test day is offered once a routine exists: the baseline any time, then on each test week.
-  const due = routineDays.length > 0 && !otherWeek ? testDue(profile) : null;
-  // Looking at another week: show its test day if it's a test week, to see, not start.
-  const testShown = otherWeek ? routineDays.length > 0 && testWeeks(profile.quarterPlan).includes(shownWeek) : !!profile.activeTest || !!due;
-  const testWeek = otherWeek ? shownWeek : profile.activeTest?.week ?? due?.week ?? currentWeek;
-  const testBaseline = !(profile.testDays ?? []).length;
-  // On a test week, the test day takes the place of the week's first session.
-  const replacedDay = (() => {
-    if (!testShown) return null;
-    const { byWeekday, testAt } = weekLayout(profile, shownWeek);
-    return testAt >= 0 ? byWeekday[testAt][0] : null;
-  })();
-  const startTest = () => {
-    if (!profile.activeTest) onUpdateProfile((p) => ({ ...p, activeTest: { startedAt: new Date().toISOString(), week: testWeek, results: {} } }));
-    closePhoneSheet();
-    setViewWeek(null);
-    setTestOpen(true);
-  };
   const pickedId =
-    previewDayId && (previewDayId === "free" || (previewDayId === "test" && testShown) || routineDays.some((d) => d.id === previewDayId))
+    previewDayId && (previewDayId === "free" || routineDays.some((d) => d.id === previewDayId))
       ? previewDayId
       : sessionDayId && (sessionDayId === "free" || routineDays.some((d) => d.id === sessionDayId))
         ? sessionDayId
@@ -767,26 +785,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const closeSheet = () => setSheet(null);
   const toggleSheet = (s: Exclude<SheetKind, null>) => setSheet((cur) => (cur === s ? null : s));
 
-  // ------------------------------------------------------------ Test day
-  if (profile.activeTest && testOpen) {
-    return (
-      <>
-        <PageInfo eyebrow="Workout · test day" title="Test day">
-          <InfoSection label="What this is">
-            <p>Movement checks, one hard set of 5 on three lifts, four fitness tests and a weigh-in. Each test day is compared with your first one.</p>
-            <p>Skip anything you can't do safely. Your results save as you go, so you can leave and come back.</p>
-          </InfoSection>
-        </PageInfo>
-        <TestDaySession profile={profile} exerciseMap={exerciseMap} onUpdateProfile={onUpdateProfile} onDays={() => { setTestOpen(false); setShowDays(true); setPreviewDayId(profile.activeTest ? "test" : null); }} />
-      </>
-    );
-  }
-
   // ------------------------------------------------------------ Day picker (no session, or "Days" pressed mid-session)
   if (!session || showDays) {
     const inProgress = session
       ? {
-          done: session.exercises.reduce((a, ex) => a + ex.sets.filter((s) => s.completed).length, 0),
+          done: session.exercises.reduce((a, ex) => a + (ex.testId ? (hasResult(ex.test) ? ex.sets.length : 0) : ex.sets.filter((s) => s.completed).length), 0),
           total: session.exercises.reduce((a, ex) => a + ex.sets.length, 0),
         }
       : null;
@@ -817,9 +820,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   );
                 })();
     // The main button: start the picked day, resume the session, or ask before replacing it.
-    const startButton = pickedId === "test" ? (
-      <Button variant="primary" icon={Play} onClick={startTest}>{profile.activeTest ? "Resume test day" : "Start test day"}</Button>
-    ) : session ? (
+    const startButton = session ? (
       pickedId === sessionDayId ? (
         <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePhoneSheet(); }}>Resume session</Button>
       ) : (
@@ -863,7 +864,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   onPick={(p) => {
                     setCalOpen(false);
                     setViewWeek(p.week === currentWeek ? null : p.week);
-                    setPreviewDayId(p.test ? "test" : p.days[0].day.id);
+                    setPreviewDayId(p.days[0].day.id);
                     if (phone) setPhoneSheet("preview");
                   }}
                 />
@@ -881,9 +882,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   </span>
                   <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
                 </div>
-              )}
-              {testShown && (
-                <TestDayRow profile={profile} week={otherWeek ? shownWeek : undefined} pressed={pickedId === "test"} baseline={testBaseline} replaces={replacedDay ? `${replacedDay.key} · ${stripDayPrefix(replacedDay.day.dayName)}` : undefined} onPick={() => { setPreviewDayId("test"); if (phone) setPhoneSheet("preview"); }} />
               )}
               {routineDays.length === 0 && (
                 <div className="ip-wk-empty">
@@ -905,7 +903,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                       {top.length > 0 && <span className="ip-wk-tags">{top.map(([m]) => <span key={m}>{formatMuscleName(m)}</span>)}</span>}
                     </span>
                     <span className="ip-wk-day-side">
-                      {day.id === replacedDay?.day.id && <Tag tone="volt">Test day instead</Tag>}
                       {day.id === upNextId && !otherWeek && <Tag tone="volt">Up next</Tag>}
                       <Tag tone={recoveryOf(day)} dot>{RECOVERY_LABEL[recoveryOf(day)]}</Tag>
                       <span>{lastDone(day)}</span>
@@ -959,7 +956,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             ) : (
               <>
                 <span className="ip-wk-sum">
-                  {pickedId === "test" ? `${TESTS.length} tests · ~45 min` : pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
+                  {pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
                 </span>
                 {startButton}
               </>
@@ -969,9 +966,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           phoneSheetOpen={phoneSheet === "preview"}
           onPhoneSheetClose={closePhoneSheet}
           phoneSheetFoot={<>{pickedDay && dayActions}<span className="ip-wk-grow" />{startButton}</>}
-          right={pickedId === "test" ? (
-            <TestPreviewPanel profile={profile} week={testWeek} baseline={testBaseline && !otherWeek} />
-          ) : (
+          right={(
             <>
               <DayPreviewPanel
                 day={pickedDay}
@@ -999,7 +994,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                 today={today}
                 doneIds={doneIds}
                 onApply={applyMove}
-                onShorter={pickedDay ? () => {
+                onShorter={pickedDay && !pickedDay.exercises.some((e) => e.testId) ? () => {
                   setMoveOpen(false);
                   const main = pickedDay.exercises.filter((e) => (e.section ?? "main") === "main").slice(0, 4);
                   handleStartDay({ ...pickedDay, exercises: (main.length ? main : pickedDay.exercises.slice(0, 4)).map((e) => ({ ...e, targetSets: Math.max(2, e.targetSets - 1) })) });
@@ -1019,7 +1014,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
 
   // ------------------------------------------------------------ Session
   const completedSetsCount = session.exercises.reduce(
-    (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
+    (acc, ex) => acc + (ex.testId ? (hasResult(ex.test) ? ex.sets.length : 0) : ex.sets.filter((s) => s.completed).length),
     0
   );
   const totalSetsCount = session.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
@@ -1034,6 +1029,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const safeIdx = session.exercises.length === 0 ? 0 : Math.min(activeExIdx, session.exercises.length - 1);
   const currentEx: SessionExercise | undefined = session.exercises[safeIdx];
   const currentDb = currentEx ? exerciseMap.get(currentEx.exerciseId) : undefined;
+  // On a test day: the test, for its own steps in the right panel.
+  const currentTest = currentEx?.testId ? testById.get(currentEx.testId) : undefined;
   const last = currentEx ? getLastLoggedForExercise(currentEx.exerciseId, currentEx.exerciseName) : null;
   const gearWarning =
     !!currentEx &&
@@ -1146,6 +1143,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               onUpdateSet={(setId, field, val) => handleUpdateSetValue(currentEx.uid, setId, field, val)}
               onAddSet={() => handleAddSet(currentEx.uid)}
               onRemoveSet={(setId) => handleRemoveSet(currentEx.uid, setId)}
+              test={currentEx.testId ? <TestLogger profile={profile} testId={currentEx.testId} result={currentEx.test} onChange={(patch) => handleUpdateTest(currentEx.uid, patch)} /> : undefined}
               onSwap={() => setSwapTarget(currentEx)}
               onRemoveExercise={() => {
                 handleRemoveExercise(currentEx.uid);
@@ -1250,8 +1248,10 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               name={currentEx.exerciseName}
               position={`Form demo · ${safeIdx + 1} of ${session.exercises.length}`}
               primaryMuscles={currentEx.primaryMuscles}
-              yourForm={<YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
-              headAction={<Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>}
+              yourForm={currentTest ? undefined : <YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
+              headAction={currentTest ? undefined : <Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>}
+              steps={currentTest?.steps}
+              videoQuery={currentTest ? testVideoUrl(currentTest, currentEx.test?.variant) : undefined}
             />
           ) : (
             <DayMusclePanel

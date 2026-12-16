@@ -1,14 +1,14 @@
-/* Profile step, cards 4 and 5: body and build (measured here), and movement (measured on test days). */
+/* Profile step, cards 4 and 5: body and build, and the movement checks. Both are measured here, not on test days. */
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, PersonStanding, Ruler } from "lucide-react";
 import type { BodyEntry, BodyProfile, BodySex, Lever, TestResult, UserProfile } from "../../types";
-import { uid } from "../../lib/storage";
-import { isoDate } from "../../lib/plan";
+import { getPhaseForWeek, uid } from "../../lib/storage";
+import { isoDate, nextMonday, weekStartDate } from "../../lib/plan";
 import {
   LEVER_OPTIONS, bodyFatNavy, bodyNumbers, buildNotes, fromLengthUnit, fromWeightUnit, latestBody, lengthUnit,
   round1, toLengthUnit, toWeightUnit, waistToHeight, whtrLabel,
 } from "../../lib/body";
-import { MOVEMENT_TESTS, testVideoUrl, formatResult, hasResult, isLimited, latestMovement, nextTestWeek } from "../../lib/testDay";
+import { MOVEMENT_TESTS, testVideoUrl, formatResult, hasResult, isLimited, latestMovement } from "../../lib/testDay";
 import { TestInputs } from "../Workout/testDay";
 import { cx } from "../ui/utils";
 import { Button, Modal, SegmentedControl, StatTile, Tag, Term, TextField, Tip } from "../ui";
@@ -210,11 +210,18 @@ function fromProfile(p: UserProfile) {
   };
 }
 
-/** Card 5: the latest movement results, from the check here or a test day. */
+/** The first day of the phase you're in, as YYYY-MM-DD. Movement is checked again once from then. */
+function phaseStart(p: UserProfile): string {
+  const qp = p.quarterPlan;
+  const ph = getPhaseForWeek(qp, qp.currentWeek);
+  return isoDate(weekStartDate(qp.startDate ?? nextMonday(), ph.startWeek));
+}
+
+/** Card 5: the latest movement checks. They're done here, and checking again is suggested at the start of each phase. */
 export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: Update }) {
   const [open, setOpen] = useState(false);
   const latest = latestMovement(profile);
-  const next = nextTestWeek(profile);
+  const due = !!latest && latest.date < phaseStart(profile) && isoDate(new Date()) >= phaseStart(profile);
   const lu = lengthUnit(profile.unit);
   const limited = latest ? MOVEMENT_TESTS.filter((t) => isLimited(t, latest.results[t.id])).length : 0;
   return (
@@ -223,9 +230,9 @@ export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUp
         num={5}
         title="Movement"
         sub={latest
-          ? `${limited} limited · checked ${shortDate(latest.date)}${next ? ` · checked again on test week ${next}` : ""}`
+          ? `${limited} limited · checked ${shortDate(latest.date)}${due ? " · new phase, worth checking again" : " · check again when a phase starts"}`
           : `Optional · ${MOVEMENT_TESTS.length} checks at home, about 10 minutes, no gear`}
-        aside={<Button size="sm" variant="primary" icon={PersonStanding} onClick={() => setOpen(true)}>{latest ? "Check again" : "Check now"}</Button>}
+        aside={<Button size="sm" variant={!latest || due ? "primary" : "secondary"} icon={PersonStanding} onClick={() => setOpen(true)}>{latest ? "Check again" : "Check now"}</Button>}
         flush
       >
         {latest ? (
@@ -243,7 +250,7 @@ export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUp
             })}
           </div>
         ) : (
-          <div className="ip-pl-empty-row">See how your ankles, hips, back and shoulders move. Each check shows you how to do it. Anything limited gets mobility work in your warm-ups. They're checked again on each <Term id="test-day">test day</Term>.</div>
+          <div className="ip-pl-empty-row">See how your ankles, hips, back and shoulders move. Each check shows you how to do it. Anything limited gets mobility work in your warm-ups. Check again at the start of each phase.</div>
         )}
       </PlanCard>
       <MovementModal open={open} onClose={() => setOpen(false)} profile={profile} onUpdate={onUpdate} />

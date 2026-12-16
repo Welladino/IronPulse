@@ -122,6 +122,8 @@ export interface PlannedExercise {
   notes?: string;
   /** Added or swapped by hand; kept through an AI rebuild when asked. */
   byHand?: boolean;
+  /** Set on a test day's movements: which test it is (see lib/testDay.ts). */
+  testId?: string;
   /** Where it sits in the session, and which track it comes from. */
   section?: "warmup" | "main" | "finisher";
   track?: string;
@@ -171,6 +173,29 @@ export interface QuarterPlanConfig {
   phaseRoutines?: Record<string, RoutineDay[]>;
   /** One-week changes from "Can't train today": week number → day id → new weekday, or "skip". */
   weekMoves?: Record<string, Record<string, number | "skip">>;
+  /** Test days, set on the Tracks page. Off unless turned on. */
+  testing?: TestingPlan;
+}
+
+/** Test days in the plan: when, whether they take a session's place, and what the AI planned for each. */
+export interface TestingPlan {
+  enabled: boolean;
+  /** "phase": the first week of each phase. "monthly": weeks 1, 5 and 9. */
+  when: "phase" | "monthly";
+  /** "add": on a spare day. "replace": instead of the week's first session. */
+  mode: "add" | "replace";
+  /** The AI's plan for each test week, by week number. A week without one uses a default focus. */
+  days?: Record<string, TestDayPlan>;
+  /** When the AI last planned them (ISO). */
+  plannedAt?: string;
+}
+
+/** One test day: its focus (e.g. mobility, strength) and the tests, by id (see lib/testDay.ts). */
+export interface TestDayPlan {
+  focus: string;
+  /** Why these tests, in a sentence. */
+  why?: string;
+  tests: string[];
 }
 
 export type ProgressionMode = "ease" | "same" | "block" | "switch" | "custom" | "ai";
@@ -231,6 +256,9 @@ export interface SessionExercise {
   transitionRestSeconds: number;
   notes?: string;
   sets: LoggedSet[];
+  /** On a test day: which test, and the result recorded instead of sets. */
+  testId?: string;
+  test?: TestResult;
 }
 
 export interface ActiveSession {
@@ -317,8 +345,6 @@ export interface UserProfile {
   body?: BodyProfile;
   /** Results of each test day, oldest first. */
   testDays?: TestDayRecord[];
-  /** A test day being done now. */
-  activeTest?: ActiveTestDay | null;
   /** Movement checks done on their own from the Profile step (test days also check movement). */
   movement?: { date: string; results: Record<string, TestResult> };
 }
@@ -375,12 +401,6 @@ export interface TestDayRecord {
   id: string;
   /** YYYY-MM-DD */
   date: string;
-  week: number;
-  results: Record<string, TestResult>;
-}
-
-export interface ActiveTestDay {
-  startedAt: string;
   week: number;
   results: Record<string, TestResult>;
 }

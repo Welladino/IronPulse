@@ -1,7 +1,7 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
 import { ArrowRight } from "lucide-react";
 import { UserProfile } from "../../types";
-import { WEEKDAYS, routineForWeek, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
+import { WEEKDAYS, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
 import { Button, Select, Tag, TermText, TextField } from "../ui";
 import { PlanCard } from "./parts";
 import { LEGEND, PlanCalendar } from "./PlanCalendar";
@@ -17,7 +17,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
   const qp = profile.quarterPlan;
   const own = new Set(weeksWithOwnRoutine(qp));
   const setQp = (patch: Partial<typeof qp>) => onUpdate((p) => ({ ...p, quarterPlan: { ...p.quarterPlan, ...patch } }));
-  const thisWeek = routineForWeek(qp, profile.routineDays, qp.currentWeek);
+  const thisWeek = weekSessions(qp, profile.routineDays, qp.currentWeek);
   const thisWeekdays = weekdaysFor(qp, thisWeek);
   const moved = qp.weekMoves?.[String(qp.currentWeek)] ?? {};
   const movedCount = Object.keys(moved).length;

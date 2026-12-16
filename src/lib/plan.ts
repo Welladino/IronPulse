@@ -22,7 +22,7 @@ import {
 } from "../types";
 import { classifyExerciseBlock, getCandidateExercisesForAI, getDefaultRestForBlock } from "./exerciseDb";
 import { uid } from "./storage";
-import { athleteNotes } from "./testDay";
+import { athleteNotes, isTestDay, withTestDay } from "./testDay";
 
 /* ---------- Options ---------- */
 
@@ -299,8 +299,14 @@ export function routineForWeek(qp: QuarterPlanConfig, base: RoutineDay[], week: 
  * This is how many sessions come before the given week. */
 export function sessionOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: number): number {
   let n = 0;
-  for (let w = 1; w < week; w++) n += routineForWeek(qp, base, w).length;
+  for (let w = 1; w < week; w++) n += weekSessions(qp, base, w).length;
   return n;
+}
+
+/** What's trained in a week: its routine days plus the test day on a test week. For showing and doing, not editing. */
+export function weekSessions(qp: QuarterPlanConfig, base: RoutineDay[], week: number): RoutineDay[] {
+  const days = routineForWeek(qp, base, week);
+  return withTestDay(qp, days, weekdaysFor(qp, days), week);
 }
 
 export function weeksWithOwnRoutine(qp: QuarterPlanConfig): number[] {
@@ -459,9 +465,12 @@ export async function requestProgression(p: UserProfile, prompt: string): Promis
 
 /** Weekday for each day: its own, else spread across the week. */
 export function weekdaysFor(qp: QuarterPlanConfig, days: RoutineDay[]): Record<string, number> {
-  const spread = SPREAD[Math.min(7, Math.max(1, days.length))] ?? SPREAD[3];
+  // The test day has its own weekday and doesn't count when spreading the others.
+  const plain = days.filter((d) => !isTestDay(d));
+  const spread = SPREAD[Math.min(7, Math.max(1, plain.length))] ?? SPREAD[3];
   const out: Record<string, number> = {};
-  days.forEach((d, i) => { out[d.id] = d.weekday ?? qp.dayWeekdays?.[d.id] ?? spread[i % spread.length]; });
+  plain.forEach((d, i) => { out[d.id] = d.weekday ?? qp.dayWeekdays?.[d.id] ?? spread[i % spread.length]; });
+  days.filter(isTestDay).forEach((d) => { out[d.id] = d.weekday ?? 0; });
   return out;
 }
 

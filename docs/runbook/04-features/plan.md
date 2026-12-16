@@ -12,7 +12,7 @@ Name, age, experience and units; goals and gear; injuries.
 - **Injuries:** where, how bad, what to avoid (optional), and "What's going on" in the user's own words. Click an injury to edit it. Switching one off keeps it but stops the AI working around it. All of this goes to the routine, swap and coach prompts.
 
 - **Body and build** (card 4, `Plan/BodyCards.tsx`, `lib/body.ts`): optional. A pop-up takes weight, height, waist and neck (hips for women), and works out waist-to-height ratio, a US Navy body-fat estimate, lean mass and FFMI. A Build tab asks whether thighs, arms and torso are short, average or long, and an Appetite tab asks two questions. One entry is kept per day; saving twice on one day replaces it. People on lbs see lbs and inches; everything is stored in kg and cm.
-- **Movement** (card 5): the 10 movement checks, marked OK or Limited. **Check now** opens a pop-up that goes through them one at a time, with how to do each; skipped checks keep their last result. Saved on `profile.movement`. The card shows whichever is newer: this check or the latest test day (`latestMovement`).
+- **Movement** (card 5): the 10 movement checks, marked OK or Limited. **Check now** opens a pop-up that goes through them one at a time, with how to do each; skipped checks keep their last result. Saved on `profile.movement`. A test day can recheck some of them; the card shows each check's newest result, from here or a test day (`latestMovement`). From the start of each phase, the card suggests checking again (the button turns lime).
 - Field help in these pop-ups is in "?" tips (`ui/Tip`, `TextField`'s `tip`), not lines under the labels.
 - Build, appetite, measurements and limited movements go to the routine and coach prompts as "Body and movement" (`athleteNotes` in `lib/testDay.ts`). Saving them does not mark the routine out of date.
 
@@ -26,6 +26,8 @@ A track is a kind of training: strength, yoga, cardio, rehab and so on (`TRACK_P
 - **Add-on:** the track adds a block to every session, e.g. prehab.
 - **Progression:** how the 12 weeks split into phases. `syncPhases()` turns it into phases that always cover weeks 1–12 with no gaps.
 - **Ask the AI:** describe what you want, and `aiPlanProgression` suggests phases.
+- **Test days** (a row at the end of card 2, `TestingModal`): off by default, with an on/off switch like a track. Its pop-up asks when (`phase`: the first week of each phase; `monthly`: weeks 1, 5 and 9) and which day (`add`: the first weekday with no session; `replace`: instead of the week's first session), saved on `quarterPlan.testing` (`TestingPlan`). **Plan with AI** (`requestTestPlan` in `lib/testPlan.ts`, prompt `ai/prompts/testDays.ts`) gives each test week a focus (e.g. mobility, flexibility, strength, fitness) and 3–6 tests from the app's 18, to suit the goals, gear, injuries and movement limits, with tests coming back later so they can be compared. It's planned again after a whole-routine rebuild. Until then each test week uses a default focus in turn (`FALLBACK_TEST_DAYS`), marked "Default". Changing "when" drops the plan, since the weeks change.
+- The stored routine doesn't change: `weekSessions()` in `lib/plan.ts` adds the test day (`withTestDay`, id `test_day`) to each test week wherever a week's sessions are shown or started. So turning it on or off needs no rebuild.
 
 ## 3. Routine (`StepRoutine.tsx`, `PlanBuilder.tsx`)
 
@@ -43,6 +45,6 @@ If the AI answer can't be used, the user sees why and their profile and tracks s
 
 The 12 weeks laid out by date: the start week, which day trains what, and moving or skipping a day (`scheduleForWeek`, `applyMove`).
 
-Test weeks (the first week of each phase, `testWeeks` in `lib/testDay.ts`) are marked in lime on their first training day. The test day replaces that session.
+With test days on, the test day is a numbered session like any other (e.g. "D2 Test"), shown in lime, and its week is marked lime in the left column (`testWeeks` in `lib/testDay.ts`).
 
-The grid is `Plan/PlanCalendar.tsx`, shared with the Workout page. Each training square is a button: it opens a pop-up with that week's version of the day (sets include the phase's change), or for a test square, the tests and which session it replaces. (On the Workout page, tapping a day switches the day list to that week instead.) Lighter weeks are a mid-grey fill.
+The grid is `Plan/PlanCalendar.tsx`, shared with the Workout page. Each training square is a button: it opens a pop-up with that week's version of the day (sets include the phase's change), or for a test day, its tests and what each measures. (On the Workout page, tapping a day switches the day list to that week instead.) Lighter weeks are a mid-grey fill.

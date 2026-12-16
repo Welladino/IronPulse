@@ -7,6 +7,7 @@ import { progressionPrompt, ProgressionInput } from "./prompts/progression";
 import { swapPrompt, SwapInput } from "./prompts/swap";
 import { parseLogPrompt, ParseLogInput } from "./prompts/parseLog";
 import { coachPrompt, CoachInput } from "./prompts/coach";
+import { testDaysPrompt, TestDaysInput } from "./prompts/testDays";
 import { demoCoachReply } from "../demo/coach";
 import { isDemo } from "../demo/mode";
 
@@ -71,6 +72,21 @@ export async function aiPlanProgression(input: ProgressionInput) {
     summary: typeof data.summary === "string" ? data.summary : "",
     phases: arr<{ name?: string; weeks?: number; splitName?: string; light?: boolean; focus?: string }>(data.phases).slice(0, 8),
   };
+}
+
+/** The test days for the quarter: one per test week, with only known test ids. Weeks the AI leaves out are dropped. */
+export async function aiPlanTestDays(input: TestDaysInput): Promise<{ week: number; focus: string; why: string; tests: string[] }[]> {
+  const data = await askJson<{ days?: unknown[] }>(testDaysPrompt(input));
+  const ids = new Set(input.catalogue.map((t) => t.id));
+  const weeks = new Set(input.weeks.map((w) => w.week));
+  const out = arr<{ week?: unknown; focus?: unknown; why?: unknown; tests?: unknown }>(data.days).flatMap((d) => {
+    const week = Number(d.week);
+    const tests = [...new Set(arr<unknown>(d.tests).filter((t): t is string => typeof t === "string" && ids.has(t)))].slice(0, 8);
+    if (!weeks.has(week) || !tests.length) return [];
+    return [{ week, focus: typeof d.focus === "string" && d.focus.trim() ? d.focus.trim().slice(0, 40) : "Tests", why: typeof d.why === "string" ? d.why.trim().slice(0, 200) : "", tests }];
+  });
+  if (!out.length) throw new BridgeError("ai-bad-answer", "The AI didn't plan any test days. Try again.");
+  return out;
 }
 
 export async function aiSwapExercise(input: SwapInput) {

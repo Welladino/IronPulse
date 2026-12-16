@@ -7,6 +7,7 @@ import {
   STEP_ORDER, StepId, StepState, blankDays, hasRoutine, keepHandEdits, nextMonday, patchSetup, planSetup,
   plannedFromExercise, requestRoutine, routineForWeek, stepStates, syncPhases, trainingWeekdays, weekdaysFor, weeksWithOwnRoutine,
 } from "../../lib/plan";
+import { requestTestPlan, withTestPlan } from "../../lib/testPlan";
 import { Button, InfoFacts, InfoSection, PageInfo, Tag, useToast } from "../ui";
 import { cx } from "../ui/utils";
 import { ExercisePickerModal } from "../ExercisePickerModal";
@@ -191,6 +192,8 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         setEditWeek(null);
         setPickedPhase(null);
         setDayIdx(0);
+        // With test days on, the AI plans them again for the new phases. A failure keeps the old plan.
+        if (sqp.testing?.enabled) requestTestPlan(synced).then((d) => onUpdateProfile((p) => withTestPlan(p, d))).catch(() => undefined);
       } else if (scope === "day") {
         const i = req!.dayIdx;
         const list = daysForPhase(phaseIndexOf(phaseId));

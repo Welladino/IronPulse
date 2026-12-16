@@ -21,16 +21,19 @@
 - **Log in words:** type what was done ("3x8 at 60kg, last set hard") and the AI fills in the sets (`aiParseLog`).
 - At the end: how the joints felt (Pain-Free, Mild Tightness, Flared Up), then save. The workout goes into the history and syncs to the sheet.
 
-## Test days (`Workout/testDay.tsx`, `lib/testDay.ts`)
+## Calendar and session numbers
 
-- Once a routine exists, the day list shows a **Test day** row: the baseline any time until it's done, then on each test week (the first week of each phase: 1, 4, 8 and 11 by default) until that week's test is saved. On a test week the row says which session it replaces ("Instead of D1 this week"), and that day is tagged "Test day instead".
 - **12-week calendar** under the page title opens the same grid as Plan → Calendar. Tapping a day switches the day list to that week (`viewWeek`) and picks the day, so the right panel shows its movements with that week's phase. A day from another week can be started: the session is logged as that week (`weekNumber`) with that week's phase, and keeps it while it runs. Skip/move, freestyle and "Up next" are hidden for other weeks, and "Back to week N" returns to the current week. The right panel's week strip shows that week's sessions by weekday (`weekPlan`), with the picked one in lime and done days filled.
 - Sessions are numbered across the quarter (`sessionOffset` in `lib/plan.ts`): with 3 days a week, week 1 is D1–D3 and week 12 is D34–D36. The Plan → Routine step keeps D1–D3, because it edits the weekly template.
-- 18 tests in four areas: 10 movement checks (including a side squat for the groin) (cm or OK / Limited, per side where it matters), one hard set of 5 on a squat, press and hinge (estimated 1RM, Epley), push-ups, plank, dead hang, 1 km row, and a weigh-in.
-- Strength tests, push-ups and the cardio test have other versions (`variants`), e.g. a trap-bar deadlift for anyone who can't do a Romanian deadlift. A result is only compared with the same version. Any test can be skipped.
-- Tests show demo photos where the exercise library has a true match for the version picked (`demo` on each test, `demoIdFor`), and every test has a YouTube link (`testVideoUrl`, with a specific search for the movement checks). The Profile's movement check pop-up has the same link.
-- It runs like a session: the list on the left, one test at a time in the logger, how to do it on the right (a bottom sheet on phones). Results save on the profile as you go (`activeTest`), so you can leave and come back. A normal session in progress is left alone.
-- **Finish** saves a `TestDayRecord` to `testDays` on the profile and adds the weigh-in to the body check. Both sync to the sheet inside the profile's JSON, so the script needs no change.
+
+## Test days (`Workout/testDay.tsx`, `lib/testDay.ts`)
+
+- Test days come only from the Test days row in Plan → Tracks (`quarterPlan.testing`). On a test week the test day ("Test day · Mobility") is in the day list like any other day, with its own D-number; it can be moved or skipped, but not shortened.
+- Each test day has the tests the AI planned for that week (`testPlanFor`), from 18: 10 movement checks (cm or OK / Limited, per side where it matters), one hard set of 5 on a squat, press and hinge (estimated 1RM, Epley), push-ups, plank, dead hang, 1 km row, and a weigh-in.
+- Each test is a movement in the session (`PlannedExercise.testId`), with demo photos where the exercise library has a true match for the version picked (`demoIdFor`) and the test's own steps and YouTube link in the right panel. Instead of sets, the logger shows the result to record (`TestLogger`): weight × reps, reps, seconds or a time, with pass rules, estimated 1RM and how it compares with the first time. There's no form check button on a test day.
+- Strength tests, push-ups and the cardio test have other versions (`variants`), e.g. a trap-bar deadlift. A result is only compared with the same version. Any test can be skipped.
+- The result is saved on the session movement (`SessionExercise.test`). A strength result also fills its one set, so it counts as lifting; other tests leave the set unticked, so a plank time never shows as "0 × 0" on a normal day.
+- **Finish** saves the workout as usual, plus a `TestDayRecord` in `testDays` (`recordFromSession`) for the Progress card, and the weigh-in goes on the body check (`withWeighIn`). All of it syncs inside the profile's JSON, so the script needs no change.
 
 ## Units
 

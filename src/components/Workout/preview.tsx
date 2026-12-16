@@ -3,6 +3,8 @@ import React, { useMemo } from "react";
 import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, ListOrdered, PersonStanding, Watch } from "lucide-react";
 import { ExerciseDBItem, HealthData, LoggedWorkout, RoutineDay, WeightUnit } from "../../types";
 import { watchReadiness } from "../../lib/health";
+import { lengthUnit } from "../../lib/body";
+import { formatResult, hasResult, testById } from "../../lib/testDay";
 import { formatMuscleName } from "../../lib/exerciseDb";
 import {
   RECOVERY_LABEL,
@@ -119,6 +121,15 @@ export function DayPreviewPanel({
     ...(day ? [{ id: "wk-last", label: "Last time", icon: Clock }] : []),
   ];
   const totalSets = day ? day.exercises.reduce((a, pe) => a + Math.max(1, (pe.targetSets || 3) + setsDelta), 0) : 0;
+  const isTest = !!day?.exercises.some((pe) => pe.testId);
+  // A test's last result, from the newest logged test day that has it.
+  const lastTest = (id: string) => {
+    for (const w of [...history].sort((a, b) => b.date.localeCompare(a.date))) {
+      const ex = w.exercises.find((e) => e.testId === id && hasResult(e.test));
+      if (ex) return ex.test;
+    }
+    return undefined;
+  };
 
   return (
     <div key={day?.id ?? "free"} className="ip-wk-fade ip-wk-pv">
@@ -137,10 +148,22 @@ export function DayPreviewPanel({
 
       {day && (
         <section id="wk-plan" className="ip-wk-sec ip-secnav-target">
-          <div className="ip-wk-sec-h"><h3>Today's plan</h3><span>last time → today</span></div>
+          <div className="ip-wk-sec-h"><h3>{isTest ? "Test day" : "Today's plan"}</h3><span>{isTest ? "last result" : "last time → today"}</span></div>
           <div className="ip-wk-plan">
             {day.exercises.map((pe, i) => {
               const db = exerciseMap.get(pe.exerciseId);
+              const def = pe.testId ? testById.get(pe.testId) : undefined;
+              if (def) {
+                const was = lastTest(def.id);
+                return (
+                  <div key={pe.uid} className="ip-wk-prow">
+                    <span className="ip-wk-pn">{i + 1}</span>
+                    <ExerciseThumb exercise={db} name={pe.exerciseName} sizeClass="w-12 h-12" />
+                    <span className="ip-wk-pmain"><b>{pe.exerciseName}</b><span className="ip-wk-meta">{def.what}</span></span>
+                    <span className="ip-wk-pto"><span className="ip-wk-meta">{was ? `last ${formatResult(def, was, unit, lengthUnit(unit))}` : "First time"}</span></span>
+                  </div>
+                );
+              }
               const sets = Math.max(1, (pe.targetSets || 3) + setsDelta);
               const t = nextTarget(getLast(pe.exerciseId, pe.exerciseName), pe.targetReps, unit);
               return (
@@ -167,7 +190,7 @@ export function DayPreviewPanel({
                 </div>
               );
             })}
-            <div className="ip-wk-pfoot"><span>{day.exercises.length} movements · {totalSets} sets</span><span>~{minutes} min</span></div>
+            <div className="ip-wk-pfoot"><span>{isTest ? `${day.exercises.length} tests · one result each` : `${day.exercises.length} movements · ${totalSets} sets`}</span><span>~{minutes} min</span></div>
           </div>
         </section>
       )}

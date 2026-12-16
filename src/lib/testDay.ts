@@ -1,6 +1,7 @@
-/* Test days: a short set of checks at the start of each phase, compared with the first one (the baseline). */
-import type { QuarterPlanConfig, TestDayRecord, TestResult, UserProfile } from "../types";
-import { bodyNumbers, buildNotes, estimated1RM } from "./body";
+/* Tests: movement checks (done from the Profile) and test days (strength, fitness and a weigh-in),
+ * which are routine days added by the Testing card on the Tracks page. Each test is compared with the first one. */
+import type { ActiveSession, PlannedExercise, QuarterPlanConfig, RoutineDay, TestDayPlan, TestDayRecord, TestResult, TestingPlan, UserProfile } from "../types";
+import { bodyNumbers, buildNotes, estimated1RM, fromLengthUnit, fromWeightUnit } from "./body";
 
 export type TestArea = "movement" | "strength" | "fitness" | "body";
 export type TestKind =
@@ -206,29 +207,104 @@ function formatValue(def: TestDef, r: TestResult, unit: string, lengthUnit: stri
 
 /* ---------- When tests happen ---------- */
 
-/** The first week of each phase. With the default phases: weeks 1, 4, 8 and 11. */
+export const DEFAULT_TESTING: TestingPlan = { enabled: false, when: "phase", mode: "add" };
+
+/** Test weeks: none unless test days are on. "phase": the first week of each phase (1, 4, 8, 11 by default). */
 export function testWeeks(qp: QuarterPlanConfig): number[] {
+  const t = qp.testing;
+  if (!t?.enabled) return [];
+  return testWeeksFor(qp, t.when);
+}
+
+export function testWeeksFor(qp: QuarterPlanConfig, when: TestingPlan["when"]): number[] {
+  if (when === "monthly") return [1, 5, 9];
   return [...new Set(qp.phases.map((p) => p.startWeek))].filter((w) => w >= 1 && w <= 12).sort((a, b) => a - b);
-}
-
-const DAY = 86_400_000;
-
-/** Whether this week's test is done. Weeks restart each quarter, so only a recent record counts. */
-function doneThisWeek(records: TestDayRecord[], week: number, now = Date.now()) {
-  return records.some((r) => r.week === week && now - new Date(r.date).getTime() < 21 * DAY);
-}
-
-/** The test day to offer now: the baseline any time until it's done, then once on each test week. */
-export function testDue(p: UserProfile, now = Date.now()): { week: number; baseline: boolean } | null {
-  const records = p.testDays ?? [];
-  const week = p.quarterPlan.currentWeek;
-  if (!records.length) return { week, baseline: true };
-  if (testWeeks(p.quarterPlan).includes(week) && !doneThisWeek(records, week, now)) return { week, baseline: false };
-  return null;
 }
 
 export function nextTestWeek(p: UserProfile): number | null {
   return testWeeks(p.quarterPlan).find((w) => w > p.quarterPlan.currentWeek) ?? null;
+}
+
+export const TEST_DAY_ID = "test_day";
+export const isTestDay = (d: { id: string }) => d.id === TEST_DAY_ID;
+
+/** Used until the AI plans the test days: each one has its own focus, in turn. */
+export const FALLBACK_TEST_DAYS: TestDayPlan[] = [
+  { focus: "Strength", tests: ["squat5", "press5", "hinge5", "weighin"] },
+  { focus: "Mobility", tests: ["ankle", "deepsquat", "overhead", "thomas", "hips9090"] },
+  { focus: "Fitness", tests: ["pushups", "plank", "hang", "row1k"] },
+  { focus: "Flexibility", tests: ["toetouch", "slr", "backscratch", "turn", "groin"] },
+];
+
+/** The plan for a test week: the AI's if it made one, else the default focus for that place in the order. */
+export function testPlanFor(qp: QuarterPlanConfig, week: number): { plan: TestDayPlan; byAi: boolean } {
+  const own = qp.testing?.days?.[String(week)];
+  if (own?.tests.length) return { plan: own, byAi: true };
+  const i = Math.max(0, testWeeks(qp).indexOf(week));
+  return { plan: FALLBACK_TEST_DAYS[i % FALLBACK_TEST_DAYS.length], byAi: false };
+}
+
+const blockOf = (t: TestDef): PlannedExercise["block"] =>
+  t.area === "strength" ? "Compound" : t.area === "movement" ? "Rehab & Mobility" : t.kind === "time" ? "Stamina & Cardio" : "Core";
+
+/** A test day as a routine day: one movement per test, with its demo where the library has one. */
+export function testRoutineDay(plan: TestDayPlan, weekday: number): RoutineDay {
+  const exercises: PlannedExercise[] = plan.tests.flatMap((id) => {
+    const t = testById.get(id);
+    if (!t) return [];
+    return [{
+      uid: `test_${t.id}`,
+      exerciseId: demoIdFor(t) ?? `test_${t.id}`,
+      exerciseName: t.name,
+      block: blockOf(t),
+      targetSets: 1,
+      targetReps: "test",
+      restSeconds: t.area === "strength" ? 180 : t.area === "movement" ? 30 : 120,
+      transitionRestSeconds: 120,
+      section: "main",
+      testId: t.id,
+    }];
+  });
+  return { id: TEST_DAY_ID, dayName: `Test day · ${plan.focus}`, focus: plan.why ?? `${plan.focus} tests, compared with the last time you did each one`, exercises, weekday };
+}
+
+/** A week's days with its test day: in place of the first session, or on the first spare weekday. */
+export function withTestDay(qp: QuarterPlanConfig, days: RoutineDay[], weekdays: Record<string, number>, week: number): RoutineDay[] {
+  const t = qp.testing;
+  if (!t?.enabled || !testWeeks(qp).includes(week)) return days;
+  const { plan } = testPlanFor(qp, week);
+  const sorted = [...days].sort((a, b) => (weekdays[a.id] ?? 0) - (weekdays[b.id] ?? 0));
+  if (t.mode === "replace" && sorted.length) {
+    const first = sorted[0];
+    return days.map((d) => (d.id === first.id ? testRoutineDay(plan, weekdays[first.id] ?? 0) : d));
+  }
+  const used = new Set(days.map((d) => weekdays[d.id]));
+  const free = [0, 1, 2, 3, 4, 5, 6].find((w) => !used.has(w)) ?? 6;
+  const at = days.findIndex((d) => (weekdays[d.id] ?? 0) > free);
+  const test = testRoutineDay(plan, free);
+  return at < 0 ? [...days, test] : [...days.slice(0, at), test, ...days.slice(at)];
+}
+
+/* ---------- Saving a test day ---------- */
+
+/** The test results of a finished session, as a test day record (null if it had no tests with a result). */
+export function recordFromSession(session: ActiveSession, date: string): TestDayRecord | null {
+  const results: Record<string, TestResult> = {};
+  for (const ex of session.exercises) if (ex.testId && hasResult(ex.test)) results[ex.testId] = ex.test!;
+  if (!Object.keys(results).length) return null;
+  return { id: `test_${Date.now().toString(36)}`, date, week: session.weekNumber ?? 1, results };
+}
+
+/** Adds a test day's weigh-in to the body check, merged into that day's entry if there is one. */
+export function withWeighIn(p: UserProfile, record: TestDayRecord): UserProfile {
+  const w = record.results.weighin;
+  if (!w || !(w.weight || w.value)) return p;
+  const body = p.body ?? { entries: [] };
+  const same = body.entries.find((e) => e.date === record.date);
+  const entry = { ...(same ?? { id: `body_${Date.now().toString(36)}`, date: record.date }) };
+  if (w.weight) entry.weightKg = fromWeightUnit(w.weight, p.unit);
+  if (w.value) entry.waistCm = fromLengthUnit(w.value, p.unit);
+  return { ...p, body: { ...body, entries: [...body.entries.filter((e) => e.date !== record.date), entry].sort((a, b) => a.date.localeCompare(b.date)) } };
 }
 
 /* ---------- Comparing ---------- */
@@ -265,6 +341,11 @@ export function compare(def: TestDef, before?: TestResult, after?: TestResult): 
 }
 
 /** Better / same / worse counts for one area, between the baseline and the latest test day. */
+/** Each test's results over time, oldest first (only test days that have it). */
+export function testHistory(records: TestDayRecord[], id: string): { date: string; week: number; r: TestResult }[] {
+  return records.filter((rec) => hasResult(rec.results[id])).map((rec) => ({ date: rec.date, week: rec.week, r: rec.results[id] }));
+}
+
 export function areaSummary(area: TestArea, base: TestDayRecord, latest: TestDayRecord) {
   const out = { better: 0, same: 0, worse: 0 };
   for (const def of TESTS.filter((t) => t.area === area)) {
@@ -276,12 +357,18 @@ export function areaSummary(area: TestArea, base: TestDayRecord, latest: TestDay
 
 export const MOVEMENT_TESTS = TESTS.filter((t) => t.area === "movement");
 
-/** The newest movement results: from the Profile step's own check or the latest test day, whichever is newer. */
+/** The newest movement results, per check: from the Profile step's own check or a test day. */
 export function latestMovement(p: UserProfile): { date: string; results: Record<string, TestResult> } | null {
-  const fromTests = [...(p.testDays ?? [])].reverse().find((r) => MOVEMENT_TESTS.some((t) => hasResult(r.results[t.id])));
-  const own = p.movement && MOVEMENT_TESTS.some((t) => hasResult(p.movement!.results[t.id])) ? p.movement : null;
-  if (own && (!fromTests || own.date >= fromTests.date)) return own;
-  return fromTests ? { date: fromTests.date, results: fromTests.results } : null;
+  // Each check's newest result, from the Profile's own check or a test day that included it. The date is the newest.
+  const sources = [...(p.movement ? [p.movement] : []), ...(p.testDays ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  let date = "";
+  const results: Record<string, TestResult> = {};
+  for (const s of sources) {
+    for (const t of MOVEMENT_TESTS) {
+      if (hasResult(s.results[t.id])) { results[t.id] = s.results[t.id]; if (s.date > date) date = s.date; }
+    }
+  }
+  return date ? { date, results } : null;
 }
 
 /** Movement checks that showed a limit most recently, for the profile and AI prompts. */
@@ -298,6 +385,6 @@ export function athleteNotes(p: UserProfile): string[] {
   if (n.whtr) out.push(`Waist-to-height ratio ${n.whtr.toFixed(2)}`);
   if (n.bodyFat) out.push(`Body fat about ${Math.round(n.bodyFat)}% (tape estimate)`);
   const limits = movementLimits(p);
-  if (limits.length) out.push(`Limited on the latest test day: ${limits.join(", ")}`);
+  if (limits.length) out.push(`Limited in the latest movement check: ${limits.join(", ")}`);
   return out;
 }

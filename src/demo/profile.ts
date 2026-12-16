@@ -1,9 +1,18 @@
 /* The demo's sample athlete, "Alex (demo)": a three-day routine, six weeks of training,
  * Apple Watch data, a knee note and a short coach chat. Built fresh in memory each time. */
-import { AppStore, ChatMessage, HealthData, LoggedWorkout, PlannedExercise, RoutineDay, SessionExercise, UserProfile } from "../types";
+import { AppStore, ChatMessage, HealthData, LoggedWorkout, PlannedExercise, RoutineDay, SessionExercise, TestDayPlan, UserProfile } from "../types";
 import { calculateVolume, createBlankProfile } from "../lib/storage";
 import { isoDate, nextMonday } from "../lib/plan";
+import { DEFAULT_TESTING, testRoutineDay } from "../lib/testDay";
 import { DEMO_CHAT } from "./coach";
+
+/** The demo's test days, as the AI might plan them: a different focus each time, with tests coming back later. */
+const DEMO_TEST_DAYS: Record<string, TestDayPlan> = {
+  "1": { focus: "Strength and fitness", why: "A starting point for your main lifts and how long you can keep going.", tests: ["squat5", "press5", "hinge5", "pushups", "plank", "weighin"] },
+  "4": { focus: "Mobility", why: "Your left knee gets achy in deep squats, so this checks the ankles and hips around it.", tests: ["ankle", "thomas", "hips9090", "pushups", "plank", "weighin"] },
+  "8": { focus: "Strength", why: "A new phase starts, so the lifts are tested again against week 1.", tests: ["squat5", "press5", "hinge5", "hang", "weighin"] },
+  "11": { focus: "Mobility and flexibility", why: "The last phase: see whether the ankle and hip work paid off.", tests: ["ankle", "thomas", "hips9090", "toetouch", "slr", "hang"] },
+};
 
 type Lift = { id: string; name: string; block: PlannedExercise["block"]; muscles: string[]; equipment: string; sets: number; reps: string; rest: number; start: number; step: number; repsDone: number };
 
@@ -74,11 +83,13 @@ export function buildDemoStore(): AppStore {
     startDate: isoDate(start),
     setup: { you: true, tracks: true, calendar: true },
     dayWeekdays: Object.fromEntries(DAYS.map((d) => [d.id, d.weekday])),
+    // Test days on: weeks 1, 4, 8 and 11, on Tuesday (the first spare day).
+    testing: { ...DEFAULT_TESTING, enabled: true, plannedAt: start.toISOString(), days: DEMO_TEST_DAYS },
   };
   profile.injuries = [{ id: "demo_knee", area: "Left Knee", severity: "Mild", notes: "Achy after deep squats", active: true }];
 
   // Body check and two test days (weeks 1 and 4), so the Profile cards and the Progress card have something to show.
-  const weekDay = (week: number) => { const d = new Date(start); d.setDate(d.getDate() + (week - 1) * 7); return isoDate(d); };
+  const weekDay = (week: number, weekday = 0) => { const d = new Date(start); d.setDate(d.getDate() + (week - 1) * 7 + weekday); return isoDate(d); };
   profile.body = {
     heightCm: 178,
     sex: "male",
@@ -89,27 +100,27 @@ export function buildDemoStore(): AppStore {
     build: { thighs: "long", arms: "average", torso: "average" },
     appetite: { gain: "easily", hunger: "average" },
   };
+  // Movement checks are done on the Profile; test days hold strength, fitness and the weigh-in.
+  // The movement check from the Profile in week 1; the week 4 test day rechecks ankles and hips.
+  const movement = { ankle: { left: 10, right: 6 }, overhead: { pass: false }, backscratch: { passLeft: true, passRight: true }, turn: { passLeft: true, passRight: false },
+    thomas: { passLeft: false, passRight: false }, slr: { passLeft: true, passRight: true }, hips9090: { passLeft: true, passRight: false }, toetouch: { pass: true }, deepsquat: { pass: false } };
+  profile.movement = { date: weekDay(1), results: movement };
+  // Test days 1 and 4 have different focuses; push-ups, plank and the weigh-in come back, so Progress can compare them.
   profile.testDays = [
-    { id: "demo_test1", date: weekDay(1), week: 1, results: {
-      ankle: { left: 10, right: 6 }, overhead: { pass: false }, backscratch: { passLeft: true, passRight: true }, turn: { passLeft: true, passRight: false },
-      thomas: { passLeft: false, passRight: false }, slr: { passLeft: true, passRight: true }, hips9090: { passLeft: true, passRight: false }, toetouch: { pass: true }, deepsquat: { pass: false },
+    { id: "demo_test1", date: weekDay(1, 1), week: 1, results: {
       squat5: { weight: 80, reps: 5 }, press5: { weight: 60, reps: 5 }, hinge5: { weight: 90, reps: 6 },
-      pushups: { value: 24 }, plank: { value: 75 }, hang: { value: 40 }, row1k: { value: 262 }, weighin: { weight: 83.4, value: 88 },
+      pushups: { value: 24 }, plank: { value: 75 }, weighin: { weight: 83.4, value: 88 },
     } },
-    { id: "demo_test4", date: weekDay(4), week: 4, results: {
-      ankle: { left: 11, right: 8 }, overhead: { pass: false }, backscratch: { passLeft: true, passRight: true }, turn: { passLeft: true, passRight: true },
-      thomas: { passLeft: false, passRight: true }, slr: { passLeft: true, passRight: true }, hips9090: { passLeft: true, passRight: true }, toetouch: { pass: true }, deepsquat: { pass: false },
-      squat5: { weight: 85, reps: 5 }, press5: { weight: 62.5, reps: 5 }, hinge5: { weight: 95, reps: 6 },
-      pushups: { value: 27 }, plank: { value: 90 }, hang: { value: 38 }, row1k: { value: 255 }, weighin: { weight: 82.6, value: 86.5 },
+    { id: "demo_test4", date: weekDay(4, 1), week: 4, results: {
+      ankle: { left: 11, right: 8 }, thomas: { passLeft: false, passRight: true }, hips9090: { passLeft: true, passRight: true },
+      pushups: { value: 27 }, plank: { value: 90 }, weighin: { weight: 82.6, value: 86.5 },
     } },
   ];
 
-  // Six weeks, three sessions a week. On the test weeks (1 and 4) the test day takes Monday's Push A,
-  // so those weeks have two sessions; a day never has both. Weights climb every other week.
+  // Six weeks, three sessions a week, plus a test day on Tuesday of weeks 1 and 4. Weights climb every other week.
   const history: LoggedWorkout[] = [];
   for (let week = 1; week <= WEEKS_DONE; week++) {
     DAYS.forEach((d, di) => {
-      if ((week === 1 || week === 4) && di === 0) return;
       const date = at(week, d.weekday, 18);
       const exercises: SessionExercise[] = d.lifts.map((l, li) => {
         const weight = round(l.start + l.step * Math.floor((week - 1) / 2) * (week === 4 ? 0.5 : 1), l.step < 1 ? 0.5 : l.step);
@@ -142,6 +153,24 @@ export function buildDemoStore(): AppStore {
         exercises,
       });
     });
+  }
+  // The test days as logged sessions: one result per test, as the Workout page saves them.
+  for (const rec of profile.testDays) {
+    const plan = testRoutineDay(DEMO_TEST_DAYS[String(rec.week)], 1);
+    const exercises: SessionExercise[] = plan.exercises.map((e) => ({
+      uid: `sx_${rec.id}_${e.testId}`,
+      exerciseId: e.exerciseId,
+      exerciseName: e.exerciseName,
+      block: e.block,
+      primaryMuscles: [],
+      equipment: null,
+      restSeconds: e.restSeconds,
+      transitionRestSeconds: e.transitionRestSeconds,
+      testId: e.testId,
+      test: rec.results[e.testId!],
+      sets: [{ id: `set_${rec.id}_${e.testId}`, weight: rec.results[e.testId!]?.weight ?? 0, reps: rec.results[e.testId!]?.reps ?? 0, completed: e.block === "Compound" && !!rec.results[e.testId!] }],
+    }));
+    history.push({ id: `demo_${rec.id}`, date: at(rec.week, 1, 18).toISOString(), dayName: plan.dayName, weekNumber: rec.week, jointComfort: "Pain-Free", durationMinutes: 32, totalVolume: calculateVolume({ exercises }), exercises });
   }
   profile.workoutHistory = history.sort((a, b) => b.date.localeCompare(a.date));
 

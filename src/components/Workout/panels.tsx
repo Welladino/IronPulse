@@ -231,6 +231,8 @@ export function FormDemoPanel({
   primaryMuscles,
   yourForm,
   headAction,
+  steps: ownSteps,
+  videoQuery,
 }: {
   exercise?: ExerciseDBItem;
   name: string;
@@ -240,10 +242,14 @@ export function FormDemoPanel({
   yourForm?: React.ReactNode;
   /** A button next to Video in the header, e.g. Form check. */
   headAction?: React.ReactNode;
+  /** Steps to show instead of the library's, e.g. a test's. */
+  steps?: string[];
+  /** A YouTube link to use instead of "<name> proper form". */
+  videoQuery?: string;
 }) {
   const primary = exercise?.primaryMuscles?.length ? exercise.primaryMuscles : primaryMuscles.filter((m) => m !== "other");
   const secondary = (exercise?.secondaryMuscles ?? []).filter((m) => !primary.includes(m));
-  const steps = exercise?.instructions ?? [];
+  const steps = ownSteps ?? exercise?.instructions ?? [];
   const facts = [
     ["Level", exercise?.level],
     ["Mechanic", exercise?.mechanic],
@@ -252,7 +258,7 @@ export function FormDemoPanel({
   ].filter(([, v]) => v) as [string, string][];
   const phone = useIsPhone();
   const [tab, setTab] = useState<"steps" | "muscles" | "form" | "video">("steps");
-  const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
+  const videoUrl = videoQuery ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
   const stepsSec = (
     <section className="ip-wk-sec">
       {!phone && <h3>How to do it</h3>}

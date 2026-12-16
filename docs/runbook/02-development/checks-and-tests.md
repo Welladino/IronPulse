@@ -31,6 +31,7 @@ npx tsc -p tests/tsconfig.json
 | `npm run test:skills` | `tests/integration/skills.ts` | Each AI skill's example file imports with the app's own importer. |
 | `npm run test:ai:routine` | `tests/integration/` | **Real Gemini call.** Builds a routine for a test profile, the way the Plan page does. Reports time, tokens and whether the app could use the answer. |
 | `npm run test:ai:coach` | `tests/integration/` | **Real Gemini call.** One coach reply, with a count of Markdown in it. |
+| `npm run test:ai:testdays` | `tests/integration/` | **Real Gemini call.** Plans the test days for a test profile, the way Plan → Tracks does. Fails if a test week has no day, a day has too few or too many tests, or every day has the same focus. |
 
 The tests use Node's built-in test runner through `tsx`; there's no test framework to install. The security tests load the real `apps-script/Code.gs` in a sandbox with fake Google services (`tests/helpers/appsScript.ts`), so a change to the script is tested as-is.
 

@@ -38,6 +38,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | 2026-12-16 | [Template copy and empty start](notes/2026-12-16_template-copy-and-empty-start_note.md) | template-copy-and-empty-start |
 | 2026-12-16 | [Body check and test days](notes/2026-12-16_body-check-and-test-days_note.md) | body-check-and-test-days |
 | 2026-12-16 | [Form check](notes/2026-12-16_form-check_note.md) | form-check |
+| 2026-12-16 | [Test days in Tracks](notes/2026-12-16_test-days-in-tracks_note.md) | test-days-in-tracks |
 
 ## Archive index
 
