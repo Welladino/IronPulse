@@ -323,3 +323,33 @@
 .ip-wk-strip .is-picked span { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
 .ip-wk-strip .is-done span { background: var(--ink); color: var(--bg); box-shadow: none; }
 .ip-wk-strip span svg { width: 16px; height: 16px; }
+
+/* Form check: the tool sheet, the full prompt, and "Your form" in the right panel. */
+.ip-wk-fc-prompt { position: relative; max-height: 96px; overflow: hidden; padding: 10px 12px; border-radius: var(--radius-md, 12px); background: var(--surface-2); color: var(--ink-muted); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
+.ip-wk-fc-prompt::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, var(--surface-2)); }
+.ip-wk-fc-full { padding: 14px 16px; border-radius: var(--radius-md, 12px); background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ip-wk-fc-full mark { background: var(--volt-soft); color: var(--volt-ink); border-radius: 3px; padding: 0 2px; }
+.ip-wk-fc-parsed { display: grid; gap: 6px; }
+.ip-wk-fc-parsed > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.45; }
+.ip-wk-fc-parsed b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.ip-wk-fc-parsed .is-good b { color: var(--success); }
+.ip-wk-fc-parsed .is-fix b { color: var(--ember-ink); }
+.ip-wk-fc-parsed .is-safety b { color: var(--danger, var(--ember-ink)); }
+.ip-wk-fc-tips { margin: 0 0 var(--space-3); padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.ip-wk-fc-tips li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+.ip-wk-fc-hist { display: grid; gap: 10px; }
+.ip-wk-fc-item { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-md, 12px); background: var(--surface-1); box-shadow: var(--shadow-raised-sm); font-size: 13px; line-height: 1.45; }
+.ip-wk-fc-item .ip-label { color: var(--ink-faint); }
+.ip-wk-fmark { margin-left: 4px; padding: 1px 5px; border-radius: 999px; background: var(--volt-soft); color: var(--volt-ink); font-size: 9px; font-style: normal; font-weight: 800; vertical-align: 2px; }
+/* The form check pop-up: three numbered steps. */
+.ip-wk-fc-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.ip-wk-fc-step > div { display: grid; gap: 10px; min-width: 0; }
+.ip-wk-fc-step h3 { margin: 4px 0 0; font-size: 16px; }
+.ip-wk-fc-step h3 small { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--ink-faint); }
+.ip-wk-fc-step .ip-wk-fc-tips { margin: 0; }
+.ip-wk-fc-n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-weight: 800; }
+.ip-wk-vhead-act { display: inline-flex; gap: var(--space-2); align-items: center; flex: none; }
+/* The session bar stays on one line: tool labels hide when it's narrow, so Finish stays on the right. */
+.ip-wk-bar { flex-wrap: nowrap; container: wkbar / inline-size; }
+.ip-wk-bar > .ip-btn { flex: none; }
+@container wkbar (max-width: 560px) { .ip-wk-tool .ip-wk-tool-label { display: none; } }

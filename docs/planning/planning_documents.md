@@ -37,6 +37,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | 2026-12-12 | [Settings, coach page and phone check](notes/2026-12-12_settings-coach-and-mobile-check.md) | settings-coach-and-mobile-check |
 | 2026-12-16 | [Template copy and empty start](notes/2026-12-16_template-copy-and-empty-start_note.md) | template-copy-and-empty-start |
 | 2026-12-16 | [Body check and test days](notes/2026-12-16_body-check-and-test-days_note.md) | body-check-and-test-days |
+| 2026-12-16 | [Form check](notes/2026-12-16_form-check_note.md) | form-check |
 
 ## Archive index
 

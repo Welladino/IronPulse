@@ -1,6 +1,6 @@
 import { aiParseLog } from "../ai/client";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -28,6 +28,7 @@ import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
 import { RestTimer, SessionList, SetLogger } from "./Workout/session";
 import { TestDayRow, TestDaySession, TestPreviewPanel } from "./Workout/testDay";
+import { FormCheckModal, YourFormSection } from "./Workout/formCheck";
 import { TESTS, testDue, testWeeks } from "../lib/testDay";
 import { LEGEND, PlanCalendarGrid, weekLayout } from "./Plan/PlanCalendar";
 
@@ -93,6 +94,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [previewDayId, setPreviewDayId] = useState<string | null>(null);
   const [showDays, setShowDays] = useState(true);
   const [calOpen, setCalOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   /** Another week picked from the 12-week calendar, to look at (not to start). null = this week. */
   const [viewWeek, setViewWeek] = useState<number | null>(null);
   /** The test day is on screen (it stays saved on the profile while you look at other days). */
@@ -1248,6 +1250,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               name={currentEx.exerciseName}
               position={`Form demo · ${safeIdx + 1} of ${session.exercises.length}`}
               primaryMuscles={currentEx.primaryMuscles}
+              yourForm={<YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
+              headAction={<Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>}
             />
           ) : (
             <DayMusclePanel
@@ -1260,6 +1264,24 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           )
         }
       />
+
+      {currentEx && (
+        <FormCheckModal
+          open={formOpen}
+          onClose={() => setFormOpen(false)}
+          profile={profile}
+          exercise={currentEx}
+          db={currentDb}
+          session={session.exercises}
+          onSave={(setId, check) => onUpdateProfile((prev) => prev.activeSession ? ({
+            ...prev,
+            activeSession: {
+              ...prev.activeSession,
+              exercises: prev.activeSession.exercises.map((e) => e.uid !== currentEx.uid ? e : { ...e, sets: e.sets.map((x) => (x.id === setId ? { ...x, form: check } : x)) }),
+            },
+          }) : prev)}
+        />
+      )}
 
       <SwapExerciseModal
         targetExercise={swapTarget}

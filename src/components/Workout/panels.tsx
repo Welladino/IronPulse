@@ -229,11 +229,17 @@ export function FormDemoPanel({
   name,
   position,
   primaryMuscles,
+  yourForm,
+  headAction,
 }: {
   exercise?: ExerciseDBItem;
   name: string;
   position: string;
   primaryMuscles: string[];
+  /** The "Your form" section: past form checks. */
+  yourForm?: React.ReactNode;
+  /** A button next to Video in the header, e.g. Form check. */
+  headAction?: React.ReactNode;
 }) {
   const primary = exercise?.primaryMuscles?.length ? exercise.primaryMuscles : primaryMuscles.filter((m) => m !== "other");
   const secondary = (exercise?.secondaryMuscles ?? []).filter((m) => !primary.includes(m));
@@ -245,7 +251,7 @@ export function FormDemoPanel({
     ["Equipment", exercise?.equipment],
   ].filter(([, v]) => v) as [string, string][];
   const phone = useIsPhone();
-  const [tab, setTab] = useState<"steps" | "muscles" | "video">("steps");
+  const [tab, setTab] = useState<"steps" | "muscles" | "form" | "video">("steps");
   const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
   const stepsSec = (
     <section className="ip-wk-sec">
@@ -288,6 +294,7 @@ export function FormDemoPanel({
             <span className="ip-label">{position}</span>
             <h2>{name}</h2>
           </div>
+          {headAction}
         </div>
         <div className="ip-wk-demo"><DemoFrames exercise={exercise} name={name} /></div>
         <div className="ip-wk-form-tabs">
@@ -296,11 +303,12 @@ export function FormDemoPanel({
             label="Form demo section"
             value={tab}
             onChange={setTab}
-            options={[{ value: "steps", label: "Steps" }, { value: "muscles", label: "Muscles" }, { value: "video", label: "Video" }]}
+            options={[{ value: "steps", label: "Steps" }, { value: "muscles", label: "Muscles" }, ...(yourForm ? [{ value: "form" as const, label: "Your form" }] : []), { value: "video", label: "Video" }]}
           />
         </div>
         {tab === "steps" && stepsSec}
         {tab === "muscles" && musclesSec}
+        {tab === "form" && yourForm && <section className="ip-wk-sec">{yourForm}</section>}
         {tab === "video" && (
           <section className="ip-wk-sec">
             <p className="ip-muted" style={{ margin: 0 }}>Watch a few videos of {name} with good form. Opens YouTube in a new tab.</p>
@@ -321,10 +329,13 @@ export function FormDemoPanel({
           <span className="ip-label">{position}</span>
           <h2>{name}</h2>
         </div>
-        <a className="ip-btn ip-btn-sm ip-btn-ghost" href={videoUrl} target="_blank" rel="noopener noreferrer">
-          <Video className="ip-icon ip-icon-sm" aria-hidden />
-          Video
-        </a>
+        <span className="ip-wk-vhead-act">
+          <a className="ip-btn ip-btn-sm ip-btn-ghost" href={videoUrl} target="_blank" rel="noopener noreferrer">
+            <Video className="ip-icon ip-icon-sm" aria-hidden />
+            Video
+          </a>
+          {headAction}
+        </span>
       </div>
       <div className="ip-wk-demo">
         <DemoFrames exercise={exercise} name={name} />
@@ -332,6 +343,7 @@ export function FormDemoPanel({
           <div className="ip-wk-cue"><ChevronDown aria-hidden />Scroll for steps and muscles</div>
         )}
       </div>
+      {yourForm && <section className="ip-wk-sec">{yourForm}</section>}
       {stepsSec}
       {primary.length > 0 && musclesSec}
     </div>

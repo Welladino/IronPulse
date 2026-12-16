@@ -93,6 +93,9 @@ const post: BlogPost = {
       caption: "Roughly what comes back. You check it before anything is saved.",
     },
 
+    { type: "h", text: "Checking your form" },
+    { type: "p", text: "Film a set on your phone, then tap **Form check** at the top of the movement's demo panel. It shows how to film the lift and gives you a prompt to copy into Gemini, ChatGPT or any AI that can watch video, along with your clip. The prompt says how you filmed it, what to look for on that lift, your build and injuries, and the last fix you were given. Paste the answer back if you like: it's saved on that set, and shows under **Your form** next time you do the lift. IronPulse never sees your video." },
+
     { type: "h", text: "Finishing up" },
     { type: "p", text: "At the end you're asked how your joints felt: **Pain-Free**, **Mild Tightness** or **Flared Up**. That feeds the pain-free share on the Progress page and tells the coach when something needs attention. Then the session is saved to your history and, a few seconds later, to your sheet." },
     {

@@ -205,6 +205,19 @@ export interface LoggedSet {
   reps: number;
   rpe?: number;
   completed: boolean;
+  /** An AI form check pasted back for this set. */
+  form?: FormCheck;
+}
+
+/** What an AI said about a filmed set (read from GOOD / FIX / SAFETY / NEXT SET lines). */
+export interface FormCheck {
+  at: string;
+  good?: string;
+  fixes: string[];
+  safety?: string;
+  next?: string;
+  /** The whole reply, when it wasn't in the expected format. */
+  note?: string;
 }
 
 export interface SessionExercise {

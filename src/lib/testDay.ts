@@ -93,7 +93,7 @@ export const TESTS: TestDef[] = [
     "Pass if you can hold below parallel for 30 seconds without the heels lifting.",
   ] },
   // Strength
-  { id: "squat5", area: "strength", name: "Squat · set of 5", what: "Estimated 1RM for your squat", kind: "strength", variants: ["Back squat", "Front squat", "Goblet squat", "Leg press", "Split squat (per leg)"], demo: { "Back squat": "Barbell_Squat", "Front squat": "Front_Barbell_Squat", "Goblet squat": "Goblet_Squat", "Leg press": "Leg_Press", "Split squat (per leg)": "Split_Squats" }, steps: [
+  { id: "squat5", area: "strength", name: "Squat · set of 5", what: "Estimated 1RM for your squat", kind: "strength", variants: ["Back squat", "Front squat", "Goblet squat", "Leg press", "Split squat (per leg)"], demo: { "Back squat": "Barbell_Squat", "Front squat": "Front_Barbell_Squat", "Goblet squat": "Goblet_Squat", "Leg press": "Leg_Press", "Split squat (per leg)": "Split_Squat_with_Dumbbells" }, steps: [
     "Warm up with 2–3 lighter sets.",
     "Pick a weight you can do 5 times with 1–2 reps left in the tank.",
     "Log the weight and the reps you did. Pick the version you did: it's only compared with the same version.",
