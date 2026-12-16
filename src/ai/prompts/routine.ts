@@ -27,6 +27,8 @@ export interface RoutineInput {
   tracks?: RoutineTrack[];
   targetPhaseSplit?: string;
   extraInstructions?: string;
+  /** Build, appetite, body measurements and limited movement from the body check and test days. */
+  athleteNotes?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean }[];
   trainingWeekdays?: number[];
   candidateExercises: CandidateExercise[];
@@ -101,6 +103,7 @@ export function routinePrompt(input: RoutineInput): AiRequest {
     tracks = [],
     targetPhaseSplit = "",
     extraInstructions = "",
+    athleteNotes = [],
     phasePlan = [],
     trainingWeekdays = [],
     candidateExercises,
@@ -153,7 +156,7 @@ ATHLETE PROFILE:
 - Rollout Strategy: ${progressionRule}
 - Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}
 - Active Injuries to STRICTLY avoid aggravating:
-${activeInjuries.length ? activeInjuries.map((i) => `- ${i.area} (${i.severity}): ${i.notes}${i.details ? ` | In their words: ${i.details.slice(0, 600)}` : ""}`).join("\n") : "None"}${extraInstructions.trim() ? `\n- Extra requests from the athlete for this rebuild: ${extraInstructions.trim().slice(0, 400)}` : ""}
+${activeInjuries.length ? activeInjuries.map((i) => `- ${i.area} (${i.severity}): ${i.notes}${i.details ? ` | In their words: ${i.details.slice(0, 600)}` : ""}`).join("\n") : "None"}${athleteNotes.length ? `\n- Body and movement (choose exercise variations that suit this build, and put mobility work for anything limited into the warm-ups): ${athleteNotes.slice(0, 12).map((n) => n.slice(0, 160)).join("; ")}` : ""}${extraInstructions.trim() ? `\n- Extra requests from the athlete for this rebuild: ${extraInstructions.trim().slice(0, 400)}` : ""}
 
 ACTIVE TRAINING TRACKS TO COMBINE IN THE WEEK:
 ${tracksSummary}

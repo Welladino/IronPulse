@@ -1,14 +1,15 @@
 /* TextField. Styles: ./TextField.css, loaded through src/styles/ui.css.
  * Every field gets an id and a name (from the label unless given), so the browser can label and autofill it. */
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Ic } from "../Icon/Icon";
 import { cx } from "../utils";
+import { Tip } from "../Tip/Tip";
 
 /** A form-field name from a label: "What to avoid" → "what-to-avoid". */
 export const fieldName = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "field";
 
-export function TextField({ icon, label, hideLabel, value, onChange, placeholder, type = "text", numeric, multiline, rows = 4, hint, name }: {
+export function TextField({ icon, label, hideLabel, value, onChange, placeholder, type = "text", numeric, multiline, rows = 4, hint, tip, name }: {
   icon?: LucideIcon;
   label: string;
   hideLabel?: boolean;
@@ -22,6 +23,8 @@ export function TextField({ icon, label, hideLabel, value, onChange, placeholder
   rows?: number;
   /** A short line under the label. */
   hint?: string;
+  /** Help shown from a "?" next to the label, instead of a line under it. */
+  tip?: ReactNode;
   /** Form-field name; defaults to one made from the label. */
   name?: string;
 }) {
@@ -52,7 +55,7 @@ export function TextField({ icon, label, hideLabel, value, onChange, placeholder
   if (hideLabel) return input;
   return (
     <div className="ip-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}{tip && <Tip help below label={`About ${label}`}>{tip}</Tip>}</label>
       {hint && <small className="ip-field-hint">{hint}</small>}
       {input}
     </div>

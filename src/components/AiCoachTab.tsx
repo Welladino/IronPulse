@@ -4,6 +4,7 @@ import { ArrowUp, Loader2, Trash2, AlertCircle, Sparkles } from "lucide-react";
 import { AiSkillsModal } from "./AiSkills";
 import { ChatMessage, UserProfile } from "../types";
 import { uid } from "../lib/storage";
+import { athleteNotes } from "../lib/testDay";
 import { Button, InfoFacts, InfoSection, PageInfo, RichText } from "./ui";
 
 interface AiCoachTabProps {
@@ -76,6 +77,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           quarterPlan: profile.quarterPlan,
           currentRoutine: profile.routineDays,
           recentWorkouts: profile.workoutHistory.slice(0, 10),
+          athleteNotes: athleteNotes(profile),
         },
       });
 

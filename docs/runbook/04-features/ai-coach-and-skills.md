@@ -4,7 +4,7 @@
 
 One running chat per profile, saved with the profile and synced to the sheet's Chat tab.
 
-- Each message sends the coach prompt (`ai/prompts/coach.ts`) with the profile, goals, injuries (including the user's own description), the current plan and week, recent workouts, and the last 10 messages.
+- Each message sends the coach prompt (`ai/prompts/coach.ts`) with the profile, goals, injuries (including the user's own description), body and movement notes from the body check and test days, the current plan and week, recent workouts, and the last 10 messages.
 - Replies are shown with `ui/RichText`: paragraphs, bullet and numbered lists, headings, bold and italic. It never renders HTML from the reply, so a reply can't inject code. Glossary terms are marked, once per reply.
 - "Clear" empties the chat on every device after the next sync.
 - In demo mode, replies are canned (`demo/coach.ts`).

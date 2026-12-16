@@ -16,6 +16,8 @@ export interface CoachInput {
     quarterPlan?: QuarterPlanConfig | null;
     currentRoutine?: RoutineDay[];
     recentWorkouts?: LoggedWorkout[];
+    /** Build, appetite, body measurements and limited movement. */
+    athleteNotes?: string[];
   };
 }
 
@@ -31,6 +33,7 @@ export function coachPrompt({ message, history, context }: CoachInput): AiReques
     quarterPlan = null,
     currentRoutine = [],
     recentWorkouts = [],
+    athleteNotes = [],
   } = context;
 
   const activeInjuries = injuries.filter((i) => i.active);
@@ -48,6 +51,7 @@ ATHLETE PROFILE:
 - Preferred Weight Unit: ${unit}
 - Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}
 - Active Injuries: ${activeInjuries.length ? activeInjuries.map((i) => `${i.area} (${i.severity}): ${i.notes}${i.details ? ` (in their words: ${i.details.slice(0, 600)})` : ""}`).join(" | ") : "None reported"}
+- Body and movement: ${athleteNotes.length ? athleteNotes.slice(0, 12).map((n) => n.slice(0, 160)).join("; ") : "Not measured"}
 - Quarter Roadmap: ${
     quarterPlan
       ? `${quarterPlan.title} — Currently Week ${currentWeek}/12 (${activePhase ? `${activePhase.name}${activePhase.splitName ? ` [${activePhase.splitName}]` : ""}: ${activePhase.intensityGuidance}` : "Active"}) | Active Tracks: ${tracks.length ? tracks.map((t) => `${t.name} (${t.scheduleMode === "dedicated_days" ? `${t.daysPerWeek}d/wk` : "daily add-on"})`).join("; ") : "Default"}`

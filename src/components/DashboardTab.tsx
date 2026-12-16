@@ -1,4 +1,5 @@
 import { InfoFacts, InfoSection, PageInfo, Select, StatTile, Tiles } from "./ui";
+import { TestDaysCard } from "./TestDays/TestDaysCard";
 import React, { useMemo, useState } from "react";
 import {
   ResponsiveContainer,
@@ -242,6 +243,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           trend="down"
         />
       </Tiles>
+
+      <TestDaysCard profile={profile} />
 
       <HealthCard profile={profile} onUpdateProfile={onUpdateProfile} />
 

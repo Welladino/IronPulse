@@ -1,6 +1,6 @@
 import { aiParseLog } from "../ai/client";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, Check, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -20,13 +20,16 @@ import {
 import { calculateVolume, getPhaseForWeek, uid } from "../lib/storage";
 import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
-import { Button, Chip, InfoFacts, InfoSection, PageInfo, Tag, TermText, cx, useToast } from "./ui";
+import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
-import { WEEKDAYS, routineForWeek, scheduleForWeek, todayWeekday, weekdaysFor } from "../lib/plan";
+import { WEEKDAYS, nextMonday, routineForWeek, scheduleForWeek, sessionOffset, todayWeekday, weekStartDate, weekdaysFor } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
 import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
 import { RestTimer, SessionList, SetLogger } from "./Workout/session";
+import { TestDayRow, TestDaySession, TestPreviewPanel } from "./Workout/testDay";
+import { TESTS, testDue, testWeeks } from "../lib/testDay";
+import { LEGEND, PlanCalendarGrid, weekLayout } from "./Plan/PlanCalendar";
 
 interface ActiveWorkoutTabProps {
   profile: UserProfile;
@@ -89,6 +92,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   // whether the logger has slid in, and which tool sheet is open.
   const [previewDayId, setPreviewDayId] = useState<string | null>(null);
   const [showDays, setShowDays] = useState(true);
+  const [calOpen, setCalOpen] = useState(false);
+  /** Another week picked from the 12-week calendar, to look at (not to start). null = this week. */
+  const [viewWeek, setViewWeek] = useState<number | null>(null);
+  /** The test day is on screen (it stays saved on the profile while you look at other days). */
+  const [testOpen, setTestOpen] = useState(() => !!profile.activeTest);
   const [logOpen, setLogOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Phone only: the day preview or the form demo, shown in a sheet from the bottom.
@@ -114,10 +122,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [jointComfort, setJointComfort] = useState<JointComfort>("Pain-Free");
 
   const session = profile.activeSession;
-  const activePhase = getPhaseForWeek(
-    profile.quarterPlan,
-    profile.quarterPlan.currentWeek
-  );
+  const currentWeek = profile.quarterPlan.currentWeek;
+  // The day picker can show another week from the calendar. Sessions always use this week.
+  const shownWeek = viewWeek !== null && viewWeek !== currentWeek && (!session || showDays) ? viewWeek : currentWeek;
+  const otherWeek = shownWeek !== currentWeek;
+  const activePhase = getPhaseForWeek(profile.quarterPlan, shownWeek);
 
   // Keep active index bounded whenever exercises change
   useEffect(() => {
@@ -617,7 +626,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   };
 
   // ------------------------------------------------------------ Derived values for both screens
-  const routineDays = routineForWeek(profile.quarterPlan, profile.routineDays, profile.quarterPlan.currentWeek);
+  const routineDays = routineForWeek(profile.quarterPlan, profile.routineDays, shownWeek);
   const stripDayPrefix = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
 
   const tallyDay = (day: RoutineDay) => {
@@ -655,19 +664,20 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   };
 
   // Where each day lands this week, after any moves, and what's already done this week.
-  const week = profile.quarterPlan.currentWeek;
+  const week = shownWeek;
   const baseWeekdays = weekdaysFor(profile.quarterPlan, routineDays);
   const schedule = scheduleForWeek(profile.quarterPlan, routineDays, week);
   const today = todayWeekday();
   const weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today); return d.getTime(); })();
   const doneIds = new Set(
-    routineDays.filter((d) => profile.workoutHistory.some((h) => h.dayName === d.dayName && new Date(h.date).getTime() >= weekStart)).map((d) => d.id),
+    otherWeek ? [] : routineDays.filter((d) => profile.workoutHistory.some((h) => h.dayName === d.dayName && new Date(h.date).getTime() >= weekStart)).map((d) => d.id),
   );
   const whenOf = (day: RoutineDay): { text: string; tone: "today" | "moved" | "" } => {
     const at = schedule[day.id];
     if (at === "skip") return { text: "Skipped this week", tone: "moved" };
     if (at === undefined) return { text: "", tone: "" };
     const moved = at !== baseWeekdays[day.id];
+    if (otherWeek) return { text: moved ? `Moved to ${WEEKDAYS[at]}` : WEEKDAYS[at], tone: moved ? "moved" : "" };
     const label = at === today ? `Today · ${WEEKDAYS[at]}` : at === today + 1 ? `Tomorrow · ${WEEKDAYS[at]}` : WEEKDAYS[at];
     return { text: moved ? `Moved to ${label}` : label, tone: at === today ? "today" : moved ? "moved" : "" };
   };
@@ -703,14 +713,34 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
 
   // An in-progress session's day is picked by default; otherwise the day that's up next.
   const sessionDayId = session ? session.dayId ?? "free" : null;
+  // A test day is offered once a routine exists: the baseline any time, then on each test week.
+  const due = routineDays.length > 0 && !otherWeek ? testDue(profile) : null;
+  // Looking at another week: show its test day if it's a test week, to see, not start.
+  const testShown = otherWeek ? routineDays.length > 0 && testWeeks(profile.quarterPlan).includes(shownWeek) : !!profile.activeTest || !!due;
+  const testWeek = otherWeek ? shownWeek : profile.activeTest?.week ?? due?.week ?? currentWeek;
+  const testBaseline = !(profile.testDays ?? []).length;
+  // On a test week, the test day takes the place of the week's first session.
+  const replacedDay = (() => {
+    if (!testShown) return null;
+    const { byWeekday, testAt } = weekLayout(profile, shownWeek);
+    return testAt >= 0 ? byWeekday[testAt][0] : null;
+  })();
+  const startTest = () => {
+    if (!profile.activeTest) onUpdateProfile((p) => ({ ...p, activeTest: { startedAt: new Date().toISOString(), week: testWeek, results: {} } }));
+    closePhoneSheet();
+    setTestOpen(true);
+  };
   const pickedId =
-    previewDayId && (previewDayId === "free" || routineDays.some((d) => d.id === previewDayId))
+    previewDayId && (previewDayId === "free" || (previewDayId === "test" && testShown) || routineDays.some((d) => d.id === previewDayId))
       ? previewDayId
       : sessionDayId && (sessionDayId === "free" || routineDays.some((d) => d.id === sessionDayId))
         ? sessionDayId
         : upNextId;
   const pickedDay = routineDays.find((d) => d.id === pickedId) ?? null;
-  const dayKey = (day: RoutineDay) => `D${routineDays.indexOf(day) + 1}`;
+  // Numbered across the quarter (D1 … D36), so each week's days have their own numbers.
+  const keyOffset = sessionOffset(profile.quarterPlan, profile.routineDays, shownWeek);
+  const dayKey = (day: RoutineDay) => `D${keyOffset + routineDays.indexOf(day) + 1}`;
+  const weekPlan: string[][] = WEEKDAYS.map((_, i) => routineDays.filter((d) => schedule[d.id] === i).map(dayKey));
   const startPicked = () => (pickedDay ? handleStartDay(pickedDay) : handleStartEmpty());
   const pickedLabel = pickedDay ? `Start ${dayKey(pickedDay)}` : "Start freestyle";
 
@@ -730,6 +760,21 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const closeSheet = () => setSheet(null);
   const toggleSheet = (s: Exclude<SheetKind, null>) => setSheet((cur) => (cur === s ? null : s));
 
+  // ------------------------------------------------------------ Test day
+  if (profile.activeTest && testOpen) {
+    return (
+      <>
+        <PageInfo eyebrow="Workout · test day" title="Test day">
+          <InfoSection label="What this is">
+            <p>Movement checks, one hard set of 5 on three lifts, four fitness tests and a weigh-in. Each test day is compared with your first one.</p>
+            <p>Skip anything you can't do safely. Your results save as you go, so you can leave and come back.</p>
+          </InfoSection>
+        </PageInfo>
+        <TestDaySession profile={profile} onUpdateProfile={onUpdateProfile} onDays={() => { setTestOpen(false); setShowDays(true); setPreviewDayId(profile.activeTest ? "test" : null); }} />
+      </>
+    );
+  }
+
   // ------------------------------------------------------------ Day picker (no session, or "Days" pressed mid-session)
   if (!session || showDays) {
     const inProgress = session
@@ -742,6 +787,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     const recoveryOf = (day: RoutineDay) => dayRecovery(day, exerciseMap, lastTrained);
     const readyAlternatives = routineDays.filter((d) => d.id !== pickedDay?.id && recoveryOf(d) === "ready").map(dayKey);
     const dayActions: React.ReactNode = (() => {
+                  if (otherWeek) return undefined;
                   if (!pickedDay || doneIds.has(pickedDay.id) || session?.dayId === pickedDay.id) return undefined;
                   const at = schedule[pickedDay.id];
                   const name = stripDayPrefix(pickedDay.dayName);
@@ -764,7 +810,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   );
                 })();
     // The main button: start the picked day, resume the session, or ask before replacing it.
-    const startButton = session ? (
+    const startButton = otherWeek ? (
+      <Button variant="primary" icon={Undo2} onClick={() => { closePhoneSheet(); setViewWeek(null); setPreviewDayId(null); }}>Back to week {currentWeek}</Button>
+    ) : pickedId === "test" ? (
+      <Button variant="primary" icon={Play} onClick={startTest}>{profile.activeTest ? "Resume test day" : "Start test day"}</Button>
+    ) : session ? (
       pickedId === sessionDayId ? (
         <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePhoneSheet(); }}>Resume session</Button>
       ) : (
@@ -788,12 +838,32 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         <WorkoutSplit
           head={
             <>
-              <span className="ip-label">Workout · Week {profile.quarterPlan.currentWeek} of 12</span>
-              <h1>Pick a day</h1>
+              <span className="ip-label">Workout · Week {shownWeek} of 12{otherWeek && ` · this is week ${currentWeek}`}</span>
+              <h1>{otherWeek ? `Week ${shownWeek}` : "Pick a day"}</h1>
               <div className="ip-wk-ctx">
                 <span><TermText text={activePhase.name} /></span>
                 <span><TermText text={activePhase.intensityGuidance} /></span>
               </div>
+              {otherWeek && <p className="ip-wk-note-s">You're looking ahead or back. Sessions start from this week only.</p>}
+              {routineDays.length > 0 && (
+                <span className="ip-wk-headbtns">
+                  <Button size="sm" icon={CalendarDays} onClick={() => setCalOpen(true)}>12-week calendar</Button>
+                  {otherWeek && <Button size="sm" icon={Undo2} onClick={() => { setViewWeek(null); setPreviewDayId(null); }}>Back to week {currentWeek}</Button>}
+                </span>
+              )}
+              <Modal open={calOpen} onClose={() => setCalOpen(false)} size="lg" eyebrow="Workout" title="Your 12 weeks">
+                {LEGEND(false)}
+                <PlanCalendarGrid
+                  profile={profile}
+                  onPick={(p) => {
+                    setCalOpen(false);
+                    setViewWeek(p.week === currentWeek ? null : p.week);
+                    setPreviewDayId(p.test ? "test" : p.days[0].day.id);
+                    if (phone) setPhoneSheet("preview");
+                  }}
+                />
+                <p className="ip-pl-hint">Tap a day to show that week here, with the day's movements on the right.</p>
+              </Modal>
             </>
           }
           list={
@@ -806,6 +876,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   </span>
                   <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
                 </div>
+              )}
+              {testShown && (
+                <TestDayRow profile={profile} week={otherWeek ? shownWeek : undefined} pressed={pickedId === "test"} baseline={testBaseline} replaces={replacedDay ? `${replacedDay.key} · ${stripDayPrefix(replacedDay.day.dayName)}` : undefined} onPick={() => { setPreviewDayId("test"); if (phone) setPhoneSheet("preview"); }} />
               )}
               {routineDays.length === 0 && (
                 <div className="ip-wk-empty">
@@ -827,17 +900,20 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                       {top.length > 0 && <span className="ip-wk-tags">{top.map(([m]) => <span key={m}>{formatMuscleName(m)}</span>)}</span>}
                     </span>
                     <span className="ip-wk-day-side">
-                      {day.id === upNextId && <Tag tone="volt">Up next</Tag>}
+                      {day.id === replacedDay?.day.id && <Tag tone="volt">Test day instead</Tag>}
+                      {day.id === upNextId && !otherWeek && <Tag tone="volt">Up next</Tag>}
                       <Tag tone={recoveryOf(day)} dot>{RECOVERY_LABEL[recoveryOf(day)]}</Tag>
                       <span>{lastDone(day)}</span>
                     </span>
                   </button>
                 );
               })}
+              {!otherWeek && (
               <button type="button" className="ip-wk-day ip-wk-day-free" aria-pressed={pickedId === "free" ? "true" : "false"} onClick={() => { setPreviewDayId("free"); if (phone) setPhoneSheet("preview"); }}>
                 <span className="ip-wk-day-k"><Plus aria-hidden /></span>
                 <span><b>Freestyle</b><span className="ip-wk-meta">Choose movements as you go</span></span>
               </button>
+              )}
             </>
           }
           sheet={
@@ -878,7 +954,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             ) : (
               <>
                 <span className="ip-wk-sum">
-                  {pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
+                  {pickedId === "test" ? `${TESTS.length} tests · ~45 min` : pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
                 </span>
                 {startButton}
               </>
@@ -888,7 +964,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           phoneSheetOpen={phoneSheet === "preview"}
           onPhoneSheetClose={closePhoneSheet}
           phoneSheetFoot={<>{pickedDay && dayActions}<span className="ip-wk-grow" />{startButton}</>}
-          right={
+          right={pickedId === "test" ? (
+            <TestPreviewPanel profile={profile} week={testWeek} baseline={testBaseline && !otherWeek} />
+          ) : (
             <>
               <DayPreviewPanel
                 day={pickedDay}
@@ -902,6 +980,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                 getLast={getLastLoggedForExercise}
                 health={profile.health}
                 when={pickedDay ? whenOf(pickedDay).text || undefined : undefined}
+                weekPlan={weekPlan}
+                pickedAt={pickedDay && typeof schedule[pickedDay.id] === "number" ? (schedule[pickedDay.id] as number) : undefined}
+                otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
                 actions={phone ? undefined : dayActions}
               />
               <MoveSessionModal
@@ -925,7 +1006,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                 </div>
               )}
             </>
-          }
+          )}
         />
       </>
     );

@@ -1,12 +1,10 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
-import React from "react";
 import { ArrowRight } from "lucide-react";
 import { UserProfile } from "../../types";
-import { getPhaseForWeek } from "../../lib/storage";
-import { WEEKDAYS, phaseClass, routineForWeek, scheduleForWeek, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
+import { WEEKDAYS, routineForWeek, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
 import { Button, Select, Tag, TermText, TextField } from "../ui";
-import { cx } from "../ui/utils";
 import { PlanCard } from "./parts";
+import { LEGEND, PlanCalendar } from "./PlanCalendar";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -68,34 +66,10 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
       <PlanCard
         num={4}
         title="Your 12 weeks"
-        sub={<span className="ip-pl-legend"><i className="is-train" />Training <i className="is-deload" />Lighter week <i className="is-now" />This week{own.size > 0 && <><i className="is-own" />Own version</>}</span>}
+        sub={LEGEND(own.size > 0)}
       >
-        <div className="ip-pl-cal" role="grid" aria-label="12-week calendar">
-          <span />
-          {WEEKDAYS.map((d) => <span key={d} className="ip-pl-cal-hd">{d}</span>)}
-          {WEEKS.map((w) => {
-            const ph = getPhaseForWeek(qp, w);
-            const n = Math.max(0, qp.phases.indexOf(ph));
-            const deload = ph.setsDelta < 0;
-            const days = routineForWeek(qp, profile.routineDays, w);
-            const sched = scheduleForWeek(qp, days, w);
-            const byWeekday: string[][] = WEEKDAYS.map(() => []);
-            days.forEach((d, k) => { const wd = sched[d.id]; if (wd !== "skip" && wd !== undefined) byWeekday[wd].push(`D${k + 1}`); });
-            return (
-              <React.Fragment key={w}>
-                <span className="ip-pl-cal-wk" title={ph.name}><i className={phaseClass(n, deload)} />W{w}<small>{shortDate(weekStartDate(startDate, w))}</small></span>
-                {byWeekday.map((keys, i) => (
-                  <span
-                    key={i}
-                    className={cx("ip-pl-cal-c", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own")}
-                  >
-                    {keys.join(" + ")}
-                  </span>
-                ))}
-              </React.Fragment>
-            );
-          })}
-        </div>
+        <PlanCalendar profile={profile} />
+        <p className="ip-pl-hint">Tap a day to see what's on it.</p>
       </PlanCard>
     </>
   );

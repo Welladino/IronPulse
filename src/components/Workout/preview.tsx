@@ -1,6 +1,6 @@
 /* Day preview: right panel of "Pick a day". Plan, recovery, this week and last time. Styles: ./Workout.css. */
 import React, { useMemo } from "react";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock, ListOrdered, PersonStanding, Watch } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, ListOrdered, PersonStanding, Watch } from "lucide-react";
 import { ExerciseDBItem, HealthData, LoggedWorkout, RoutineDay, WeightUnit } from "../../types";
 import { watchReadiness } from "../../lib/health";
 import { formatMuscleName } from "../../lib/exerciseDb";
@@ -42,6 +42,9 @@ export function DayPreviewPanel({
   when,
   actions,
   health,
+  weekPlan,
+  pickedAt,
+  otherWeek,
 }: {
   /** null for Freestyle. */
   day: RoutineDay | null;
@@ -60,6 +63,12 @@ export function DayPreviewPanel({
   actions?: React.ReactNode;
   /** Apple Watch data, for sleep / resting HR / HRV in the Ready? section. */
   health?: HealthData;
+  /** The week's sessions by weekday (Monday first), e.g. [["D19"], [], ["D20"], …]. */
+  weekPlan?: string[][];
+  /** Weekday this day lands on, highlighted in the strip. */
+  pickedAt?: number;
+  /** Set when showing another week from the calendar: its number and Monday. Nothing is done yet there. */
+  otherWeek?: { week: number; monday: Date };
 }) {
   const watch = useMemo(() => {
     const r = watchReadiness(health);
@@ -72,8 +81,15 @@ export function DayPreviewPanel({
 
   const now = useMemo(() => new Date(), []);
   const lastTrained = useMemo(() => muscleLastTrained(history, exerciseMap, now), [history, exerciseMap, now]);
-  const done = useMemo(() => weekSetsDone(history, exerciseMap, now), [history, exerciseMap, now]);
-  const strip = useMemo(() => weekStrip(history, now), [history, now]);
+  const done = useMemo(() => (otherWeek ? {} : weekSetsDone(history, exerciseMap, now)), [history, exerciseMap, now, otherWeek]);
+  const strip = useMemo(() => {
+    if (!otherWeek) return weekStrip(history, now);
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(otherWeek.monday);
+      date.setDate(date.getDate() + i);
+      return { label: date.toLocaleDateString(undefined, { weekday: "short" }), date, done: [] as string[], isToday: false, isPast: false };
+    });
+  }, [history, now, otherWeek]);
   const planned = useMemo(() => (day ? daySets(day, exerciseMap, setsDelta) : { all: {}, primary: {} }), [day, exerciseMap, setsDelta]);
   const last = useMemo(() => (day ? lastTimeFor(day, history, now) : null), [day, history, now]);
 
@@ -211,16 +227,21 @@ export function DayPreviewPanel({
 
         <section id="wk-week" className="ip-wk-sec ip-secnav-target">
           <div className="ip-wk-sec-h">
-            <h3>This week</h3>
+            <h3>{otherWeek ? `Week ${otherWeek.week}` : "This week"}</h3>
             <span>{strip[0].date.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – {strip[6].date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
           </div>
           <div className="ip-wk-strip">
-            {strip.map((d) => (
-              <div key={d.label} className={cx(d.done.length > 0 && "is-done", d.isToday && "is-today")} title={d.done.join(", ") || undefined}>
-                <span>{d.done.length ? d.done.length : d.isToday ? (day ? dayKey : "+") : "·"}</span>
-                {d.label}
-              </div>
-            ))}
+            {strip.map((d, i) => {
+              const planned = weekPlan?.[i] ?? [];
+              const picked = pickedAt === i || (pickedAt === undefined && d.isToday);
+              const text = d.done.length ? `${d.done.length} done` : planned.length ? planned.join(" + ") : picked ? (day ? dayKey : "+") : "·";
+              return (
+                <div key={d.label} className={cx(d.done.length > 0 && "is-done", planned.length > 0 && "is-plan", d.isToday && "is-today", picked && "is-picked")} title={d.done.join(", ") || planned.join(", ") || undefined}>
+                  <span>{d.done.length ? <Check aria-label={`${d.done.length} done`} /> : text}</span>
+                  {d.label}
+                </div>
+              );
+            })}
           </div>
           <span className="ip-label">Sets per muscle · target {WEEKLY_SET_TARGET}</span>
           {weekMuscles.length ? (
@@ -240,12 +261,13 @@ export function DayPreviewPanel({
           ) : (
             <p className="ip-wk-note-s">Nothing logged yet this week.</p>
           )}
+          {otherWeek && <p className="ip-wk-note-s">Week {otherWeek.week} hasn't started, so the bars show only what {day ? dayKey : "this session"} adds.</p>}
           <div className="ip-mm-legend">
-            <span><i style={{ background: "var(--ink)", opacity: 1 }} />Done this week</span>
+            {!otherWeek && <span><i style={{ background: "var(--ink)", opacity: 1 }} />Done this week</span>}
             {day && <span><i className="ip-wk-swatch-add" />{dayKey} adds</span>}
             <span><i style={{ width: 2, background: "var(--ink-muted)", opacity: 1 }} />Target</span>
           </div>
-          {weekMuscles.length > 0 && (
+          {weekMuscles.length > 0 && !otherWeek && (
             <p className="ip-wk-note-s">
               {short.length ? <>Still short this week: <b>{short.join(", ")}</b>.</> : "Every muscle is on track for the week."}
             </p>

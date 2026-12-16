@@ -77,6 +77,33 @@ export function buildDemoStore(): AppStore {
   };
   profile.injuries = [{ id: "demo_knee", area: "Left Knee", severity: "Mild", notes: "Achy after deep squats", active: true }];
 
+  // Body check and two test days (weeks 1 and 4), so the Profile cards and the Progress card have something to show.
+  const weekDay = (week: number) => { const d = new Date(start); d.setDate(d.getDate() + (week - 1) * 7); return isoDate(d); };
+  profile.body = {
+    heightCm: 178,
+    sex: "male",
+    entries: [
+      { id: "demo_body1", date: weekDay(1), weightKg: 83.4, waistCm: 88, neckCm: 38 },
+      { id: "demo_body4", date: weekDay(4), weightKg: 82.6, waistCm: 86.5, neckCm: 38 },
+    ],
+    build: { thighs: "long", arms: "average", torso: "average" },
+    appetite: { gain: "easily", hunger: "average" },
+  };
+  profile.testDays = [
+    { id: "demo_test1", date: weekDay(1), week: 1, results: {
+      ankle: { left: 10, right: 6 }, overhead: { pass: false }, backscratch: { passLeft: true, passRight: true }, turn: { passLeft: true, passRight: false },
+      thomas: { passLeft: false, passRight: false }, slr: { passLeft: true, passRight: true }, hips9090: { passLeft: true, passRight: false }, toetouch: { pass: true }, deepsquat: { pass: false },
+      squat5: { weight: 80, reps: 5 }, press5: { weight: 60, reps: 5 }, hinge5: { weight: 90, reps: 6 },
+      pushups: { value: 24 }, plank: { value: 75 }, hang: { value: 40 }, row1k: { value: 262 }, weighin: { weight: 83.4, value: 88 },
+    } },
+    { id: "demo_test4", date: weekDay(4), week: 4, results: {
+      ankle: { left: 11, right: 8 }, overhead: { pass: false }, backscratch: { passLeft: true, passRight: true }, turn: { passLeft: true, passRight: true },
+      thomas: { passLeft: false, passRight: true }, slr: { passLeft: true, passRight: true }, hips9090: { passLeft: true, passRight: true }, toetouch: { pass: true }, deepsquat: { pass: false },
+      squat5: { weight: 85, reps: 5 }, press5: { weight: 62.5, reps: 5 }, hinge5: { weight: 95, reps: 6 },
+      pushups: { value: 27 }, plank: { value: 90 }, hang: { value: 38 }, row1k: { value: 255 }, weighin: { weight: 82.6, value: 86.5 },
+    } },
+  ];
+
   // Six weeks, three sessions a week; one missed session in week 4. Weights climb every other week.
   const history: LoggedWorkout[] = [];
   for (let week = 1; week <= WEEKS_DONE; week++) {

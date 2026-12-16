@@ -6,6 +6,7 @@ import { uid } from "../../lib/storage";
 import { EQUIPMENT_OPTIONS, EXPERIENCE_OPTIONS, GOAL_OPTIONS, QUICK_INJURIES } from "../../lib/plan";
 import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Select, TextField } from "../ui";
 import { PlanCard, Switch } from "./parts";
+import { BodyCard, MovementCard } from "./BodyCards";
 
 const SEVERITY = [
   { value: "Mild" as InjurySeverity, label: "Mild", hint: "Twinges now and then" },
@@ -102,6 +103,9 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           </div>
         )}
       </PlanCard>
+
+      <BodyCard profile={profile} onUpdate={onUpdate} />
+      <MovementCard profile={profile} onUpdate={onUpdate} />
 
       <Modal
         open={adding}

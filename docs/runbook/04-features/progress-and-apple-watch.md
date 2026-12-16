@@ -3,6 +3,7 @@
 ## Progress page (`DashboardTab.tsx`)
 
 - **Stat tiles:** sessions this week, total volume, active streak, and the share of pain-free sessions.
+- **Test days** (`components/TestDays/TestDaysCard.tsx`): the latest test day against the first (the baseline), or any earlier test day picked from "Compare with". Only two columns ever show, so a year of test days doesn't clutter it. For each area, how many tests got better, stayed the same or didn't; new bests for strength and fitness; and a table of every test. Body weight is shown but not judged.
 - **Charts:** weekly volume by muscle group, and strength over time for a chosen exercise (Recharts).
 - **Workout history:** every logged session. Sessions can be edited or deleted. Deleted ones are marked deleted in the sheet, not removed.
 

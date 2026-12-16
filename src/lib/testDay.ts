@@ -1,0 +1,285 @@
+/* Test days: a short set of checks at the start of each phase, compared with the first one (the baseline). */
+import type { QuarterPlanConfig, TestDayRecord, TestResult, UserProfile } from "../types";
+import { bodyNumbers, buildNotes, estimated1RM } from "./body";
+
+export type TestArea = "movement" | "strength" | "fitness" | "body";
+export type TestKind =
+  | "sided-cm" // a distance per side
+  | "sided-pass" // pass or not, per side
+  | "pass" // pass or not
+  | "reps"
+  | "seconds"
+  | "time" // minutes and seconds, lower is better
+  | "strength" // one hard set: weight × reps
+  | "weighin"; // body weight and waist
+
+export interface TestDef {
+  id: string;
+  area: TestArea;
+  name: string;
+  /** What it shows, in a few words. */
+  what: string;
+  kind: TestKind;
+  /** For pass checks: what counts as a pass. */
+  passIf?: string;
+  /** For sided-cm: this many cm or more is enough. */
+  okFrom?: number;
+  /** Other versions for people who can't do the first. The first is the default. */
+  variants?: string[];
+  steps: string[];
+}
+
+export const AREA_LABEL: Record<TestArea, string> = { movement: "Movement", strength: "Strength", fitness: "Fitness", body: "Body" };
+
+export const TESTS: TestDef[] = [
+  // Movement checks
+  { id: "ankle", area: "movement", name: "Ankle · knee to wall", what: "How far your knee travels over your toes", kind: "sided-cm", okFrom: 10, steps: [
+    "Face a wall, toes a few centimetres from it.",
+    "Bend the knee to touch the wall, keeping the heel down.",
+    "Slide the foot back until the knee only just touches.",
+    "Measure from your big toe to the wall. Do both sides.",
+  ] },
+  { id: "overhead", area: "movement", name: "Shoulders · overhead reach", what: "Lats and shoulders for overhead work", kind: "pass", passIf: "Thumbs touch the wall overhead with your low back flat", steps: [
+    "Lie on your back, knees bent, low back pressed flat to the floor.",
+    "Lift both arms overhead, straight, thumbs up.",
+    "Pass if your thumbs touch the floor without your back arching.",
+  ] },
+  { id: "backscratch", area: "movement", name: "Shoulders · back scratch", what: "Shoulder rotation", kind: "sided-pass", passIf: "Fingertips meet or overlap behind your back", steps: [
+    "Reach one hand over the shoulder and down your back, the other up from below.",
+    "Pass if the fingertips touch or overlap.",
+    "The side is the arm on top. Swap and check the other side.",
+  ] },
+  { id: "turn", area: "movement", name: "Upper back · seated turn", what: "Rotation through the upper back", kind: "sided-pass", passIf: "Shoulders turn 45° or more with the hips still", steps: [
+    "Sit on a bench, a ball or rolled towel between your knees.",
+    "Hold a bar or stick across your chest.",
+    "Turn as far as you can without the knees moving.",
+    "Pass if the stick turns 45° or more. Do both sides.",
+  ] },
+  { id: "thomas", area: "movement", name: "Hip flexors · Thomas test", what: "Tight hip flexors pull on the low back", kind: "sided-pass", passIf: "The hanging thigh stays down on the bench", steps: [
+    "Sit on the end of a bench and roll back, hugging one knee to your chest.",
+    "Let the other leg hang off the end, relaxed.",
+    "Pass if the back of that thigh stays down on the bench.",
+    "If it lifts, that hip flexor is tight. Do both sides.",
+  ] },
+  { id: "slr", area: "movement", name: "Hamstrings · straight-leg raise", what: "Hamstring length for hinges", kind: "sided-pass", passIf: "Leg lifts to 70° or more with the knee straight", steps: [
+    "Lie on your back, both legs straight.",
+    "Lift one leg, knee locked, the other leg flat on the floor.",
+    "Pass if it reaches about 70°: the ankle above the other knee's height when seated.",
+    "Do both sides.",
+  ] },
+  { id: "hips9090", area: "movement", name: "Hips · 90/90 sit", what: "Hip rotation both ways", kind: "sided-pass", passIf: "You can sit tall for 10 seconds without your hands", steps: [
+    "Sit with the front leg bent at 90° in front of you and the back leg bent at 90° to the side.",
+    "Sit tall, hands off the floor, for 10 seconds.",
+    "The side is the front leg. Swap and check the other side.",
+  ] },
+  { id: "groin", area: "movement", name: "Groin · side squat", what: "Inner-thigh length for squats, lunges and wide stances", kind: "sided-pass", passIf: "Thigh reaches parallel with the heel down and the other leg straight", steps: [
+    "Stand with your feet about twice shoulder width apart, toes slightly out.",
+    "Shift your weight to one side and sit down into that hip. Keep the other leg straight with its toes up.",
+    "Hold on to something for balance if you need to. Stop if you feel a pinch in the groin.",
+    "The side is the bent leg. Swap and check the other side.",
+  ] },
+  { id: "toetouch", area: "movement", name: "Back of legs · toe touch", what: "Hamstrings and low back together", kind: "pass", passIf: "Fingertips reach your toes with the knees straight", steps: [
+    "Stand tall, feet together, knees straight.",
+    "Reach down slowly, no bouncing.",
+    "Pass if your fingertips reach your toes.",
+  ] },
+  { id: "deepsquat", area: "movement", name: "Squat · deep hold", what: "Ankles, hips and upper back together", kind: "pass", passIf: "Thighs below parallel, heels down, for 30 seconds", steps: [
+    "Feet shoulder-width, toes slightly out, arms out in front.",
+    "Sit as deep as you can, heels on the floor.",
+    "Pass if you can hold below parallel for 30 seconds without the heels lifting.",
+  ] },
+  // Strength
+  { id: "squat5", area: "strength", name: "Squat · set of 5", what: "Estimated 1RM for your squat", kind: "strength", variants: ["Back squat", "Front squat", "Goblet squat", "Leg press", "Split squat (per leg)"], steps: [
+    "Warm up with 2–3 lighter sets.",
+    "Pick a weight you can do 5 times with 1–2 reps left in the tank.",
+    "Log the weight and the reps you did. Pick the version you did: it's only compared with the same version.",
+  ] },
+  { id: "press5", area: "strength", name: "Press · set of 5", what: "Estimated 1RM for your press", kind: "strength", variants: ["Bench press", "Dumbbell bench press", "Machine chest press", "Overhead press"], steps: [
+    "Warm up with 2–3 lighter sets.",
+    "One hard set of about 5, stopping with 1–2 reps left.",
+    "Can't bench? Pick another press below. It's only compared with the same press.",
+  ] },
+  { id: "hinge5", area: "strength", name: "Hinge · set of 5", what: "Estimated 1RM for your hinge", kind: "strength", variants: ["Romanian deadlift", "Deadlift", "Trap-bar deadlift", "Dumbbell Romanian deadlift", "Hip thrust"], steps: [
+    "Warm up with 2–3 lighter sets.",
+    "One hard set of about 5, back flat, stopping with 1–2 reps left.",
+    "Can't do a Romanian deadlift? Pick another hinge below. It's only compared with the same one.",
+  ] },
+  // Fitness
+  { id: "pushups", area: "fitness", name: "Push-ups", what: "Upper-body endurance", kind: "reps", variants: ["Push-ups", "Knee push-ups", "Incline push-ups (hands on a bench)"], steps: [
+    "Hands under the shoulders, body in a straight line.",
+    "Chest to a fist's height off the floor each rep.",
+    "As many as you can with good form. Too hard? Pick knee or incline push-ups below.",
+  ] },
+  { id: "plank", area: "fitness", name: "Plank", what: "Trunk endurance", kind: "seconds", steps: [
+    "Forearms down, body in a straight line, glutes squeezed.",
+    "Hold until your hips sag or lift. Log the seconds.",
+  ] },
+  { id: "hang", area: "fitness", name: "Dead hang", what: "Grip and shoulders", kind: "seconds", steps: [
+    "Hang from a pull-up bar, arms straight, shoulders gently pulled down.",
+    "Hold until you let go. Log the seconds.",
+  ] },
+  { id: "row1k", area: "fitness", name: "Cardio · 1 km row", what: "Fitness: heart and lungs", kind: "time", variants: ["Row 1 km", "Run 1.6 km", "Bike 4 km"], steps: [
+    "Damper about 5. Warm up for 2–3 minutes.",
+    "Row 1,000 m as fast as you can hold an even pace.",
+    "Log the time. No rower? Pick a run or bike below.",
+  ] },
+  // Body
+  { id: "weighin", area: "body", name: "Weigh-in", what: "Body weight and waist", kind: "weighin", steps: [
+    "Weigh yourself first, before eating.",
+    "Measure your waist at the belly button, relaxed, after breathing out.",
+    "These are also saved to Body and build on your profile.",
+  ] },
+];
+
+export const testById = new Map(TESTS.map((t) => [t.id, t]));
+
+/** A test has an answer once any of its fields is filled in. */
+export function hasResult(r?: TestResult): boolean {
+  if (!r) return false;
+  return [r.value, r.left, r.right, r.weight, r.reps].some((n) => typeof n === "number" && Number.isFinite(n)) || [r.pass, r.passLeft, r.passRight].some((b) => typeof b === "boolean");
+}
+
+/** One number per test, so two test days can be compared. Higher is better unless lowerIsBetter. */
+export function testScore(def: TestDef, r?: TestResult): number | null {
+  if (!r || !hasResult(r)) return null;
+  switch (def.kind) {
+    case "sided-cm": return (r.left ?? 0) + (r.right ?? 0);
+    case "sided-pass": return Number(!!r.passLeft) + Number(!!r.passRight);
+    case "pass": return Number(!!r.pass);
+    case "reps":
+    case "seconds":
+    case "time": return r.value ?? null;
+    case "strength": return estimated1RM(r.weight, r.reps);
+    case "weighin": return r.value ?? null; // waist
+  }
+}
+
+export const lowerIsBetter = (def: TestDef) => def.kind === "time" || def.kind === "weighin";
+
+/** Whether a movement check shows a limit: a side under the mark, or a failed check. */
+export function isLimited(def: TestDef, r?: TestResult): boolean | null {
+  if (!r || !hasResult(r) || def.area !== "movement") return null;
+  if (def.kind === "sided-cm") return Math.min(r.left ?? Infinity, r.right ?? Infinity) < (def.okFrom ?? 0);
+  if (def.kind === "sided-pass") return r.passLeft === false || r.passRight === false;
+  return r.pass === false;
+}
+
+export const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+
+/** "1:42" or "102" → seconds. */
+export function parseTime(text: string): number | undefined {
+  const t = text.trim();
+  if (!t) return undefined;
+  const m = t.match(/^(\d+):(\d{1,2})$/);
+  const n = m ? Number(m[1]) * 60 + Number(m[2]) : Number(t);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+const side = (pass?: boolean) => (pass === undefined ? "–" : pass ? "OK" : "Limited");
+
+/** A short line for a result, e.g. "L 10 · R 6 cm" or "80 kg × 5 · est. 93". */
+export function formatResult(def: TestDef, r: TestResult | undefined, unit: string, lengthUnit = "cm"): string {
+  if (!r || !hasResult(r)) return "Not done";
+  const v = r.variant && r.variant !== def.variants?.[0] ? `${r.variant} · ` : "";
+  return v + formatValue(def, r, unit, lengthUnit);
+}
+
+function formatValue(def: TestDef, r: TestResult, unit: string, lengthUnit: string): string {
+  switch (def.kind) {
+    case "sided-cm": return `L ${r.left ?? "–"} · R ${r.right ?? "–"} ${lengthUnit}`;
+    case "sided-pass": return `L ${side(r.passLeft)} · R ${side(r.passRight)}`;
+    case "pass": return r.pass ? "OK" : "Limited";
+    case "reps": return `${r.value} reps`;
+    case "seconds": return `${r.value} s`;
+    case "time": return r.value ? mmss(r.value) : "–";
+    case "strength": {
+      const e = estimated1RM(r.weight, r.reps);
+      return `${r.weight ?? "–"} ${unit} × ${r.reps ?? "–"}${e ? ` · est. ${Math.round(e)}` : ""}`;
+    }
+    case "weighin": return [r.weight !== undefined ? `${r.weight} ${unit}` : null, r.value !== undefined ? `waist ${r.value} ${lengthUnit}` : null].filter(Boolean).join(" · ") || "–";
+  }
+}
+
+/* ---------- When tests happen ---------- */
+
+/** The first week of each phase. With the default phases: weeks 1, 4, 8 and 11. */
+export function testWeeks(qp: QuarterPlanConfig): number[] {
+  return [...new Set(qp.phases.map((p) => p.startWeek))].filter((w) => w >= 1 && w <= 12).sort((a, b) => a - b);
+}
+
+const DAY = 86_400_000;
+
+/** Whether this week's test is done. Weeks restart each quarter, so only a recent record counts. */
+function doneThisWeek(records: TestDayRecord[], week: number, now = Date.now()) {
+  return records.some((r) => r.week === week && now - new Date(r.date).getTime() < 21 * DAY);
+}
+
+/** The test day to offer now: the baseline any time until it's done, then once on each test week. */
+export function testDue(p: UserProfile, now = Date.now()): { week: number; baseline: boolean } | null {
+  const records = p.testDays ?? [];
+  const week = p.quarterPlan.currentWeek;
+  if (!records.length) return { week, baseline: true };
+  if (testWeeks(p.quarterPlan).includes(week) && !doneThisWeek(records, week, now)) return { week, baseline: false };
+  return null;
+}
+
+export function nextTestWeek(p: UserProfile): number | null {
+  return testWeeks(p.quarterPlan).find((w) => w > p.quarterPlan.currentWeek) ?? null;
+}
+
+/* ---------- Comparing ---------- */
+
+export type Change = "better" | "same" | "worse";
+
+/** The version a result was done with: its own, or the test's default. */
+export const variantOf = (def: TestDef, r?: TestResult) => r?.variant ?? def.variants?.[0];
+
+export function compare(def: TestDef, before?: TestResult, after?: TestResult): { before: number | null; after: number | null; change: Change | null; otherVersion?: boolean } {
+  if (hasResult(before) && hasResult(after) && variantOf(def, before) !== variantOf(def, after)) {
+    return { before: testScore(def, before), after: testScore(def, after), change: null, otherVersion: true };
+  }
+  const a = testScore(def, before);
+  const b = testScore(def, after);
+  if (a === null || b === null) return { before: a, after: b, change: null };
+  const d = lowerIsBetter(def) ? a - b : b - a;
+  const tol = def.kind === "strength" ? 0.5 : 0;
+  return { before: a, after: b, change: d > tol ? "better" : d < -tol ? "worse" : "same" };
+}
+
+/** Better / same / worse counts for one area, between the baseline and the latest test day. */
+export function areaSummary(area: TestArea, base: TestDayRecord, latest: TestDayRecord) {
+  const out = { better: 0, same: 0, worse: 0 };
+  for (const def of TESTS.filter((t) => t.area === area)) {
+    const c = compare(def, base.results[def.id], latest.results[def.id]).change;
+    if (c) out[c]++;
+  }
+  return out;
+}
+
+export const MOVEMENT_TESTS = TESTS.filter((t) => t.area === "movement");
+
+/** The newest movement results: from the Profile step's own check or the latest test day, whichever is newer. */
+export function latestMovement(p: UserProfile): { date: string; results: Record<string, TestResult> } | null {
+  const fromTests = [...(p.testDays ?? [])].reverse().find((r) => MOVEMENT_TESTS.some((t) => hasResult(r.results[t.id])));
+  const own = p.movement && MOVEMENT_TESTS.some((t) => hasResult(p.movement!.results[t.id])) ? p.movement : null;
+  if (own && (!fromTests || own.date >= fromTests.date)) return own;
+  return fromTests ? { date: fromTests.date, results: fromTests.results } : null;
+}
+
+/** Movement checks that showed a limit most recently, for the profile and AI prompts. */
+export function movementLimits(p: UserProfile): string[] {
+  const latest = latestMovement(p);
+  if (!latest) return [];
+  return MOVEMENT_TESTS.filter((t) => isLimited(t, latest.results[t.id])).map((t) => t.name);
+}
+
+/** Body check and test-day notes for AI prompts: build, appetite, measurements and limited movement. Empty when nothing is known. */
+export function athleteNotes(p: UserProfile): string[] {
+  const out = [...buildNotes(p.body)];
+  const n = bodyNumbers(p.body);
+  if (n.whtr) out.push(`Waist-to-height ratio ${n.whtr.toFixed(2)}`);
+  if (n.bodyFat) out.push(`Body fat about ${Math.round(n.bodyFat)}% (tape estimate)`);
+  const limits = movementLimits(p);
+  if (limits.length) out.push(`Limited on the latest test day: ${limits.join(", ")}`);
+  return out;
+}

@@ -22,6 +22,7 @@ import {
 } from "../types";
 import { classifyExerciseBlock, getCandidateExercisesForAI, getDefaultRestForBlock } from "./exerciseDb";
 import { uid } from "./storage";
+import { athleteNotes } from "./testDay";
 
 /* ---------- Options ---------- */
 
@@ -294,6 +295,14 @@ export function routineForWeek(qp: QuarterPlanConfig, base: RoutineDay[], week: 
   return byPhase && byPhase.length ? byPhase : base;
 }
 
+/** Sessions are numbered across the quarter: 3 days a week gives D1–D3 in week 1 and D34–D36 in week 12.
+ * This is how many sessions come before the given week. */
+export function sessionOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: number): number {
+  let n = 0;
+  for (let w = 1; w < week; w++) n += routineForWeek(qp, base, w).length;
+  return n;
+}
+
 export function weeksWithOwnRoutine(qp: QuarterPlanConfig): number[] {
   return Object.entries(qp.weekRoutines ?? {}).filter(([, d]) => d.length).map(([w]) => Number(w)).sort((a, b) => a - b);
 }
@@ -384,6 +393,7 @@ export async function requestRoutine(
     splitProgressionMode: "planned",
     targetPhaseSplit: opts.targetPhaseSplit ?? "",
     extraInstructions: opts.extraInstructions ?? "",
+    athleteNotes: athleteNotes(p),
     candidateExercises,
   });
 

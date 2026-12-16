@@ -303,3 +303,23 @@
 .ip-wk-form-tabs { padding: var(--space-3) var(--space-4) 0; }
 .ip-wk-form-ph .ip-wk-sec { border-top: 0; }
 .ip-wk-vid { justify-self: start; text-decoration: none; }
+
+/* Test day (testDay.tsx) */
+.ip-wk-day-k.is-test, .ip-wk-day[aria-pressed="true"] .ip-wk-day-k.is-test { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-wk-test .ip-wk-day-k { width: 36px; height: 36px; border-radius: 12px; font-size: 13px; }
+.ip-wk-test.is-done .ip-wk-day-k { background: var(--success); color: #fff; box-shadow: none; }
+.ip-wk-test .ip-wk-prog svg { width: 16px; height: 16px; color: var(--success); }
+.ip-wk-trow { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.ip-wk-trow > .ip-wk-meta { font-family: var(--font-mono); font-size: 12px; text-align: right; }
+.ip-wk-tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.ip-wk-tfield { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.ip-wk-tfield input { height: 46px; width: 100%; min-width: 0; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); text-align: center; font: inherit; font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+.ip-wk-tfield input::-webkit-outer-spin-button, .ip-wk-tfield input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ip-wk-headbtns { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: 4px; }
+/* The week strip: planned sessions outlined, the picked day in lime, done days filled. */
+.ip-wk-strip .is-plan span { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ip-wk-strip .is-today { color: var(--ink); }
+.ip-wk-strip .is-today:not(.is-picked) span { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--volt-edge); }
+.ip-wk-strip .is-picked span { background: var(--volt); color: var(--on-volt); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-wk-strip .is-done span { background: var(--ink); color: var(--bg); box-shadow: none; }
+.ip-wk-strip span svg { width: 16px; height: 16px; }

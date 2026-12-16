@@ -300,6 +300,76 @@ export interface UserProfile {
   chatHistory: ChatMessage[];
   /** Imported from an Apple Health export. */
   health?: HealthData;
+  /** Optional body measurements, build and appetite, from the Profile step. */
+  body?: BodyProfile;
+  /** Results of each test day, oldest first. */
+  testDays?: TestDayRecord[];
+  /** A test day being done now. */
+  activeTest?: ActiveTestDay | null;
+  /** Movement checks done on their own from the Profile step (test days also check movement). */
+  movement?: { date: string; results: Record<string, TestResult> };
+}
+
+/* ---------- Body check ---------- */
+
+export type BodySex = "male" | "female";
+export type Lever = "short" | "average" | "long";
+
+/** One measurement day. Weight in kg, lengths in cm, whatever units the person sees. */
+export interface BodyEntry {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  weightKg?: number;
+  waistCm?: number;
+  neckCm?: number;
+  hipCm?: number;
+}
+
+export interface BodyProfile {
+  heightCm?: number;
+  /** Picks the body-fat formula. */
+  sex?: BodySex;
+  entries: BodyEntry[];
+  /** Limb lengths compared with the torso: they change which lifts suit you. */
+  build?: { thighs?: Lever; arms?: Lever; torso?: Lever };
+  appetite?: {
+    gain?: "easily" | "average" | "hard";
+    hunger?: "low" | "average" | "high";
+  };
+}
+
+/* ---------- Test days ---------- */
+
+/** What was entered for one test. Which fields are used depends on the test. */
+export interface TestResult {
+  /** Single number: reps, seconds, cm. */
+  value?: number;
+  left?: number;
+  right?: number;
+  /** Pass or fail checks; for sided checks, per side. */
+  pass?: boolean;
+  passLeft?: boolean;
+  passRight?: boolean;
+  /** Strength tests: one hard set. Weight is in the profile's unit. */
+  weight?: number;
+  reps?: number;
+  /** The version done, when it isn't the first one listed (e.g. "Trap-bar deadlift"). Only the same version is compared. */
+  variant?: string;
+}
+
+export interface TestDayRecord {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  week: number;
+  results: Record<string, TestResult>;
+}
+
+export interface ActiveTestDay {
+  startedAt: string;
+  week: number;
+  results: Record<string, TestResult>;
 }
 
 export interface AppStore {
