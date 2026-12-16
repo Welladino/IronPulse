@@ -57,7 +57,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
         <div className="ip-pl-grid2">
           <TextField label="Name" value={profile.name} placeholder="Your name" onChange={(v) => onUpdate((p) => ({ ...p, name: v }))} />
           <TextField label="Age" numeric value={profile.age || ""} placeholder="e.g. 34" onChange={(v) => onUpdate((p) => ({ ...p, age: Math.max(0, Math.min(95, Number(v.replace(/\D/g, "")) || 0)) }), true)} />
-          <Select block label="Experience" value={profile.experienceLevel} options={EXPERIENCE_OPTIONS} onChange={(v) => onUpdate((p) => ({ ...p, experienceLevel: v }), true)} />
+          <Select block label="Experience" value={profile.experienceLevel ?? null} placeholder="Choose your level" options={EXPERIENCE_OPTIONS} onChange={(v) => onUpdate((p) => ({ ...p, experienceLevel: v }), true)} />
           <div className="ip-pl-field">
             <span className="ip-select-label">Units</span>
             <SegmentedControl block label="Units" value={profile.unit} onChange={(v) => onUpdate((p) => ({ ...p, unit: v }))} options={[{ value: "kg", label: "kg" }, { value: "lbs", label: "lbs" }]} />
@@ -70,6 +70,9 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           <MultiSelect<FitnessGoal> block label="Goals" min={1} values={profile.goals} options={GOAL_OPTIONS} onChange={(v) => onUpdate((p) => ({ ...p, goals: v }), true)} placeholder="Pick your goals" />
           <MultiSelect<EquipmentOption> block label="Gear you can use" min={1} values={profile.equipment} options={EQUIPMENT_OPTIONS} onChange={setGear} placeholder="Pick your gear" />
         </div>
+        {(profile.goals.length === 0 || profile.equipment.length === 0 || !profile.experienceLevel) && (
+          <p className="ip-pl-hint">Pick your experience, at least one goal and your gear to continue. Nothing is chosen for you.</p>
+        )}
         <p className="ip-pl-hint">The routine only uses this gear. On a busy day, “Gym crowded” on the Workout page skips gear for that session only.</p>
       </PlanCard>
 

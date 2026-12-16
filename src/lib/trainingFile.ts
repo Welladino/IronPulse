@@ -53,7 +53,7 @@ export function exportTrainingFile(p: UserProfile, today = new Date()): string {
     line(["Field", "Value"]),
     line(["Name", p.name]),
     line(["Age", p.age]),
-    line(["Experience", p.experienceLevel]),
+    line(["Experience", p.experienceLevel ?? ""]),
     line(["Unit", p.unit]),
     line(["Goals", p.goals.join("; ")]),
     line(["Equipment", p.equipment.join("; ")]),

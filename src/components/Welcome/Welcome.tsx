@@ -17,6 +17,9 @@ const TrainingGuideTab = lazy(() => import("../TrainingGuideTab"));
 // The blog too.
 const BlogPage = lazy(() => import("../Blog/BlogPage"));
 
+
+/** The tabs the IronPulse sheet keeps (apps-script/Code.gs). */
+const SHEET_TABS = ["Profiles", "Workouts", "Sets", "Routine", "Injuries", "Chat", "Access"];
 export function Welcome({
   oldSheetUrl,
   sessionEnded,
@@ -46,7 +49,6 @@ export function Welcome({
   const [copied, setCopied] = useState(false);
   const [oldUrl, setOldUrl] = useState(oldSheetUrl ?? "");
   const [oldDone, setOldDone] = useState<string | null>(null);
-  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
   const connect = async () => {
     const clean = normalizeScriptUrl(url);
@@ -170,8 +172,11 @@ export function Welcome({
             <h2>Make your IronPulse sheet</h2>
             {TEMPLATE_SHEET_COPY_URL ? (
               <>
-                <p>Make your own copy of the IronPulse template. The script comes with it.</p>
+                <p>Make your own copy of the IronPulse sheet. It goes in your Google Drive, and the script comes with it.</p>
+                <p>The copy starts empty. Its script adds these tabs the first time it runs:</p>
+                <div className="ip-wl-tabs" aria-label="Tabs the script makes">{SHEET_TABS.map((t) => <span key={t}>{t}</span>)}</div>
                 <a className="ip-btn ip-btn-primary" href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Make a copy</a>
+                <p className="ip-wl-fine">Already copied it from the home page? Carry on with step 2.</p>
               </>
             ) : (
               <>
@@ -185,9 +190,6 @@ export function Welcome({
             <h2>Add your Gemini key</h2>
             <p>Create a key at <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a>. A key on a project without billing is free and can't cost you money.</p>
             <p>In the Apps Script editor, open <b>Project Settings</b> (the gear), scroll to <b>Script properties</b>, and add <code>GEMINI_API_KEY</code> with your key as the value.</p>
-            {isLocal && (
-              <p>Testing on this computer? Also add <code>ALLOWED_ORIGIN</code> with the value <code>{window.location.origin}</code>.</p>
-            )}
           </li>
           <li>
             <h2>Deploy the script</h2>

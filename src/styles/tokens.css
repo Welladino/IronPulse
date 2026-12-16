@@ -68,6 +68,8 @@
   --blue: #1c48c9;
   --amber: #92400e;
   --violet: #6d28d9;
+  /* Headings inside a Tip, whose box is the opposite of the page (dark in Sun, light in Night). */
+  --tip-accent: #d4ff3a;
   --focus-ring: #435b00;
   --shadow-raised: -6px -6px 16px #ffffffe6, 6px 6px 16px #c3ccdb;
   --shadow-raised-sm: -3px -3px 8px #ffffffe6, 3px 3px 8px #c3ccdb;
@@ -111,6 +113,7 @@
   --blue: #60a5fa;
   --amber: #fbbf24;
   --violet: #a78bfa;
+  --tip-accent: #6d28d9;
   --focus-ring: #d4ff3a;
   --shadow-raised: -6px -6px 16px #1a1d22, 6px 6px 16px #000000;
   --shadow-raised-sm: -3px -3px 8px #1a1d22, 3px 3px 8px #000000;

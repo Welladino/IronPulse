@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="sun">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IronPulse mockup: check my form</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../../../src/styles/tokens.css" />
+<link rel="stylesheet" href="../../../../src/styles/ui.css" />
+<link rel="stylesheet" href="2026-12-16_mockup-kit.css" />
+<style>
+  /* New pieces only */
+  .fc-steps { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-muted); display: grid; gap: 4px; }
+  .fc-prompt { font-family: var(--font-mono); font-size: 12px; line-height: 1.55; background: var(--surface-2); border-radius: var(--radius-md); padding: 10px 12px; white-space: pre-wrap; max-height: 96px; overflow: hidden; position: relative; color: var(--ink-muted); }
+  .fc-prompt::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, var(--surface-2)); }
+  .fc-full { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; background: var(--surface-2); border-radius: var(--radius-md); padding: 14px 16px; white-space: pre-wrap; }
+  .fc-full mark { background: var(--volt-soft); color: var(--volt-ink); border-radius: 3px; padding: 0 2px; }
+  .fc-parsed { display: grid; gap: 6px; }
+  .fc-parsed div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.45; }
+  .fc-parsed b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .fc-parsed .g b { color: var(--success); }
+  .fc-parsed .f b { color: var(--ember-ink); }
+  .fc-hist { display: grid; gap: 10px; }
+  .fc-hist-item { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-md); background: var(--surface-1); box-shadow: var(--shadow-raised-sm); font-size: 13px; line-height: 1.45; }
+  .fc-hist-item .ip-label { color: var(--ink-faint); }
+  .fc-tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+  .fc-tips li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+  .ip-wk-set .fc-mark { font-size: 10px; font-weight: 800; color: var(--volt-ink); background: var(--volt-soft); border-radius: 999px; padding: 2px 6px; justify-self: start; }
+
+  .fam { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 10px; align-items: center; padding: 10px var(--space-5); border-top: 1px solid var(--line); font-size: 14px; }
+  .fam:first-child { border-top: 0; }
+  .fam small { display: block; color: var(--ink-faint); font-size: 12px; }
+  .fam .n { font-family: var(--font-mono); font-weight: 700; text-align: right; }
+</style>
+</head>
+<body>
+<div class="mk-bar"><b>Check my form</b></div>
+<div class="mk-notes on" id="notes">
+  <div class="mk-note-screen" data-for="tool">
+    <h4>A new tool in the session bar</h4>
+    <ul>
+      <li>The session's bottom bar already has Days, AI log, Gym crowded and Prehab. <b>Form check</b> joins them. It opens a ToolSheet above the bar, like the others, for the movement on screen.</li>
+      <li>Three short steps in the sheet: film (one line, full tips are in the right panel), copy the prompt, paste the answer back. No new pop-ups or pages.</li>
+      <li><b>See the full prompt</b> opens a Modal, for people who want to read or edit it first.</li>
+    </ul>
+  </div>
+  <div class="mk-note-screen" data-for="paste">
+    <h4>Paste the answer back (optional)</h4>
+    <ul>
+      <li>Same sheet, after pasting: the app reads GOOD / FIX / SAFETY / NEXT SET and shows it. If the format is off, it saves the whole reply as a note.</li>
+      <li>Saved to the set being done (a small "Form" mark on the set row). It syncs to the sheet inside the workout, with no script change.</li>
+    </ul>
+  </div>
+  <div class="mk-note-screen" data-for="tool">
+    <h4>The right panel: form demo + your form</h4>
+    <ul>
+      <li>The form demo panel already has "How to do it" and "Muscles worked" (Steps / Muscles / Video tabs on phones). A new <b>Your form</b> section (a fourth tab on phones) holds the filming tips for this lift's family and past form checks, newest first.</li>
+      <li>The next prompt for this lift includes the last fix.</li>
+    </ul>
+  </div>
+  <div class="mk-note-screen" data-for="prompt">
+    <h4>The full prompt (a Modal)</h4>
+    <ul>
+      <li>Highlighted parts come from the user's data: the set, the body check, injuries, the last fix. The checklist comes from the lift (about 40 main lifts) or its movement family (everything else).</li>
+      <li>The prompt lives in <code>src/ai/prompts/</code>, so it can be improved with no script update.</li>
+    </ul>
+  </div>
+  <div class="mk-note-screen" data-for="families">
+    <h4>For us: how 800+ exercises are covered</h4>
+    <ul>
+      <li>Not a user screen. It's what the unit test would report: every exercise in the library sorted into a family by a rule. Counts are placeholders.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Session with the Form check sheet -->
+<section data-screen="tool" data-label="Session: Form check">
+  <div class="ip-app">
+    <header class="ip-topbar"><div class="ip-navmenu"><button class="ip-btn ip-iconbtn ip-navhandle"><svg class="ip-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div class="ip-brand"><span class="ip-brand-mark"><svg class="ip-icon ip-icon-sm" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span><span class="ip-brand-word">IronPulse</span></div><span class="ip-topbar-title">/ Workout</span><div class="ip-topbar-end"><button class="ip-avatar" style="border:0">SA</button></div></header>
+    <div class="ip-body"><main class="ip-page">
+      <div class="ip-wk">
+        <section class="ip-wk-pane ip-wk-left">
+          <div class="ip-wk-head"><span class="ip-label">Workout · Week 5 of 12</span><h1>Lower A</h1></div>
+          <div class="ip-wk-stage"><div class="ip-wk-track is-log"><div class="ip-wk-view ip-wk-view-list"></div><div class="ip-wk-view ip-wk-view-log">
+            <div class="ip-wk-lognav"><button class="ip-btn ip-btn-sm ip-btn-ghost">‹ All movements</button><span class="ip-wk-grow"></span><span class="ip-wk-pos">1 / 5</span></div>
+            <div class="ip-wk-title"><h2>Barbell Squat</h2><span class="ip-wk-meta">4 sets · Barbell · rest 150 s · last time 80 kg × 6</span></div>
+            <div class="ip-wk-sets">
+              <div class="ip-wk-set is-head"><span>Set</span><span>kg</span><span>Reps</span><span>RPE</span><span></span><span></span></div>
+              <div class="ip-wk-set is-done"><span class="ip-wk-set-n">1</span><input value="80" /><input value="6" /><input value="7" /><button class="ip-wk-tick" aria-pressed="true">✓</button><span></span></div>
+              <div class="ip-wk-set is-done"><span class="ip-wk-set-n">2</span><input value="80" /><input value="5" /><input value="8" /><button class="ip-wk-tick" aria-pressed="true">✓</button><span class="fc-mark mk-new">Form</span></div>
+              <div class="ip-wk-set is-current"><span class="ip-wk-set-n">3</span><input value="80" /><input value="" placeholder="–" /><input value="" placeholder="–" /><button class="ip-wk-tick" aria-pressed="false">✓</button><span></span></div>
+              <div class="ip-wk-set"><span class="ip-wk-set-n">4</span><input value="80" /><input value="" placeholder="–" /><input value="" placeholder="–" /><button class="ip-wk-tick" aria-pressed="false">✓</button><span></span></div>
+            </div>
+          </div></div></div>
+          <div class="ip-wk-sheet is-open mk-new"><div><div class="ip-wk-sheet-in">
+            <div class="ip-wk-sheet-head"><b>Form check · Barbell Squat</b><button class="ip-btn ip-iconbtn ip-btn-sm">✕</button></div>
+            <ol class="fc-steps">
+              <li>Film a set from the <b>side</b>, phone at hip height (tips on the right).</li>
+              <li>Copy the prompt and paste it into Gemini, ChatGPT or any AI that takes video, with your clip.</li>
+              <li>Paste the answer here to save it to this set. Optional.</li>
+            </ol>
+            <div class="fc-prompt">You're an experienced strength coach. Watch my video of a Barbell Squat and check my form.
+About me: 31, intermediate. Build: long thighs. Limits: right ankle limited…</div>
+            <div class="ip-wk-row"><button class="ip-btn ip-btn-primary ip-btn-sm">Copy prompt</button><button class="ip-btn ip-btn-ghost ip-btn-sm" data-go="prompt">See the full prompt</button><button class="ip-btn ip-btn-ghost ip-btn-sm" data-go="paste">Paste the answer</button></div>
+            <p>Your video stays on your phone. IronPulse never sees it.</p>
+          </div></div></div>
+          <div class="ip-wk-bar">
+            <button class="ip-wk-tool">‹ <span class="ip-wk-tool-label">Days</span></button>
+            <button class="ip-wk-tool" aria-pressed="false">✦ <span class="ip-wk-tool-label">AI log</span></button>
+            <button class="ip-wk-tool" aria-pressed="false"><span class="ip-wk-tool-label">Gym crowded</span></button>
+            <button class="ip-wk-tool mk-new" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/></svg><span class="ip-wk-tool-label">Form check</span></button>
+            <span class="ip-wk-grow"></span>
+            <button class="ip-btn ip-btn-primary">Finish</button>
+          </div>
+        </section>
+        <section class="ip-wk-pane ip-wk-right" data-panel>
+          <div class="ip-wk-vhead"><div><span class="ip-label">Form demo · 1 of 5</span><h2>Barbell Squat</h2></div></div>
+          <div class="ip-wk-demo"><div style="height:180px;border-radius:var(--radius-lg);background:var(--surface-2);display:grid;place-items:center;color:var(--ink-faint)">demo frames</div></div>
+          <section class="ip-wk-sec mk-new">
+            <div class="ip-wk-sec-h"><h3>Your form</h3><span>Squat family</span></div>
+            <ul class="fc-tips">
+              <li>Side on, phone at hip height, 2–3 m away</li>
+              <li>Whole body and the bar in view, feet included</li>
+              <li>One working set, 10–30 seconds</li>
+            </ul>
+            <div class="fc-hist">
+              <div class="fc-hist-item"><span class="ip-label">Week 5 · Mon · 80 kg × 5</span><span><span class="ip-tag ip-tag-sm ip-tag-ready">Good</span> Solid depth, bar over mid-foot.</span><span><span class="ip-tag ip-tag-sm ip-tag-recover">Fix</span> Heels lift on reps 4–5: "weight in the whole foot".</span></div>
+              <div class="fc-hist-item"><span class="ip-label">Week 2 · Mon · 72.5 kg × 6</span><span><span class="ip-tag ip-tag-sm ip-tag-recover">Fix</span> Heels lift at the bottom.</span><span><span class="ip-tag ip-tag-sm ip-tag-tired">Safety</span> Lower back rounds on the last rep. Stop a little higher for now.</span></div>
+            </div>
+          </section>
+          <section class="ip-wk-sec"><h3>How to do it</h3><ol class="ip-wk-steps"><li>…the existing steps from the exercise library…</li></ol></section>
+        </section>
+      </div>
+    </main></div>
+  </div>
+</section>
+
+<!-- Paste back -->
+<section data-screen="paste" data-label="Paste the answer">
+  <div class="ip-app">
+    <header class="ip-topbar"><div class="ip-navmenu"><button class="ip-btn ip-iconbtn ip-navhandle"><svg class="ip-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div class="ip-brand"><span class="ip-brand-mark"><svg class="ip-icon ip-icon-sm" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span><span class="ip-brand-word">IronPulse</span></div><span class="ip-topbar-title">/ Workout</span><div class="ip-topbar-end"><button class="ip-avatar" style="border:0">SA</button></div></header>
+    <div class="ip-body"><main class="ip-page">
+      <div class="ip-wk">
+        <section class="ip-wk-pane ip-wk-left">
+          <div class="ip-wk-head"><span class="ip-label">Workout · Week 5 of 12</span><h1>Lower A</h1></div>
+          <div class="ip-wk-stage"><div class="ip-wk-track is-log"><div class="ip-wk-view ip-wk-view-list"></div><div class="ip-wk-view ip-wk-view-log">
+            <div class="ip-wk-title"><h2>Barbell Squat</h2><span class="ip-wk-meta">Set 2 of 4 done</span></div>
+          </div></div></div>
+          <div class="ip-wk-sheet is-open mk-new"><div><div class="ip-wk-sheet-in">
+            <div class="ip-wk-sheet-head"><b>Form check · save to set 2</b><button class="ip-btn ip-iconbtn ip-btn-sm">✕</button></div>
+            <textarea class="ip-input ip-textarea" rows="4">GOOD: Solid depth on all reps, bar stays over mid-foot.
+FIX 1: Heels lift slightly at the bottom on reps 4–5. Cue: "weight in the whole foot".
+FIX 2: Chest drops on the way up. Cue: "push your back into the bar".
+SAFETY: none
+NEXT SET: Try a small plate under your heels.</textarea>
+            <div class="fc-parsed">
+              <div class="g"><b>Good</b><span>Solid depth on all reps, bar stays over mid-foot.</span></div>
+              <div class="f"><b>Fix 1</b><span>Heels lift at the bottom. "Weight in the whole foot."</span></div>
+              <div class="f"><b>Fix 2</b><span>Chest drops on the way up. "Push your back into the bar."</span></div>
+              <div><b>Safety</b><span>None flagged.</span></div>
+              <div><b>Next set</b><span>Try a small plate under your heels.</span></div>
+            </div>
+            <div class="ip-wk-row"><button class="ip-btn ip-btn-primary ip-btn-sm" data-go="tool">Save to set 2</button><button class="ip-btn ip-btn-ghost ip-btn-sm">Cancel</button></div>
+          </div></div></div>
+          <div class="ip-wk-bar">
+            <button class="ip-wk-tool">‹ <span class="ip-wk-tool-label">Days</span></button>
+            <button class="ip-wk-tool">✦ <span class="ip-wk-tool-label">AI log</span></button>
+            <button class="ip-wk-tool"><span class="ip-wk-tool-label">Gym crowded</span></button>
+            <button class="ip-wk-tool" aria-pressed="true"><span class="ip-wk-tool-label">Form check</span></button>
+            <span class="ip-wk-grow"></span><button class="ip-btn ip-btn-primary">Finish</button>
+          </div>
+        </section>
+        <section class="ip-wk-pane ip-wk-right"><div class="ip-wk-vhead"><div><span class="ip-label">Form demo · 1 of 5</span><h2>Barbell Squat</h2></div></div></section>
+      </div>
+    </main></div>
+  </div>
+</section>
+
+<!-- Full prompt modal -->
+<section data-screen="prompt" data-label="Full prompt">
+  <div class="mk-modal-stage">
+    <div class="ip-modal-wrap is-open">
+      <div class="ip-modal-scrim"></div>
+      <section class="ip-modal ip-modal-md" role="dialog">
+        <span class="ip-modal-grab"></span>
+        <header class="ip-modal-head"><div><span class="ip-eyebrow">Form check · Barbell Squat</span><h2 class="ip-modal-title">The prompt</h2></div><button class="ip-btn ip-iconbtn ip-btn-sm" data-go="tool">✕</button></header>
+        <div class="ip-modal-body">
+<div class="fc-full">You're an experienced strength coach. Watch my video of a <mark>Barbell Squat</mark> and check my form.
+
+About me: <mark>31, intermediate</mark>. Build: <mark>long thighs, average torso</mark>. Limits: <mark>right ankle limited, tight hip flexors</mark>. Injuries: <mark>left knee, mild</mark>.
+This set: <mark>80 kg × 5, RPE 8</mark>. Filmed from the side.
+Last time I was told: <mark>"keep heels down at the bottom"</mark>. Check that too.
+
+Look for:
+- Depth: hip crease at or below the knee
+- Knees tracking over the toes, not caving in
+- Heels staying down
+- Back angle steady, no rounding at the bottom
+- Bar over mid-foot the whole way
+
+If you can't watch video, ask me for 3 screenshots: the top, the bottom, and halfway up.
+
+Answer in exactly this format:
+GOOD: one or two things I'm doing well
+FIX 1: the most important fix, with one short cue
+FIX 2: the next fix, or "none"
+SAFETY: "none", or what could hurt and why
+NEXT SET: one thing to try on my next set
+
+This is a second opinion, not a replacement for a coach.</div>
+        </div>
+        <footer class="ip-modal-foot"><button class="ip-btn ip-btn-ghost" data-go="tool">Close</button><button class="ip-btn ip-btn-primary" data-go="tool">Copy prompt</button></footer>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- Families -->
+<section data-screen="families" data-label="Families (for us)">
+  <div class="ip-app"><div class="ip-body"><main class="ip-page">
+    <div class="ip-pagehead"><div><span class="ip-eyebrow">Internal · unit test report</span><h1 class="ip-display ip-display-m">Movement families</h1><span class="ip-muted">Every library exercise sorted into one family. Placeholder counts.</span></div></div>
+    <section class="ip-hl">
+      <div class="fam"><div><b>Squat</b><small>back squat, goblet, leg press · side + front</small></div><span class="n">48</span></div>
+      <div class="fam"><div><b>Hinge</b><small>deadlift, RDL, hip thrust · side</small></div><span class="n">52</span></div>
+      <div class="fam"><div><b>Lunge / single leg</b><small>split squat, step-up · front + side</small></div><span class="n">41</span></div>
+      <div class="fam"><div><b>Horizontal push</b><small>bench, push-up, dips · side or 45°</small></div><span class="n">74</span></div>
+      <div class="fam"><div><b>Vertical push</b><small>overhead press · side</small></div><span class="n">38</span></div>
+      <div class="fam"><div><b>Horizontal pull</b><small>rows · side</small></div><span class="n">55</span></div>
+      <div class="fam"><div><b>Vertical pull</b><small>pull-up, pulldown · front or back</small></div><span class="n">33</span></div>
+      <div class="fam"><div><b>Arm and isolation</b><small>curls, raises, extensions · side</small></div><span class="n">170</span></div>
+      <div class="fam"><div><b>Machine</b><small>leg extension, cable fly · side</small></div><span class="n">84</span></div>
+      <div class="fam"><div><b>Core</b><small>plank, rollout, carries · side</small></div><span class="n">66</span></div>
+      <div class="fam"><div><b>Olympic / power</b><small>clean, snatch · side · "get a coach" note</small></div><span class="n">29</span></div>
+      <div class="fam"><div><b>Jumps</b><small>box jump, bounds · front</small></div><span class="n">22</span></div>
+      <div class="fam"><div><b>Stretch / mobility / yoga</b><small>range reached, compensations</small></div><span class="n">125</span></div>
+      <div class="fam"><div><b>Cardio</b><small>light check only</small></div><span class="n">18</span></div>
+      <div class="fam"><div><b>General strength (fallback)</b><small>listed for review</small></div><span class="n" style="color:var(--ember-ink)">9</span></div>
+    </section>
+  </main></div></div>
+</section>
+
+<script src="2026-12-16_mockup-kit.js"></script>
+</body>
+</html>

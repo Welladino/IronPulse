@@ -7,7 +7,8 @@ import type { LucideIcon } from "lucide-react";
 /** The public repo. Private until it is opened up; the links go live with it. */
 export const REPO_URL = "https://github.com/Welladino/IronPulse";
 import { ArrowRight, CalendarDays, Check, Dumbbell, Github, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
-import { Callout, ThemeToggle } from "../ui";
+import { Callout, ThemeToggle, Tip } from "../ui";
+import { TEMPLATE_SHEET_COPY_URL } from "../../config";
 import { DotField } from "./DotField";
 import { DEMO_CHAT } from "../../demo/coach";
 
@@ -81,6 +82,13 @@ export function Landing({
                 <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onSignIn}><LogIn className="ip-icon" aria-hidden />Sign in</button>
                 <button type="button" className="ip-btn ip-btn-lg ip-lp-glass" onClick={onDemo}>Try the demo</button>
               </>
+            ) : TEMPLATE_SHEET_COPY_URL ? (
+              <>
+                <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}><Play className="ip-icon" aria-hidden />Try the demo</button>
+                {/* Opens the copy in a new tab and moves this tab on to the setup steps. */}
+                <a className="ip-btn ip-btn-lg ip-lp-glass" href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener" onClick={onSetup}><Sheet className="ip-icon" aria-hidden />Copy the sheet</a>
+                <button type="button" className="ip-btn ip-btn-lg ip-lp-glass" onClick={onSignIn}><LogIn className="ip-icon" aria-hidden />Sign in</button>
+              </>
             ) : (
               <>
                 <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}><Play className="ip-icon" aria-hidden />Try the demo</button>
@@ -90,6 +98,15 @@ export function Landing({
           </div>
           {returning ? (
             <p className="ip-lp-fine">Use a browser window signed into only the Google account that owns your sheet. <button type="button" onClick={onSetup}>Setup and help</button></p>
+          ) : TEMPLATE_SHEET_COPY_URL ? (
+            <p className="ip-lp-fine">
+              New? Copy the sheet first. Already set up? Sign in.{" "}
+              <Tip label="What's the difference?">
+                <span className="ip-lp-tiprow"><b>Copy the sheet</b>First time only. Puts your own IronPulse sheet in your Google Drive, then walks you through setup. Everything you log is saved there.</span>
+                <span className="ip-lp-tiprow"><b>Sign in</b>Every time after. Opens the sheet you set up, with the Google account that owns it.</span>
+                <span className="ip-lp-tiprow"><b>Try the demo</b>Look around with sample data. Nothing is saved.</span>
+              </Tip>
+            </p>
           ) : (
             <p className="ip-lp-fine">No account needed for the demo. Already set up? <button type="button" onClick={onSignIn}>Sign in</button></p>
           )}

@@ -1,0 +1,35 @@
+/* Shared chrome for the 2026-12-16 mockups (not part of the design). The design itself uses the app's real
+ * tokens.css and ui.css, linked from each mockup. */
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.i-sm { width: 14px; height: 14px; }
+
+/* The mockup bar */
+.mk-bar { position: relative; z-index: 100; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 20px; background: #111317; color: #e9ece6; font-size: 13px; }
+.mk-bar b { font-family: var(--font-display); text-transform: uppercase; font-size: 18px; margin-right: 6px; }
+.mk-bar .grp { display: flex; gap: 4px; padding: 3px; background: #23262d; border-radius: 999px; flex-wrap: wrap; }
+.mk-bar button { border: 0; background: transparent; color: #b9bfc8; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600; }
+.mk-bar button[aria-pressed="true"] { background: #d4ff3a; color: #0b0d10; }
+.mk-bar .sp { flex: 1; }
+.mk-bar .k { color: #7d838c; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.mk-notes { background: #1b1e24; color: #d5d9df; font-size: 13px; line-height: 1.55; padding: 14px 24px 18px; display: none; }
+.mk-notes.on { display: block; }
+.mk-notes h4 { margin: 12px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #d4ff3a; }
+.mk-notes h4:first-child { margin-top: 0; }
+.mk-notes ul { margin: 0; padding-left: 18px; }
+.mk-notes li { margin: 3px 0; }
+.mk-notes code { color: #fff; }
+.mk-note-screen { display: none; }
+.mk-note-screen.on { display: block; }
+
+/* Screens */
+[data-screen] { display: none; }
+[data-screen].on { display: block; }
+.mk-hide { display: none !important; }
+/* A pop-up shown open in place (the real Modal is portalled and fixed) */
+.mk-modal-stage { position: relative; min-height: 900px; }
+.mk-modal-stage .ip-modal-wrap { position: absolute; }
+/* New pieces drawn in the mockup, marked so they're easy to spot */
+.mk-new { outline: 2px dashed color-mix(in srgb, var(--violet) 70%, transparent); outline-offset: 4px; border-radius: var(--radius-lg); }
+body.mk-plain .mk-new { outline: 0; }

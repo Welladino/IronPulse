@@ -157,7 +157,7 @@ export default function App() {
   };
 
   const handleAddProfile = (name: string, age: number, goals: FitnessGoal[]) => {
-    const created = createBlankProfile(name, age, goals.length ? goals : ["Hypertrophy"]);
+    const created = createBlankProfile(name, age, goals);
     changeStore((prev) => ({
       ...prev,
       activeProfileId: created.id,

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Library, Lock, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlanSubTab, RoutineDay, UserProfile } from "../../types";
-import { uid, getPhaseForWeek } from "../../lib/storage";
+import { uid, getPhaseForWeek, createDefaultTrainingTracks } from "../../lib/storage";
 import {
   STEP_ORDER, StepId, StepState, blankDays, hasRoutine, keepHandEdits, nextMonday, patchSetup, planSetup,
   plannedFromExercise, requestRoutine, routineForWeek, stepStates, syncPhases, trainingWeekdays, weekdaysFor, weeksWithOwnRoutine,
@@ -273,7 +273,8 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const prevStep = STEP_ORDER[idx - 1];
   const nextStep = STEP_ORDER[idx + 1];
   const finish = () => {
-    if (current === "you") onUpdateProfile((p) => patchSetup(p, { you: true }));
+    // The first time the profile is saved, suggest tracks (and so phases) from the goals just picked.
+    if (current === "you") onUpdateProfile((p) => patchSetup(planSetup(p).tracks ? p : { ...p, quarterPlan: syncPhases({ ...p.quarterPlan, tracks: createDefaultTrainingTracks(p.goals) }) }, { you: true }));
     if (current === "tracks") onUpdateProfile((p) => patchSetup(p, { tracks: true }));
     if (current === "calendar") {
       onUpdateProfile((p) => patchSetup({ ...p, quarterPlan: { ...p.quarterPlan, startDate } }, { calendar: true }));
@@ -284,7 +285,8 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   };
   const doneCount = STEP_ORDER.filter((id) => states[id] === "done").length;
   const nextLabel = current === "you" ? "Save and continue to Tracks" : current === "tracks" ? "Continue to Routine" : current === "routine" ? "Continue to Calendar" : setup.calendar ? "Save calendar" : "Finish plan";
-  const canNext = current !== "routine" || days.length > 0;
+  const profileReady = profile.goals.length > 0 && profile.equipment.length > 0 && !!profile.experienceLevel;
+  const canNext = current === "you" ? profileReady : current !== "routine" || days.length > 0;
 
   const summaryFor = (id: StepId): string[] => {
     if (states[id] === "locked") return ["Finish the step before to unlock"];

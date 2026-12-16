@@ -49,6 +49,8 @@ export function buildDemoStore(): AppStore {
 
   const profile: UserProfile = createBlankProfile("Alex (demo)", 32, ["Hypertrophy", "Strength"]);
   profile.id = "demo_profile";
+  profile.experienceLevel = "Intermediate";
+  profile.equipment = ["Full Gym"];
   profile.routineDays = DAYS.map<RoutineDay>((d) => ({
     id: d.id,
     dayName: d.name,

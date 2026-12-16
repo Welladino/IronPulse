@@ -8,6 +8,8 @@ const ALL_GOALS: FitnessGoal[] = ["Hypertrophy", "Strength", "Fat Loss", "Stamin
 
 function build(name: string, goals: FitnessGoal[], injuries: UserProfile["injuries"] = []): UserProfile {
   const p = createBlankProfile(name, 30, goals);
+  p.experienceLevel = "Intermediate";
+  p.equipment = ["Full Gym"];
   p.injuries = injuries;
   const tracks = withTrackDays(p.quarterPlan.tracks ?? []);
   p.quarterPlan = syncPhases({ ...p.quarterPlan, tracks, setup: { you: true, tracks: true } });

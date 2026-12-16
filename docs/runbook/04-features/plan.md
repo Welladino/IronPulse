@@ -6,6 +6,8 @@ The Plan page is first in the menu, because everything else depends on it. It ha
 
 Name, age, experience and units; goals and gear; injuries.
 
+- **A new profile starts empty:** no experience, goals or gear are picked for the person (`createBlankProfile` in `lib/storage.ts`). The step can't be saved until all three are chosen. The first save suggests tracks, and so phases, from the goals picked; after the Tracks step is done, changing goals no longer resets tracks.
+
 - **Gear:** the routine only uses the gear picked here. "Full Gym" replaces the other choices.
 - **Injuries:** where, how bad, what to avoid (optional), and "What's going on" in the user's own words. Click an injury to edit it. Switching one off keeps it but stops the AI working around it. All of this goes to the routine, swap and coach prompts.
 

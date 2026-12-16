@@ -287,7 +287,8 @@ export interface UserProfile {
   id: string;
   name: string;
   age: number;
-  experienceLevel: ExperienceLevel;
+  /** Empty until the person picks it on the Profile step. */
+  experienceLevel?: ExperienceLevel;
   unit: WeightUnit;
   goals: FitnessGoal[];
   equipment: EquipmentOption[];

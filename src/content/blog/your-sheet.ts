@@ -23,7 +23,7 @@ const post: BlogPost = {
         { title: "Gemini", body: "Google's AI. Only your script calls it, with your own key, when you ask for something.", tone: "ext" },
       ],
       arrows: ["Saves & loads", "AI requests"],
-      caption: "The website talks to your sheet through a small script you paste into it during setup. Nothing in between keeps a copy.",
+      caption: "The website talks to your sheet through a small script that comes with your copy of the sheet. Nothing in between keeps a copy.",
     },
     { type: "p", text: "The script is a thin bridge. It only does the jobs that need your sheet or a secret: checking that it's really you, saving and loading your data, and calling Gemini with your key. Everything else, from drawing charts to checking an AI answer, happens in your browser." },
 

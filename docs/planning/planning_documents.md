@@ -35,6 +35,7 @@ Where we record what we look into and what we decide while building IronPulse.
 |---|---|---|
 | 2026-12-12 | [Landing page and demo mode](notes/2026-12-12_landing-page-and-demo.md) | landing-page-and-demo |
 | 2026-12-12 | [Settings, coach page and phone check](notes/2026-12-12_settings-coach-and-mobile-check.md) | settings-coach-and-mobile-check |
+| 2026-12-16 | [Template copy and empty start](notes/2026-12-16_template-copy-and-empty-start_note.md) | template-copy-and-empty-start |
 
 ## Archive index
 

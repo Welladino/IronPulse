@@ -141,16 +141,16 @@ export function createDefaultTrainingTracks(
 export function createBlankProfile(
   name: string,
   age = 30,
-  goals: FitnessGoal[] = ["Hypertrophy"]
+  goals: FitnessGoal[] = []
 ): UserProfile {
+  // Nothing is chosen for a new person: goals, gear and experience start empty and are picked on the Profile step.
   return {
     id: uid("profile"),
     name: name.trim() || "New Training Profile",
     age: Math.max(13, Math.min(95, age || 30)),
-    experienceLevel: "Intermediate",
     unit: "kg",
-    goals: goals.length ? goals : ["Hypertrophy"],
-    equipment: ["Full Gym"],
+    goals,
+    equipment: [],
     injuries: [],
     quarterPlan: {
       title: "12-Week Training Quarter",
@@ -176,7 +176,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     ? raw.goals
     : raw.goal
     ? [raw.goal]
-    : ["Hypertrophy"];
+    : [];
 
   const defaultTracks = createDefaultTrainingTracks(goals);
 
@@ -233,12 +233,12 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     ...base,
     ...kept,
     age: Number(raw.age) > 0 ? Number(raw.age) : 30,
-    experienceLevel: raw.experienceLevel ?? "Intermediate",
+    experienceLevel: raw.experienceLevel || undefined,
     goals,
     quarterPlan,
     routineDays,
     injuries: Array.isArray(raw.injuries) ? raw.injuries : [],
-    equipment: Array.isArray(raw.equipment) && raw.equipment.length ? raw.equipment : ["Full Gym"],
+    equipment: Array.isArray(raw.equipment) ? raw.equipment : [],
     workoutHistory: Array.isArray(raw.workoutHistory) ? raw.workoutHistory : [],
     chatHistory: Array.isArray(raw.chatHistory) ? raw.chatHistory : [],
     health: raw.health && Array.isArray(raw.health.workouts) && raw.health.days && typeof raw.health.days === "object" ? raw.health : undefined,

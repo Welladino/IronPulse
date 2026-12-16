@@ -4,7 +4,7 @@ The landing page's set-up screen walks users through this. This page is the same
 
 ## Set up
 
-1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/config.ts`), or make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
+1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/config.ts`). New visitors see a **Copy the sheet** button on the landing page, between Try the demo (lime) and Sign in; it opens the copy in a new tab and moves the page on to these steps. A "What's the difference?" tip under the buttons explains copy, sign in and demo. Without the template link, the landing page shows "Set up your own" and setup says to make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
 2. **Add the Gemini key.** Get one at <https://aistudio.google.com/apikey>. In Apps Script → Project Settings → Script Properties, add `GEMINI_API_KEY`.
 3. **Run `setup` once.** In the editor, choose `setup` and Run. Google asks for permission. This creates the tabs and the session secret.
 4. **Deploy as a web app.** Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**.
