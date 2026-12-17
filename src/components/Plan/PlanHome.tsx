@@ -10,8 +10,10 @@ export function PlanHero({ title, week, phase, phaseTerms, context, onBack, back
   return (
     <header className="ip-plan-hero">
       <div>
-        {onBack && <button type="button" onClick={onBack}><ArrowLeft size={16} /> {backLabel}</button>}
-        <span className="ip-label">{context}</span>
+        <div className="ip-plan-context">
+          {onBack && <button type="button" onClick={onBack}><ArrowLeft size={14} /> {backLabel}</button>}
+          <span className="ip-label">{context}</span>
+        </div>
         <h1>{title}</h1>
         <p>Week {week} of 12 · {phaseTerms ? <TermText text={phase} /> : phaseName}</p>
       </div>

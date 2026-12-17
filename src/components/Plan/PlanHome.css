@@ -26,11 +26,12 @@
 .ip-plan-hero h1 { font: 800 clamp(36px, 4.5vw, 56px)/1.06 var(--font-display); text-transform: uppercase; margin: 5px 0 8px; }
 .ip-plan-hero p { margin: 0; color: #d1d5c9; font-size: 14px; }
 .ip-plan-hero > svg { flex:none; width: 130px; }
-.ip-plan-hero > div > button {
-  background: var(--volt); border: 1px solid #789414; border-radius: 999px; color: var(--on-volt); display: flex; align-items: center; gap: 8px;
-  padding: 0 14px; margin: 0 0 10px; min-height: 40px; font: 650 13px var(--font-sans); cursor: pointer;
+.ip-plan-context { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ip-plan-context > button {
+  background: var(--volt); border: 1px solid #789414; border-radius: 5px; color: var(--on-volt); display: flex; align-items: center; gap: 4px;
+  padding: 0 8px; min-height: 30px; font: 650 12px var(--font-sans); cursor: pointer;
 }
-.ip-plan-hero > div > button:hover { filter: brightness(.93); }
+.ip-plan-context > button:hover { filter: brightness(.93); }
 [data-theme="night"] .ip-plan-hero {
   --week-filled: #121417;
   --week-empty: #12141726;
