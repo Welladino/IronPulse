@@ -14,6 +14,8 @@ export { useIsPhone };
  * and the tool sheet and bottom bar stay pinned above the dock.
  */
 export function WorkoutSplit({
+  rail,
+  panelOpen,
   head,
   list,
   log,
@@ -22,6 +24,7 @@ export function WorkoutSplit({
   bar,
   right,
   rightKey,
+  previewFooter = false,
   phoneSheetOpen = false,
   onPhoneSheetClose,
   phoneSheetFoot,
@@ -29,6 +32,8 @@ export function WorkoutSplit({
   phoneListLabel,
   phoneSticky,
 }: {
+  rail: React.ReactNode;
+  panelOpen: boolean;
   head: React.ReactNode;
   list: React.ReactNode;
   log?: React.ReactNode;
@@ -40,6 +45,8 @@ export function WorkoutSplit({
   rightKey?: string;
   /** Phone: show the right panel as a bottom sheet. */
   phoneSheetOpen?: boolean;
+  /** Pin the day picker actions below the desktop preview. */
+  previewFooter?: boolean;
   onPhoneSheetClose?: () => void;
   /** Phone: buttons pinned to the bottom of that sheet. */
   phoneSheetFoot?: React.ReactNode;
@@ -85,8 +92,9 @@ export function WorkoutSplit({
 
   return (
     <div className="ip-wk">
-      <section className="ip-wk-pane ip-wk-left" aria-label="Workout">
-        <div className="ip-wk-head">{head}</div>
+      {!panelOpen && rail}
+      <section id="workout-controls" className="ip-wk-pane ip-wk-left" aria-label="Workout">
+        <div className="ip-wk-head">{panelOpen && rail}{head}</div>
         <div className="ip-wk-stage">
           <div className={cx("ip-wk-track", logOpen && "is-log")}>
             <div className="ip-wk-view ip-wk-view-list" aria-hidden={logOpen || undefined}>{list}</div>
@@ -94,10 +102,11 @@ export function WorkoutSplit({
           </div>
         </div>
         {sheet ?? <ToolSheet open={false} />}
-        <div className="ip-wk-bar">{bar}</div>
+        {!previewFooter && <div className="ip-wk-bar">{bar}</div>}
       </section>
-      <section ref={rightRef} className="ip-wk-pane ip-wk-right" aria-label="Visual">
+      <section ref={rightRef} className={cx("ip-wk-pane ip-wk-right", previewFooter && "has-preview-footer")} aria-label="Visual">
         {right}
+        {previewFooter && <footer className="ip-wk-bar ip-wk-preview-footer">{bar}</footer>}
       </section>
     </div>
   );

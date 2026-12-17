@@ -1,6 +1,7 @@
 /* The Plan page: four steps on the left, the step you're editing on the right. Styles: ./Plan.css. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Library, Lock, Wand2 } from "lucide-react";
+import { PanelRail } from "../PanelRail";
+import { UserRound, Layers, Dumbbell, CalendarDays, ArrowLeft, ArrowRight, Check, Library, Lock, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlanSubTab, RoutineDay, UserProfile } from "../../types";
 import { uid, getPhaseForWeek, createDefaultTrainingTracks } from "../../lib/storage";
 import {
@@ -86,6 +87,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const [rebuildOpen, setRebuildOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const phone = useIsPhone();
+  const [panelOpen, setPanelOpen] = useState(false);
   const [picker, setPicker] = useState<PickerMode>(null);
 
   const ownWeeks = weeksWithOwnRoutine(qp);
@@ -305,6 +307,25 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const meta = STEPS[current];
   const allDone = doneCount === 4;
 
+  const rail = !phone && (
+    <PanelRail label="Plan" panel="plan-settings" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
+      {STEP_ORDER.map((id) => {
+        const Icon = { you: UserRound, tracks: Layers, routine: Dumbbell, calendar: CalendarDays }[id];
+        return (
+          <button key={id} type="button" title={STEPS[id].name} aria-label={STEPS[id].name}
+            disabled={states[id] === "locked"} aria-current={id === current} onClick={() => onStep(id)}>
+            <Icon size={19} />
+          </button>
+        );
+      })}
+      <button type="button" title="Library" aria-label="Library" onClick={() => setLibraryOpen(true)}><Library size={19} /></button>
+      {hasRoutine(profile) && (
+        <button type="button" title="Rebuild with AI" aria-label="Rebuild with AI" disabled={build.status === "building"}
+          onClick={() => setRebuildOpen(true)}><Wand2 size={19} /></button>
+      )}
+    </PanelRail>
+  );
+
   return (
     <div className="ip-pl">
       <PageInfo eyebrow="Plan" title={allDone ? "Your plan" : "Let's plan"}>
@@ -329,10 +350,12 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         </InfoSection>
       </PageInfo>
 
-      <aside className="ip-pl-pane ip-pl-left">
+      {!panelOpen && rail}
+      <aside id="plan-settings" className="ip-pl-pane ip-pl-left">
         {/* The card stretches to the editor's height; this inner part stays pinned while the page scrolls. */}
         <div className="ip-pl-left-in">
         <header className="ip-pl-ed-head ip-pl-head">
+          {panelOpen && rail}
           <div>
             <span className="ip-label">Plan · {qp.title}</span>
             <h1 className="ip-pl-h1">{allDone ? "Your plan" : "Let's plan"}</h1>
@@ -375,7 +398,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       <section ref={editorRef} className="ip-pl-pane ip-pl-right" aria-labelledby="ip-pl-title">
         <header className="ip-pl-ed-head">
           <div>
-            <span className="ip-label">Step {idx + 1} of 4{editWeek !== null && current === "routine" ? ` · editing week ${editWeek} only` : ""}</span>
+            {editWeek !== null && current === "routine" && <span className="ip-label">Editing week {editWeek} only</span>}
             <h2 id="ip-pl-title">{meta.title}</h2>
             <p>{meta.lede}</p>
           </div>

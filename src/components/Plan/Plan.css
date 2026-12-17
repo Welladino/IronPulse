@@ -174,11 +174,27 @@
   .ip-pl-cal-wk small { display: none; }
 }
 
-/* --- Plan cards: black header, then the body --- */
-.ip-pl-pc { --pc-head: #121417; --pc-head-ink: #f3f4ef; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-raised-sm); }
-.ip-pl-pc-h { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px 10px 14px; background: var(--pc-head); color: var(--pc-head-ink); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
-.ip-pl-pc-n { width: 30px; height: 30px; flex: none; border-radius: var(--radius-sharp); display: grid; place-items: center; background: var(--volt); color: var(--on-volt); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
-.ip-pl-pc-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+/* Full-width section bands and inset content, as in the workout preview. */
+.ip-pl-right { --plan-inset: var(--space-6); }
+.ip-pl-right > .ip-pl-ed-head, .ip-pl-ed-body, .ip-pl-foot { padding-inline: var(--plan-inset); }
+.ip-pl-ed-body { grid-template-columns: minmax(0, 1fr); }
+.ip-pl-ed-body:has(> .ip-pl-pc:first-child) { padding-top: 0; }
+@media (max-width: 767px) {
+  .ip-pl-right { --plan-inset: var(--space-4); }
+}
+.ip-pl-pc { --pc-head: #121417; --pc-head-ink: #f3f4ef; min-width: 0; }
+.ip-pl-pc-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 48px;
+  margin-inline: calc(-1 * var(--plan-inset));
+  padding: 10px var(--plan-inset);
+  background: var(--pc-head);
+  color: var(--pc-head-ink);
+}
+.ip-pl-pc-t { flex: 1 1 145px; min-width: 0; display: grid; gap: 1px; }
 .ip-pl-pc-t b { font-size: 15px; font-weight: 700; }
 .ip-pl-pc-t span { font-size: 12px; color: color-mix(in srgb, var(--pc-head-ink) 62%, transparent); }
 .ip-pl-pc-aside { display: flex; align-items: center; gap: 8px; }
@@ -189,14 +205,15 @@
 .ip-pl-pc-aside .ip-select-value.is-placeholder { color: var(--pc-head-ink); font-weight: 600; }
 .ip-pl-pc-aside .ip-select > svg { color: inherit; }
 .ip-pl-pc-aside .ip-select-wrap { min-width: 170px; }
-.ip-pl-pc-b { padding: var(--space-4); display: grid; gap: var(--space-4); }
-.ip-pl-pc-b.is-flush { padding: 0; gap: 0; }
+.ip-pl-pc-b { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.ip-pl-pc-b.is-flush { gap: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.ip-pl-pc-b.is-flush:has(+ .ip-pl-pc-f) { border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; }
 .ip-pl-pc-f { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-1); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-/* Night: the header strip flips to off-white with dark text, so the cards read the same way round as in Sun. */
+
 [data-theme="night"] .ip-pl-pc { --pc-head: #f3f4ef; --pc-head-ink: #121417; }
 [data-theme="night"] .ip-pl-pc-aside .ip-btn-ghost:hover, [data-theme="night"] .ip-pl-pc-aside .ip-iconbtn:hover { background: rgba(0, 0, 0, .08); }
 [data-theme="night"] .ip-pl-pc-aside .ip-select { border-color: rgba(0, 0, 0, .28); }
-[data-theme="night"] .ip-pl-pc-n { box-shadow: inset 0 0 0 1px #6a860a; }
+
 
 /* Thin rows that open a pop-up (tracks, movements) */
 .ip-pl-rows { display: grid; }
@@ -210,7 +227,6 @@
 .ip-pl-trow-main span { font-size: 13px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-pl-trow.is-off .ip-pl-trow-main, .ip-pl-trow.is-off .ip-pl-track-ic { opacity: .5; }
 .ip-pl-trow-go { width: 16px; height: 16px; flex: none; color: var(--ink-faint); }
-.ip-pl-trow-n { width: 22px; flex: none; text-align: center; font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink-faint); }
 .ip-pl-trow-sr { flex: none; font-family: var(--font-mono); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .ip-pl-trow-sr small { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-faint); margin-left: 6px; }
 .ip-pl-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: end; }
@@ -408,7 +424,6 @@
   .ip-pl-trow-main > span { white-space: normal; }
   .ip-pl-trow-ph { display: inline; color: var(--ink-muted); font-weight: 600; }
   .ip-pl-trow-sr { display: none; }
-  .ip-pl-trow-n { display: none; }
 }
 
 /* Lime buttons on the black header cards: flat, no light/dark raised shadow */

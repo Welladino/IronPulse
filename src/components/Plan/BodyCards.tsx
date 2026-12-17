@@ -30,7 +30,6 @@ export function BodyCard({ profile, onUpdate }: { profile: UserProfile; onUpdate
   return (
     <>
       <PlanCard
-        num={4}
         title="Body and build"
         sub={n.entry ? `Optional · measured ${shortDate(n.entry.date)} · helps pick exercises` : "Optional · a tape measure and scales, about 5 minutes"}
         aside={<Button size="sm" variant="primary" icon={Ruler} onClick={() => setOpen(true)}>{has ? "Update" : "Add"}</Button>}
@@ -227,7 +226,6 @@ export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUp
   return (
     <>
       <PlanCard
-        num={5}
         title="Movement"
         sub={latest
           ? `${limited} limited · checked ${shortDate(latest.date)}${due ? " · new phase, worth checking again" : " · check again when a phase starts"}`

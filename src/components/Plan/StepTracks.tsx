@@ -94,7 +94,6 @@ function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTracks: (t
 
   return (
     <PlanCard
-      num={1}
       title="Which days you train"
       sub="Tap a square to train that track on that day"
       aside={<Button size="sm" variant="primary" onClick={() => setTracks(spreadTrackDays(tracks))}>Spread them for me</Button>}
@@ -211,7 +210,7 @@ function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: U
   };
 
   return (
-    <PlanCard num={3} title="How your 12 weeks progress" sub="Pick one; you can change it later">
+    <PlanCard title="How your 12 weeks progress" sub="Pick one; you can change it later">
       <div className="ip-pl-pgrid">
         {PROGRESSIONS.map((o) => {
           const on = prog.mode === o.mode;
@@ -438,7 +437,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
     <>
       <DayGrid tracks={tracks} setTracks={setTracks} />
 
-      <PlanCard num={2} title="Your tracks" sub={`${tracks.filter((t) => t.enabled).length + (testing.enabled ? 1 : 0)} on · click one to change it`} flush>
+      <PlanCard title="Your tracks" sub={`${tracks.filter((t) => t.enabled).length + (testing.enabled ? 1 : 0)} on · click one to change it`} flush>
         <div className="ip-pl-rows">
           {tracks.map((t) => {
             const Icon = ICON[t.type] ?? Dumbbell;

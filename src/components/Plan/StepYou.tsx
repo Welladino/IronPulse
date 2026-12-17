@@ -54,7 +54,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
 
   return (
     <>
-      <PlanCard num={1} title="About you" sub="Name, age, experience and units">
+      <PlanCard title="About you" sub="Name, age, experience and units">
         <div className="ip-pl-grid2">
           <TextField label="Name" value={profile.name} placeholder="Your name" onChange={(v) => onUpdate((p) => ({ ...p, name: v }))} />
           <TextField label="Age" numeric value={profile.age || ""} placeholder="e.g. 34" onChange={(v) => onUpdate((p) => ({ ...p, age: Math.max(0, Math.min(95, Number(v.replace(/\D/g, "")) || 0)) }), true)} />
@@ -66,7 +66,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
         </div>
       </PlanCard>
 
-      <PlanCard num={2} title="Goals and gear" sub="What you're training for, and what you can use">
+      <PlanCard title="Goals and gear" sub="What you're training for, and what you can use">
         <div className="ip-pl-grid2">
           <MultiSelect<FitnessGoal> block label="Goals" min={1} values={profile.goals} options={GOAL_OPTIONS} onChange={(v) => onUpdate((p) => ({ ...p, goals: v }), true)} placeholder="Pick your goals" />
           <MultiSelect<EquipmentOption> block label="Gear you can use" min={1} values={profile.equipment} options={EQUIPMENT_OPTIONS} onChange={setGear} placeholder="Pick your gear" />
@@ -78,7 +78,6 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
       </PlanCard>
 
       <PlanCard
-        num={3}
         title="Injuries and limits"
         sub={profile.injuries.length ? `${activeCount} active · the routine works around these` : "Anything that hurts or limits you"}
         aside={<Button size="sm" variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add injury</Button>}

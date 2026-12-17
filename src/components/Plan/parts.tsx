@@ -22,9 +22,8 @@ export function Banner({ tone, icon: Icon, title, children, actions }: { tone: "
   );
 }
 
-/** A numbered card with a black header; the Plan steps are made of these. */
-export function PlanCard({ num, title, sub, aside, children, footer, flush, className }: {
-  num?: number;
+/** A section of the Plan editor. */
+export function PlanCard({ title, sub, aside, children, footer, flush, className }: {
   title: React.ReactNode;
   sub?: React.ReactNode;
   aside?: React.ReactNode;
@@ -37,7 +36,6 @@ export function PlanCard({ num, title, sub, aside, children, footer, flush, clas
   return (
     <section className={cx("ip-pl-pc", className)}>
       <header className="ip-pl-pc-h">
-        {num !== undefined && <span className="ip-pl-pc-n">{num}</span>}
         <div className="ip-pl-pc-t"><b>{title}</b>{sub && <span>{sub}</span>}</div>
         {aside && <div className="ip-pl-pc-aside">{aside}</div>}
       </header>

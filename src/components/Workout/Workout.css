@@ -145,9 +145,8 @@
 .ip-wk-sec-h > span { font-size: 13px; color: var(--ink-faint); }
 .ip-wk-phead + .ip-wk-sec, .ip-wk-phead + .ip-wk-duo > .ip-wk-sec { border-top: 0; }
 .ip-wk-plan { display: grid; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
-.ip-wk-prow { display: grid; grid-template-columns: 20px 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; }
+.ip-wk-prow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; }
 .ip-wk-prow + .ip-wk-prow { border-top: 1px solid var(--line); }
-.ip-wk-pn { font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--ink-faint); text-align: center; }
 .ip-wk-pmain { min-width: 0; display: grid; gap: 2px; }
 .ip-wk-pmain b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-wk-pto { display: grid; gap: 3px; justify-items: end; text-align: right; }
@@ -221,7 +220,6 @@
   .ip-wk-tool .ip-wk-tool-label { display: none; }
   .ip-wk-phead { position: static; }
   .ip-wk-prow { grid-template-columns: 40px minmax(0, 1fr); }
-  .ip-wk-pn { display: none; }
   .ip-wk-pto { grid-column: 2; justify-items: start; text-align: left; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
   .ip-wk-last { grid-template-columns: 1fr 1fr; }
   .ip-wk-live b { font-size: 16px; }
@@ -349,3 +347,14 @@
 .ip-wk-bar { flex-wrap: nowrap; container: wkbar / inline-size; }
 .ip-wk-bar > .ip-btn { flex: none; }
 @container wkbar (max-width: 560px) { .ip-wk-tool .ip-wk-tool-label { display: none; } }
+
+/* Keep the preview as the scroll container for the section jump buttons. */
+.ip-wk-right.has-preview-footer { min-height: 0; display: flex; flex-direction: column; scroll-padding-bottom: 70px; }
+.ip-wk-right.has-preview-footer > * { flex: none; }
+.ip-wk-preview-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  padding: var(--space-3) var(--space-6);
+}

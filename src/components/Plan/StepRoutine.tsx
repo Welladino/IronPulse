@@ -221,7 +221,6 @@ export function StepRoutine(p: Props) {
               )}
               <li className="ip-pl-trow">
                 <button type="button" className="ip-pl-trow-open" onClick={() => setMoveUid(ex.uid)} aria-label={`Edit ${ex.exerciseName}`}>
-                  <span className="ip-pl-trow-n">{n + 1}</span>
                   <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
                   <span className="ip-pl-trow-main">
                     <b>{ex.exerciseName}</b>

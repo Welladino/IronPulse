@@ -150,14 +150,13 @@ export function DayPreviewPanel({
         <section id="wk-plan" className="ip-wk-sec ip-secnav-target">
           <div className="ip-wk-sec-h"><h3>{isTest ? "Test day" : "Today's plan"}</h3><span>{isTest ? "last result" : "last time → today"}</span></div>
           <div className="ip-wk-plan">
-            {day.exercises.map((pe, i) => {
+            {day.exercises.map((pe) => {
               const db = exerciseMap.get(pe.exerciseId);
               const def = pe.testId ? testById.get(pe.testId) : undefined;
               if (def) {
                 const was = lastTest(def.id);
                 return (
                   <div key={pe.uid} className="ip-wk-prow">
-                    <span className="ip-wk-pn">{i + 1}</span>
                     <ExerciseThumb exercise={db} name={pe.exerciseName} sizeClass="w-12 h-12" />
                     <span className="ip-wk-pmain"><b>{pe.exerciseName}</b><span className="ip-wk-meta">{def.what}</span></span>
                     <span className="ip-wk-pto"><span className="ip-wk-meta">{was ? `last ${formatResult(def, was, unit, lengthUnit(unit))}` : "First time"}</span></span>
@@ -168,7 +167,6 @@ export function DayPreviewPanel({
               const t = nextTarget(getLast(pe.exerciseId, pe.exerciseName), pe.targetReps, unit);
               return (
                 <div key={pe.uid} className="ip-wk-prow">
-                  <span className="ip-wk-pn">{i + 1}</span>
                   <ExerciseThumb exercise={db} name={pe.exerciseName} sizeClass="w-12 h-12" />
                   <span className="ip-wk-pmain">
                     <b>{pe.exerciseName}</b>

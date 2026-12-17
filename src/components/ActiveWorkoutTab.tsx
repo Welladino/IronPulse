@@ -1,3 +1,4 @@
+import { PanelRail } from "./PanelRail";
 import { aiParseLog } from "../ai/client";
 import React, { useCallback, useEffect, useState } from "react";
 import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
@@ -102,6 +103,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Phone only: the day preview or the form demo, shown in a sheet from the bottom.
   const phone = useIsPhone();
+  const [panelOpen, setPanelOpen] = useState(false);
   const [phoneSheet, setPhoneSheet] = useState<"preview" | "form" | null>(null);
   const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
   const [now, setNow] = useState(() => Date.now());
@@ -824,7 +826,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       pickedId === sessionDayId ? (
         <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePhoneSheet(); }}>Resume session</Button>
       ) : (
-        <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); toggleSheet("replace"); }} aria-pressed={sheet === "replace" ? "true" : "false"}>{pickedLabel}</Button>
+        <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); setPanelOpen(true); toggleSheet("replace"); }} aria-pressed={sheet === "replace" ? "true" : "false"}>{pickedLabel}</Button>
       )
     ) : (
       <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); startPicked(); }}>{pickedLabel}</Button>
@@ -842,6 +844,21 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         </PageInfo>
 
         <WorkoutSplit
+          panelOpen={panelOpen}
+          rail={
+            <PanelRail label="Workout" panel="workout-controls" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
+              {orderedDays.map((day) => (
+                <button key={day.id} type="button" aria-current={day.id === pickedId}
+                  title={`${dayKey(day)} · ${stripDayPrefix(day.dayName)} · ${dayMinutes(day)} min`}
+                  aria-label={`${dayKey(day)} ${stripDayPrefix(day.dayName)}`} onClick={() => setPreviewDayId(day.id)}>
+                  {dayKey(day)}
+                </button>
+              ))}
+              {!otherWeek && <button type="button" title="Freestyle" aria-label="Freestyle" aria-current={pickedId === "free"} onClick={() => setPreviewDayId("free")}><Plus size={19} /></button>}
+              {routineDays.length > 0 && <button type="button" title="12-week calendar" aria-label="12-week calendar" onClick={() => setCalOpen(true)}><CalendarDays size={19} /></button>}
+              {otherWeek && <button type="button" title="Back to current week" aria-label="Back to current week" onClick={() => { setViewWeek(null); setPreviewDayId(null); }}><Undo2 size={19} /></button>}
+            </PanelRail>
+          }
           head={
             <>
               <span className="ip-label">Workout · Week {shownWeek} of 12{otherWeek && ` · this is week ${currentWeek}`}</span>
@@ -949,7 +966,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           bar={
             session ? (
               <>
-                <Button variant="danger-ghost" icon={Trash2} onClick={() => toggleSheet("discard")} aria-pressed={sheet === "discard" ? "true" : "false"}>Discard</Button>
+                <Button variant="danger-ghost" icon={Trash2} onClick={() => { setPanelOpen(true); toggleSheet("discard"); }} aria-pressed={sheet === "discard" ? "true" : "false"}>Discard</Button>
                 <span className="ip-wk-grow" />
                 {startButton}
               </>
@@ -962,6 +979,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               </>
             )
           }
+          previewFooter
           rightKey={pickedId}
           phoneSheetOpen={phoneSheet === "preview"}
           onPhoneSheetClose={closePhoneSheet}
@@ -1000,11 +1018,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   handleStartDay({ ...pickedDay, exercises: (main.length ? main : pickedDay.exercises.slice(0, 4)).map((e) => ({ ...e, targetSets: Math.max(2, e.targetSets - 1) })) });
                 } : undefined}
               />
-              {!pickedDay && (
-                <div className="ip-wk-hint-act" style={{ paddingBottom: "var(--space-6)" }}>
-                  <Button variant="primary" icon={Play} onClick={() => (session ? toggleSheet("replace") : startPicked())}>Start freestyle</Button>
-                </div>
-              )}
             </>
           )}
         />
@@ -1078,6 +1091,19 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       </PageInfo>
 
       <WorkoutSplit
+        panelOpen={panelOpen}
+        rail={
+          <PanelRail label="Workout" panel="workout-controls" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
+            {session.exercises.map((ex, i) => (
+              <button key={ex.uid} type="button" title={ex.exerciseName} aria-label={ex.exerciseName}
+                aria-current={i === safeIdx} onClick={() => { goTo(i); setLogOpen(true); setPanelOpen(true); }}>
+                {i + 1}
+              </button>
+            ))}
+            <button type="button" title="Add movement" aria-label="Add movement" onClick={() => setPickerOpen(true)}><Plus size={19} /></button>
+            <button type="button" title="Back to days" aria-label="Back to days" onClick={() => { closeSheet(); setShowDays(true); }}><ChevronLeft size={19} /></button>
+          </PanelRail>
+        }
         head={
           <>
             <span className="ip-label">In session · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {elapsed}</span>
@@ -1249,7 +1275,18 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               position={`Form demo · ${safeIdx + 1} of ${session.exercises.length}`}
               primaryMuscles={currentEx.primaryMuscles}
               yourForm={currentTest ? undefined : <YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
-              headAction={currentTest ? undefined : <Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>}
+              headAction={
+                <>
+                  {!phone && !panelOpen && (
+                    <Button size="sm" variant="primary" icon={Check} onClick={() => { setLogOpen(true); setPanelOpen(true); }}>
+                      {currentTest ? "Log result" : "Log sets"}
+                    </Button>
+                  )}
+                  {!currentTest && (
+                    <Button size="sm" variant={phone || panelOpen ? "primary" : "secondary"} icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>
+                  )}
+                </>
+              }
               steps={currentTest?.steps}
               videoQuery={currentTest ? testVideoUrl(currentTest, currentEx.test?.variant) : undefined}
             />
