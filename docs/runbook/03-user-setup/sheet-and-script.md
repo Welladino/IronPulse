@@ -2,9 +2,29 @@
 
 The landing page's set-up screen walks users through this. This page is the same steps, for support.
 
+The setup page itself is `components/Welcome/Setup.tsx`. It shows one step at a time on the full screen:
+- a stage bar of the five steps under the top bar, with ticks;
+- numbered instructions on the left;
+- on the right, a drawing of the Google screen for that step (`SetupVisuals.tsx`), with the same numbers on the things to click.
+
+Phones stack the drawing above the instructions. The drawings are HTML, not screenshots. If Google moves a button that a step depends on, update the drawing and the step's wording together.
+
+The landing page (`components/Welcome/Landing.tsx`) covers setup in two places:
+
+- **Setup** shows what you need (`NEEDS`) and the five steps (`STEPS`), each in one line.
+- **FAQ**, at the bottom (`FAQ`), answers whether it's free and whether it works on a phone, then the usual setup snags:
+  - the unverified-app warning;
+  - a sign-in refused because several Google accounts are signed in;
+  - whether "Anyone" access is safe;
+  - a missing Gemini key;
+  - finding the Web app URL;
+  - redeploying after a script change.
+
+When the setup flow or the script's refusal messages change, update those answers too.
+
 ## Set up
 
-1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/config.ts`). New visitors see a **Copy the sheet** button on the landing page, between Try the demo (lime) and Sign in; it opens the copy in a new tab and moves the page on to these steps. A "What's the difference?" tip under the buttons explains copy, sign in and demo. Without the template link, the landing page shows "Set up your own" and setup says to make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
+1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/config.ts`). New visitors see a **Set up** button (it copies the sheet) on the landing page, between Try the demo (lime) and Sign in; it opens the copy in a new tab and moves the page on to these steps. A "What's the difference?" tip under the buttons explains copy, sign in and demo. Without the template link, the landing page shows "Set up your own" and setup says to make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
 2. **Add the Gemini key.** Get one at <https://aistudio.google.com/apikey>. In Apps Script → Project Settings → Script Properties, add `GEMINI_API_KEY`.
 3. **Run `setup` once.** In the editor, choose `setup` and Run. Google asks for permission. This creates the tabs and the session secret.
 4. **Deploy as a web app.** Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**.

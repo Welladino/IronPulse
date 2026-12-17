@@ -37,7 +37,7 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "Logging a set" },
-    { type: "p", text: "Each set has three numbers. Tick the set and the rest timer starts: the exercise's own rest between sets, or a longer change-over rest after its last set, so you have time to set up the next one." },
+    { type: "p", text: "Each set has three numbers. The set to do now sits on a green band, so you can find your place at a glance. Tick it and the rest timer starts: the exercise's own rest between sets, or a longer change-over rest after its last set, so you have time to set up the next one." },
     {
       type: "table",
       head: ["Field", "What to enter", "Example"],
@@ -103,7 +103,7 @@ const post: BlogPost = {
       items: [
         "The **Workouts** tab gets one row: date, day, minutes, volume, sets done, joints.",
         "The **Sets** tab gets one row per set.",
-        "The Progress page updates: weekly volume by muscle, strength over time, your streak.",
+        "The Progress page updates: your training days, weekly volume by muscle, strength over time and your streak.",
       ],
     },
     { type: "callout", tone: "info", title: "Units", text: "Weights are kept in your profile's unit. Switching between kg and lbs changes new entries; it doesn't convert old ones." },

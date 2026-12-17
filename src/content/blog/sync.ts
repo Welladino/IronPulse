@@ -22,6 +22,7 @@ const post: BlogPost = {
         ["When you come back after 2 minutes or more", "Another device may have saved in the meantime."],
       ],
     },
+    { type: "p", text: "While a sync runs, a small **Syncing** badge with a spinner shows in the top bar. You can keep using the app: edits made meanwhile go out with the next sync." },
 
     { type: "h", text: "One sync, step by step" },
     {
@@ -63,7 +64,7 @@ const post: BlogPost = {
     {
       type: "list",
       items: [
-        "**A fresh device takes the sheet.** A new phone with nothing on it can't overwrite your history with emptiness.",
+        "**A fresh device takes the sheet.** A new phone with nothing on it can't overwrite your history with emptiness. Until your data arrives it shows **Loading your training** instead of an empty plan, so there's nothing to edit by mistake.",
         "**Linking a sheet for the first time never deletes anything.** Both sides are kept.",
         "**Apple Watch data always stays put.** It's never in the sheet, so sync never touches it.",
         "**Edits made while a sync is running win**, and go out with the next sync.",

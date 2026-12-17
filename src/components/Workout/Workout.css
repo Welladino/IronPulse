@@ -16,7 +16,7 @@
 .ip-wk-stage { position: relative; overflow: hidden; min-height: 0; }
 .ip-wk-track { display: flex; width: 200%; height: 100%; transition: transform var(--wk-slow) var(--wk-ease); }
 .ip-wk-track.is-log { transform: translateX(-50%); }
-.ip-wk-view { width: 50%; height: 100%; overflow-y: auto; padding: var(--space-4); display: grid; gap: 10px; align-content: start; transition: opacity var(--wk-slow) var(--wk-ease), visibility var(--wk-slow); }
+.ip-wk-view { width: 50%; height: 100%; overflow-y: auto; padding: var(--space-4); display: grid; gap: 14px; align-content: start; transition: opacity var(--wk-slow) var(--wk-ease), visibility var(--wk-slow); }
 .ip-wk-track:not(.is-log) .ip-wk-view-log, .ip-wk-track.is-log .ip-wk-view-list { opacity: 0; visibility: hidden; }
 
 /* Tool sheet: rises above the bottom bar */
@@ -36,7 +36,8 @@
 .ip-wk-choice button { text-align: left; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; font: inherit; color: inherit; }
 .ip-wk-choice button span { font-size: 13px; color: var(--ink-muted); }
 .ip-wk-choice button[aria-pressed="true"] { box-shadow: var(--shadow-inset), inset 0 0 0 2px var(--ink); }
-.ip-wk-row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+/* Raised buttons need room for their shadows: a wider gap, and a little air above the row. */
+.ip-wk-row { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; padding-top: 4px; }
 
 /* Bottom bar */
 .ip-wk-bar { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; background: var(--card); }

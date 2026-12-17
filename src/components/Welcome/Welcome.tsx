@@ -1,25 +1,19 @@
 /* Shown until the user signs in through their own IronPulse sheet: the landing page (./Landing.tsx),
- * then the one-time setup and sign-in. Styles: ./Welcome.css */
+ * then the one-time setup and sign-in (./Setup.tsx). Styles: ./Welcome.css */
 import { Suspense, lazy, useState } from "react";
-import { ArrowLeft, Check, ClipboardCopy, ExternalLink, Link2, Loader2, LogIn } from "lucide-react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
-import { GEMINI_KEY_URL, TEMPLATE_SHEET_COPY_URL } from "../../config";
-import { BRIDGE_VERSION, PingReply, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
+import { PingReply, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
 import { readOldSheet } from "../../lib/sync";
 import { UserProfile } from "../../types";
-import { Button, Tag, TextField } from "../ui";
 import { GuideNavProvider, GuideTarget } from "../ui";
-import { DotField } from "./DotField";
 import { Landing, LandingNav } from "./Landing";
+import { SetupPage } from "./Setup";
 
 // The public Guide loads only when opened.
 const TrainingGuideTab = lazy(() => import("../TrainingGuideTab"));
 // The blog too.
 const BlogPage = lazy(() => import("../Blog/BlogPage"));
 
-
-/** The tabs the IronPulse sheet keeps (apps-script/Code.gs). */
-const SHEET_TABS = ["Profiles", "Workouts", "Sets", "Routine", "Injuries", "Chat", "Access"];
 export function Welcome({
   oldSheetUrl,
   sessionEnded,
@@ -130,8 +124,7 @@ export function Welcome({
   if (view === "blog") {
     return (
       <div className="ip-lp">
-        <div className="ip-lp-glow" aria-hidden />
-        <DotField />
+        {/* A plain page for reading: no dot field or glow behind the posts. */}
         <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} active="blog" />
         {/* A glossary term in a post opens the Guide at that term. */}
         <GuideNavProvider value={(t) => { setGuideTarget({ ...t, at: Date.now() }); openGuide(); }}>
@@ -161,76 +154,11 @@ export function Welcome({
   }
 
   return (
-    <main className="ip-wl">
-      <div className="ip-wl-col">
-        <button type="button" className="ip-wl-back" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}><ArrowLeft aria-hidden /> Back</button>
-        <h1 className="ip-wl-h1">Set up IronPulse</h1>
-        <p className="ip-wl-lede">About 10 minutes, once. You'll make your own IronPulse sheet, give its script your Gemini key, and connect it here.</p>
-
-        <ol className="ip-wl-steps">
-          <li>
-            <h2>Make your IronPulse sheet</h2>
-            {TEMPLATE_SHEET_COPY_URL ? (
-              <>
-                <p>Make your own copy of the IronPulse sheet. It goes in your Google Drive, and the script comes with it.</p>
-                <p>The copy starts empty. Its script adds these tabs the first time it runs:</p>
-                <div className="ip-wl-tabs" aria-label="Tabs the script makes">{SHEET_TABS.map((t) => <span key={t}>{t}</span>)}</div>
-                <a className="ip-btn ip-btn-primary" href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Make a copy</a>
-                <p className="ip-wl-fine">Already copied it from the home page? Carry on with step 2.</p>
-              </>
-            ) : (
-              <>
-                <p>Create a blank Google Sheet at <a href="https://sheets.new" target="_blank" rel="noreferrer noopener">sheets.new</a>. Name it, e.g. "IronPulse".</p>
-                <p>Open <b>Extensions → Apps Script</b>. Delete what's in <code>Code.gs</code>, paste the IronPulse script, and press <b>Save</b>.</p>
-                <Button icon={copied ? Check : ClipboardCopy} onClick={copyScript}>{copied ? "Script copied" : "Copy the IronPulse script"}</Button>
-              </>
-            )}
-          </li>
-          <li>
-            <h2>Add your Gemini key</h2>
-            <p>Create a key at <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a>. A key on a project without billing is free and can't cost you money.</p>
-            <p>In the Apps Script editor, open <b>Project Settings</b> (the gear), scroll to <b>Script properties</b>, and add <code>GEMINI_API_KEY</code> with your key as the value.</p>
-          </li>
-          <li>
-            <h2>Deploy the script</h2>
-            <p>Choose <b>Deploy → New deployment</b>, pick <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</p>
-            <p>Google asks you to allow access. It may warn that the app isn't verified: that's your own script, so choose <b>Advanced → Go to IronPulse</b>. Copy the <b>Web app URL</b>.</p>
-            <p className="ip-wl-fine">"Anyone" only lets the IronPulse website reach your script. Your data still needs your sign-in.</p>
-          </li>
-          <li>
-            <h2>Connect it here</h2>
-            <div className="ip-wl-row">
-              <TextField icon={Link2} label="Web app URL" hideLabel value={url} onChange={(v) => { setUrl(v); setCheck(null); }} placeholder="https://script.google.com/macros/s/…/exec" />
-              <Button icon={busy === "check" ? Loader2 : undefined} disabled={!url.trim() || busy !== null} onClick={connect}>Check</Button>
-            </div>
-            {check && (
-              <div className="ip-wl-check" role="status">
-                <Tag size="sm" tone="ready" dot>Connected</Tag>
-                {check.hasKey ? <Tag size="sm" tone="ready" dot>Gemini key added</Tag> : <Tag size="sm" tone="tired" dot>No Gemini key yet</Tag>}
-                {check.version < BRIDGE_VERSION && <Tag size="sm" tone="recover" dot>Script out of date: copy it again and redeploy</Tag>}
-              </div>
-            )}
-          </li>
-          <li>
-            <h2>Sign in</h2>
-            <p>This opens your sheet's sign-in page, then brings you back here. Google adds a note that the page was made by an Apps Script user: that's your script.</p>
-            <p className="ip-wl-fine">Be signed in to Google in this browser with the account that owns the sheet. Signed in to several accounts? Use a private window or a browser profile with only that one, and paste your web app URL there.</p>
-            <Button variant="primary" icon={LogIn} disabled={!check && !getScriptUrl()} onClick={doSignIn}>Sign in</Button>
-          </li>
-        </ol>
-
-        <section className="ip-wl-old">
-          <h2>Used IronPulse with a Google Sheet before?</h2>
-          <p>Bring your profiles and history across from the old sheet. Paste the old script's web app URL. It's read, not changed.</p>
-          <div className="ip-wl-row">
-            <TextField icon={Link2} label="Old sheet's web app URL" hideLabel value={oldUrl} onChange={setOldUrl} placeholder="https://script.google.com/macros/s/…/exec" />
-            <Button icon={busy === "old" ? Loader2 : undefined} disabled={!normalizeScriptUrl(oldUrl) || busy !== null} onClick={importOld}>Bring it in</Button>
-          </div>
-          {oldDone && <p className="ip-wl-okline" role="status"><Check aria-hidden /> {oldDone}</p>}
-        </section>
-
-        {error && <p className="ip-wl-err" role="alert">{error}</p>}
-      </div>
-    </main>
+    <SetupPage
+      url={url} onUrl={(v) => { setUrl(v); setCheck(null); }} check={check} busy={busy} error={error} copied={copied}
+      oldUrl={oldUrl} onOldUrl={setOldUrl} oldDone={oldDone} hasSaved={!!getScriptUrl()}
+      onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript} onImportOld={importOld}
+      onBack={() => { setView("home"); window.scrollTo({ top: 0 }); }}
+    />
   );
 }
