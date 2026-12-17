@@ -214,7 +214,7 @@ export function Welcome({
           <li>
             <h2>Sign in</h2>
             <p>This opens your sheet's sign-in page, then brings you back here. Google adds a note that the page was made by an Apps Script user: that's your script.</p>
-            <p className="ip-wl-fine">Signed into several Google accounts? Use a browser window (or profile) with only the account that owns the sheet.</p>
+            <p className="ip-wl-fine">Be signed in to Google in this browser with the account that owns the sheet. Signed in to several accounts? Use a private window or a browser profile with only that one, and paste your web app URL there.</p>
             <Button variant="primary" icon={LogIn} disabled={!check && !getScriptUrl()} onClick={doSignIn}>Sign in</Button>
           </li>
         </ol>

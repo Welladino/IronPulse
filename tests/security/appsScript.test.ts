@@ -83,7 +83,52 @@ describe("sign-in page", () => {
     const s = loadScript({ owner: false });
     const html = s.signIn(`${APP}/`);
     assert.ok(!html.includes("ip_session"), "no session for a non-owner");
+    assert.match(html, /Sign in with the account that owns this sheet/);
+  });
+
+  it("says which account Google saw, but never the owner's", () => {
+    const s = loadScript({ viewer: "colleague@example.com" });
+    const html = s.signIn(`${APP}/`);
+    assert.ok(!html.includes("ip_session"));
     assert.match(html, /isn&#39;t your IronPulse sheet/);
+    assert.ok(html.includes("colleague@example.com"));
+    assert.ok(!html.includes("owner@example.com"), "the owner's address stays private");
+  });
+
+  it("escapes the viewer's address", () => {
+    const html = loadScript({ viewer: "<b>x</b>@example.com" }).signIn(`${APP}/`);
+    assert.ok(!html.includes("<b>x</b>@"));
+  });
+
+  it("links back to the app only when the return address is allowed", () => {
+    assert.ok(loadScript({ owner: false }).signIn(`${APP}/`).includes(`href="${APP}/"`));
+    assert.ok(!loadScript({ owner: false }).signIn("https://evil.example/").includes("evil.example"));
+  });
+
+  it("remembers the owner on the first sign-in", () => {
+    const s = loadScript();
+    assert.ok(s.signIn(`${APP}/`).includes("ip_session"));
+    assert.equal(s.props.OWNER_EMAIL, "owner@example.com");
+  });
+
+  it("refuses everyone else if the deployment is changed to run as the visitor", () => {
+    // "Execute as: User accessing the web app": Google reports the visitor as both users.
+    const s = loadScript({ props: { OWNER_EMAIL: "owner@example.com" }, viewer: "stranger@example.com", runAs: "stranger@example.com" });
+    const html = s.signIn(`${APP}/`);
+    assert.ok(!html.includes("ip_session"));
+    assert.match(html, /set up for another account/);
+    assert.ok(!html.includes("owner@example.com"));
+  });
+
+  it("still lets the pinned owner in, whatever the address's case", () => {
+    const s = loadScript({ props: { OWNER_EMAIL: "Owner@Example.com" } });
+    assert.ok(s.signIn(`${APP}/`).includes("ip_session"));
+  });
+
+  it("setup pins the account that runs it", () => {
+    const s = loadScript();
+    try { s.fn("setup")(); } catch { /* no sheet in tests */ }
+    assert.equal(s.props.OWNER_EMAIL, "owner@example.com");
   });
 
   it("only sends the session to the IronPulse app's address", () => {

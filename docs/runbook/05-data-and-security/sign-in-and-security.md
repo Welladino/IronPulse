@@ -5,7 +5,9 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 ## Sign-in
 
 1. The app opens `<script address>?mode=signin&return=<app address>` in Google.
-2. Google runs the script **as the owner**, and the script asks Google who's looking. If the viewer isn't the owner, it refuses and logs it in the Access tab.
+2. Google runs the script **as the owner**, and the script asks Google who's looking (`visitor_` in `Code.gs`). The viewer must be the account the script runs as, and, once it is saved, the `OWNER_EMAIL` account. Otherwise it refuses, says what Google saw (no account, or the viewer's own address, never the owner's), and logs it in the Access tab.
+   - `OWNER_EMAIL` is saved by `setup` or on the first sign-in. It matters if the deployment is ever switched to "Execute as: User accessing the web app": then Google reports every visitor as both users, and without the pin anyone could sign in.
+   - Google only tells a consumer script the viewer's address when the viewer is the owner. With several accounts in one browser, the script sees the default (first) account, so the owner must be the default, or alone in a private window.
 3. The return address must start with the IronPulse address (`APP_ORIGIN` in `Code.gs`) or one in the `ALLOWED_ORIGIN` script property. Anything else, including look-alikes like `…netlify.app.evil.com`, is refused.
 4. The script makes a session: the expiry time (12 hours), signed with HMAC-SHA256 using `SESSION_SECRET`.
 5. It sends the user back to the app with the session in the URL fragment (`#ip_session=…`), which browsers don't send to servers. The app takes it out of the URL and keeps it in `sessionStorage`, for that tab only.

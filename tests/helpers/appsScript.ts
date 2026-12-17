@@ -13,12 +13,16 @@ type Fetched = { url: string; headers: Record<string, string>; payload: string }
 
 const bytes = (b: Buffer) => Array.from(b);
 
-export function loadScript(opts: { props?: Record<string, string>; owner?: boolean; sheetName?: string } = {}) {
+export function loadScript(opts: { props?: Record<string, string>; owner?: boolean; viewer?: string; runAs?: string; sheetName?: string } = {}) {
   const props: Record<string, string> = { GEMINI_API_KEY: "test-key-AIzaFAKE", ...opts.props };
   const cache = new Map<string, string>();
   const state = {
     /** Who's looking at the sign-in page: the owner, or someone else. */
     owner: opts.owner ?? true,
+    /** Or exactly which account Google says is looking ("" for none). Overrides `owner`. */
+    viewer: opts.viewer as string | undefined,
+    /** The account the script runs as: the deployer, for "Execute as: Me". */
+    runAs: opts.runAs ?? "owner@example.com",
     /** What the fake Gemini answers. */
     gemini: (): GeminiReply => ({ status: 200, body: { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "ok" }] } }] } }),
     fetched: [] as Fetched[],
@@ -49,8 +53,8 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
     },
     HtmlService: { createHtmlOutput: (html: string) => ({ html, setTitle() { return this; } }) },
     Session: {
-      getActiveUser: () => ({ getEmail: () => (state.owner ? "owner@example.com" : "") }),
-      getEffectiveUser: () => ({ getEmail: () => "owner@example.com" }),
+      getActiveUser: () => ({ getEmail: () => state.viewer ?? (state.owner ? "owner@example.com" : "") }),
+      getEffectiveUser: () => ({ getEmail: () => state.runAs }),
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => { cache.set(k, v); } }) },

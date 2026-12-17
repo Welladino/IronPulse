@@ -9,7 +9,7 @@ The landing page's set-up screen walks users through this. This page is the same
 3. **Run `setup` once.** In the editor, choose `setup` and Run. Google asks for permission. This creates the tabs and the session secret.
 4. **Deploy as a web app.** Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**.
    - "Anyone" is needed so the website can reach the script. The script itself refuses everything without a valid session, and only the sheet's owner can get one.
-5. **Paste the web app address** (`https://script.google.com/macros/s/…/exec`) into IronPulse and sign in.
+5. **Paste the web app address** (`https://script.google.com/macros/s/…/exec`) into IronPulse and sign in, in a browser signed in to Google with the owner's account. With several Google accounts signed in, the owner's must be the first, so a private window or a browser profile with only that account is safest.
 
 ## Script properties
 
@@ -20,6 +20,7 @@ The landing page's set-up screen walks users through this. This page is the same
 | `GEMINI_MODEL` | No | Use a different model from `DEFAULT_MODEL` in `Code.gs`. Letters, digits, dots and dashes only. |
 | `AI_PER_HOUR` | No | AI requests allowed per hour. Default 60. |
 | `ALLOWED_ORIGIN` | No | Extra app addresses to sign in to, comma separated, e.g. `http://localhost:3000`. |
+| `OWNER_EMAIL` | Saved by `setup` or the first sign-in | The only account that can sign in. Delete it if the sheet changes owner. |
 
 ## The sheet's tabs
 

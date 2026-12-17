@@ -13,6 +13,7 @@
  *  AI_PER_HOUR      optional, AI calls allowed per hour (default 60)
  *  ALLOWED_ORIGIN   optional, extra app addresses allowed to sign in, comma-separated (e.g. http://localhost:3000)
  *  SESSION_SECRET   created automatically; never share it. Delete it to sign out everywhere.
+ *  OWNER_EMAIL      saved on the owner's first sign-in; only this account can sign in. Delete it after changing owner.
  *
  * Tabs it keeps:
  *  Profiles, Workouts, Chat   your data. The app reads only the hidden columns on the right (ids and json);
@@ -119,6 +120,7 @@ function doPost(e) {
 /** Run once from the editor (select setup → Run) to create the tabs and grant permissions. Safe to run again. */
 function setup() {
   secret_();
+  try { pinOwner_(String(Session.getEffectiveUser().getEmail() || '').toLowerCase()); } catch (err) {}
   accessTab_();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -210,13 +212,30 @@ function sessionProblem_(token) {
   return 'expired session';
 }
 
-/** True only when the person viewing is the script's owner. */
-function visitorIsOwner_() {
+/**
+ * Who is looking at the sign-in page, as Google tells the script.
+ *  email     the viewer's Google account, or '' when Google doesn't say (not signed in, or another person's account)
+ *  isOwner   true only when the viewer is the account the script runs as (Execute as: Me) and, once one is
+ *            pinned, the OWNER_EMAIL account. The pin stops a deployment changed to "User accessing the web app"
+ *            from letting anyone in.
+ *  problem   why not: 'no-account', 'other-account' or 'not-pinned-owner'
+ */
+function visitor_() {
   var active = '';
   var effective = '';
-  try { active = Session.getActiveUser().getEmail() || ''; } catch (err) {}
-  try { effective = Session.getEffectiveUser().getEmail() || ''; } catch (err) {}
-  return active !== '' && active === effective;
+  try { active = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (err) {}
+  try { effective = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) {}
+  var pinned = String(props_().getProperty('OWNER_EMAIL') || '').trim().toLowerCase();
+  var problem = '';
+  if (!active) problem = 'no-account';
+  else if (active !== effective) problem = 'other-account';
+  else if (pinned && pinned !== active) problem = 'not-pinned-owner';
+  return { email: active, isOwner: problem === '', problem: problem };
+}
+
+/** Remember the owner's account, so a later change to "Execute as" can't hand sign-in to someone else. */
+function pinOwner_(email) {
+  if (email && !props_().getProperty('OWNER_EMAIL')) props_().setProperty('OWNER_EMAIL', email);
 }
 
 function allowedOrigins_() {
@@ -240,23 +259,56 @@ function originOf_(s) {
   return m ? m[1].toLowerCase() : '(no web address)';
 }
 
+var REFUSED_WHY = {
+  'no-account': 'no Google account seen',
+  'other-account': 'another account',
+  'not-pinned-owner': 'not the OWNER_EMAIL account',
+};
+
+/** The refusal page: what Google saw, and how the owner gets in. Never shows the owner's address. */
+function notOwnerPage_(who, appOrigin) {
+  var fix =
+    '<ol style="padding-left:20px">' +
+      '<li>Open a private (incognito) window.</li>' +
+      '<li>Sign in to Google there with <b>only</b> the account that owns this sheet.</li>' +
+      '<li>In that window, open ' + (appOrigin ? '<a href="' + esc_(appOrigin) + '/">IronPulse</a>' : 'IronPulse') +
+        ', paste your web app URL on the setup page, and press <b>Sign in</b>.</li>' +
+    '</ol>' +
+    '<p style="color:#555">A browser profile with only that account works too. So does signing out of every Google account and signing in to the owner\'s first.</p>';
+  var check = '<p style="color:#555">Still refused? In Apps Script, open <b>Deploy → Manage deployments</b>. ' +
+    '<b>Execute as</b> must be <b>Me</b> and <b>Who has access</b> must be <b>Anyone</b>.</p>';
+  if (who.problem === 'no-account') {
+    return page_('Sign in with the account that owns this sheet',
+      '<p>Google didn\'t tell this sheet which account is looking. That happens when this browser isn\'t signed in to Google, ' +
+      'or is signed in to several accounts and the first one isn\'t the sheet\'s owner.</p>' + fix + check);
+  }
+  if (who.problem === 'other-account') {
+    return page_('This isn\'t your IronPulse sheet',
+      '<p>Google says you\'re signed in as <b>' + esc_(who.email) + '</b>. Only the account that owns this sheet can sign in.</p>' +
+      '<p>If the sheet is yours:</p>' + fix + check);
+  }
+  return page_('This sheet is set up for another account',
+    '<p>Google says you\'re signed in as <b>' + esc_(who.email) + '</b>, but this sheet\'s script was first signed in to by a different account.</p>' +
+    '<p style="color:#555">If you own the sheet and changed accounts on purpose: in Apps Script, open <b>Project Settings → Script properties</b>, ' +
+    'delete <code>OWNER_EMAIL</code>, and sign in again.</p>' + check);
+}
+
 function signInPage_(params) {
   var from = originOf_(params['return']);
-  if (!visitorIsOwner_()) {
-    logAccess_('Sign-in refused: not the owner', 'to ' + from);
-    return page_('This isn\'t your IronPulse sheet',
-      '<p>Only the Google account that owns this sheet can sign in here.</p>' +
-      '<p style="color:#555">If it is yours: open this page in a browser window signed into <b>only</b> that Google account. ' +
-      'Several accounts in one window can confuse Google.</p>');
-  }
   var ret = String(params['return'] || '');
   var ok = allowedOrigins_().some(function (o) { return ret.indexOf(o + '/') === 0; });
+  var who = visitor_();
+  if (!who.isOwner) {
+    logAccess_('Sign-in refused: not the owner', REFUSED_WHY[who.problem] + (who.email ? ' (' + who.email + ')' : '') + ' · to ' + from);
+    return notOwnerPage_(who, ok ? from : '');
+  }
   if (!ok) {
     logAccess_('Sign-in refused: unknown site', 'to ' + from);
     return page_('Unknown app address',
       '<p>This sheet only signs in to ' + allowedOrigins_().map(function (o) { return '<code>' + esc_(o) + '</code>'; }).join(', ') + '.</p>' +
       '<p style="color:#555">To allow another address, add it to the <code>ALLOWED_ORIGIN</code> script property.</p>');
   }
+  pinOwner_(who.email);
   var url = ret.split('#')[0] + '#ip_session=' + encodeURIComponent(makeSession_());
   var info = sheetInfo_();
   logAccess_('Signed in', 'to ' + from);

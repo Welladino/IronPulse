@@ -6,13 +6,15 @@ Problems by what the user sees, with the cause and the fix. Error codes come fro
 
 | What they see | Cause | Fix |
 |---|---|---|
-| "This isn't your IronPulse sheet" | The Google account viewing the sign-in page isn't the sheet's owner. Often several Google accounts are signed in in one window. | Open the sign-in in a window signed into only the owner's account, or a private window. |
+| "Sign in with the account that owns this sheet" | Google didn't say who is looking: the browser isn't signed in to Google, or several accounts are signed in and the first (default) one isn't the owner. Google hides other people's addresses, so the script sees no one. | A private window (or browser profile) signed in to only the owner's account. Open IronPulse there, paste the web app URL again, sign in. |
+| "This isn't your IronPulse sheet", with an address | Google saw another account (usually a colleague in the same Workspace, or the owner's work account in front of a work sheet). | Same as above. |
+| "This sheet is set up for another account" | The viewer matches the account the script runs as, but not `OWNER_EMAIL`, the account pinned on the first sign-in. The deployment was changed to "Execute as: User accessing the web app", or someone else redeployed it. | Set Execute as back to **Me**. If the owner really changed, delete `OWNER_EMAIL` in Script Properties. |
 | "Unknown app address" | The app's address isn't `APP_ORIGIN` or in `ALLOWED_ORIGIN`. Common when running locally. | Add the address to the `ALLOWED_ORIGIN` script property. |
 | Signed out after a while | Sessions last 12 hours and only for that browser tab. | Sign in again. |
 | Everyone signed out at once | `SESSION_SECRET` was changed or deleted. | Expected. Sign in again on each device. |
 | "Update your script" | The script's `BRIDGE_VERSION` is older than the app expects. | Paste the new `Code.gs` and deploy a new version. |
 
-The sheet's Access tab lists sign-ins and refused requests, newest first, with the reason.
+The sheet's Access tab lists sign-ins and refused requests, newest first, with the reason (for refused sign-ins: no account seen, another account, or not the `OWNER_EMAIL` account). Background: [owner check research](../../planning/research/2026-12-17_owner-check-signin_research.md).
 
 ## AI
 
