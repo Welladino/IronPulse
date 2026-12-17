@@ -28,6 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
+| 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
 | 2026-12-17 | [Owner check at sign-in](research/2026-12-17_owner-check-signin_research.md) | Fix built (clearer refusal page, `OWNER_EMAIL` pin) |
 
 ## Notes index

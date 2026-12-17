@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import type { RoutineDay, UserProfile } from "../../types";
 import { getPhaseForWeek } from "../../lib/storage";
-import { WEEKDAYS, nextMonday, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
+import { WEEKDAYS, doneInWeek, nextMonday, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
 import { useIsPhone } from "../../lib/useIsPhone";
 import { isTestDay, testById } from "../../lib/testDay";
 import { Button, Modal, Tag, Term, TermText, cx } from "../ui";
@@ -34,6 +34,7 @@ export const LEGEND = (own: boolean) => (
     <span><i className="is-deload" />Lighter week</span>
     <span><i className="is-now" />This week</span>
     <span><i className="is-test" />Test day</span>
+    <span><i className="is-done" />Done</span>
     {own && <span><i className="is-own" />Own version</span>}
   </span>
 );
@@ -58,13 +59,14 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
             {byWeekday.map((keys, i) => {
               const test = keys.some((k) => isTestDay(k.day));
               const label = keys.map((k) => (isTestDay(k.day) ? `${k.key} Test` : k.key)).join(" + ");
-              const cls = cx("ip-pl-cal-c", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own", test && "is-test");
+              const done = keys.length > 0 && keys.every((k) => doneInWeek(profile.workoutHistory, w, k.day.dayName));
+              const cls = cx("ip-pl-cal-c", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own", test && "is-test", done && "is-done");
               return keys.length > 0 ? (
                 <button
                   key={i}
                   type="button"
                   className={cls}
-                  aria-label={`Week ${w}, ${WEEKDAYS[i]}: ${label}`}
+                  aria-label={`Week ${w}, ${WEEKDAYS[i]}: ${label}${done ? ", done" : ""}`}
                   onClick={() => onPick({ week: w, weekday: i, days: keys })}
                 >
                   {phone && test ? "Test" : label}
@@ -105,6 +107,7 @@ export function CalendarDayModal({ profile, pick, onClose }: { profile: UserProf
       <div className="ip-pl-tags">
         <Tag><TermText text={ph.name} /></Tag>
         <Tag><TermText text={ph.intensityGuidance} /></Tag>
+        {doneInWeek(profile.workoutHistory, pick.week, shown.day.dayName) && <Tag tone="ready" dot>Done</Tag>}
       </div>
       {(
         <>

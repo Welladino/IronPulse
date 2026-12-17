@@ -26,6 +26,8 @@
 .ip-plan-hero h1 { font: 800 clamp(36px, 4.5vw, 56px)/1.06 var(--font-display); text-transform: uppercase; margin: 5px 0 8px; }
 .ip-plan-hero p { margin: 0; color: #d1d5c9; font-size: 14px; }
 .ip-plan-hero > svg { flex:none; width: 130px; }
+.ip-plan-hero-more { display: grid; gap: 4px; margin-top: 10px; }
+.ip-plan-hero-more p { font-size: 13px; }
 .ip-plan-context { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .ip-plan-context > button {
   background: var(--volt); border: 1px solid #789414; border-radius: 5px; color: var(--on-volt); display: flex; align-items: center; gap: 4px;
@@ -110,15 +112,13 @@
   .ip-plan-hero h1 { font-size: clamp(23px, 7.3vw, 32px); }
   .ip-plan-hero > svg { width: clamp(60px, 19vw, 82px); }
   .ip-plan-hero p { font-size: 12px; }
-  .ip-plan-grid { gap: 10px; }
-  .ip-plan-tile { padding: 14px; gap: 12px; min-height: 200px; justify-content: flex-start; }
-  .ip-plan-tile-top { position: absolute; top: 12px; right: 10px; width: auto; }
-  .ip-plan-tile-top > svg:first-child { display: none; }
-  .ip-plan-tile-top .ip-label { font-size: 9px; }
-  .ip-plan-art { position: static; transform: none; width: 74px; margin-top: 8px; }
-  .ip-plan-tile .ip-plan-copy { width: 100%; }
-  .ip-plan-copy b { font-size: 16px; }
-  .ip-plan-copy > span { font-size: 12px; }
+  /* Plan and Progress tiles: one per row on phones, laid out like the desktop tile (picture on the right). */
+  .ip-plan-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .ip-plan-tile { padding: 16px; gap: 16px; min-height: 140px; }
+  .ip-plan-art { right: 16px; width: min(26%, 92px); }
+  .ip-plan-tile .ip-plan-copy { width: 66%; }
+  .ip-plan-copy b { font-size: 17px; }
+  .ip-plan-copy > span { font-size: 12.5px; }
   .ip-plan-sections { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .ip-plan-subcard { min-height: 84px; padding: 14px; gap: 12px; }
   .ip-plan-actions { justify-content: space-between; gap: 4px; }

@@ -1,10 +1,13 @@
+import type React from "react";
 import { TermText } from "../ui";
 import { ArrowLeft, ArrowUpRight, CalendarDays, Dumbbell, Layers, Lock, UserRound, ChartNoAxesCombined, History, Trophy, Watch } from "lucide-react";
 import type { StepState } from "../../lib/plan";
 import "./PlanHome.css";
 
-export function PlanHero({ title, week, phase, phaseTerms, context, onBack, backLabel = "Your plan" }: {
+export function PlanHero({ title, week, phase, phaseTerms, context, onBack, backLabel = "Your plan", children }: {
   title: string; week: number; phase: string; phaseTerms?: boolean; context: string; backLabel?: string; onBack?: () => void;
+  /** Extra lines under the week and phase, e.g. the intensity on the Workout page. */
+  children?: React.ReactNode;
 }) {
   const phaseName = phase.replace(/^Phase \d+\s*·\s*/, "");
   return (
@@ -16,6 +19,7 @@ export function PlanHero({ title, week, phase, phaseTerms, context, onBack, back
         </div>
         <h1>{title}</h1>
         <p>Week {week} of 12 · {phaseTerms ? <TermText text={phase} /> : phaseName}</p>
+        {children && <div className="ip-plan-hero-more">{children}</div>}
       </div>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => (

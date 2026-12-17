@@ -345,12 +345,14 @@
 @container wkbar (max-width: 560px) { .ip-wk-tool .ip-wk-tool-label { display: none; } }
 
 /* Session picker and preview */
-.ip-wk-picker-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.ip-wk-picker-tools .ip-wk-headbtns { margin: 0; }
+.ip-wk-picker-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.ip-wk-picker-tools .ip-wk-headbtns { margin: 0 0 0 auto; }
+.ip-wk-picker-tools .ip-wk-note-s { margin: 0; }
 .ip-wk-cards { display: flex; flex-wrap: wrap; gap: 16px; }
 .ip-wk-cards > * { flex: 1 1 100%; min-width: 0; }
+/* Day cards: white on the light Sun page so they stand off it; in Night the same shade as the Plan tiles. */
 .ip-wk-cards .ip-wk-day {
-  background: var(--card); border: 1px solid var(--line); box-shadow: none;
+  background: var(--card-raised); border: 1px solid var(--line); box-shadow: none;
   min-height: 132px; padding: 22px; overflow-wrap: anywhere;
 }
 .ip-wk-cards .ip-wk-day:hover { border-color: var(--ink-muted); }
@@ -360,7 +362,8 @@
 .ip-wk-preview .ip-modal-foot { flex-wrap: wrap; align-items: center; }
 .ip-wk-preview .ip-modal-foot > :last-child { margin-left: auto; }
 @media (min-width: 900px) {
-  .ip-wk-cards .ip-wk-day { flex-basis: calc(50% - 8px); }
+  /* Two per row; a last card on its own keeps the same width instead of stretching. */
+  .ip-wk-cards .ip-wk-day { flex: 0 0 calc(50% - 8px); }
 }
 @media (max-width: 899px) {
   .ip-wk-cards { gap: 10px; }
@@ -373,3 +376,7 @@
   .ip-wk-preview .ip-wk-pmain b { white-space: normal; overflow-wrap: anywhere; }
   .ip-wk-preview .ip-wk-pto { display: flex; flex-wrap: wrap; }
 }
+
+/* A day already done this week: a "Done" tag instead of Up next / readiness, and a green key. */
+.ip-tag-done { display: inline-flex; align-items: center; gap: 4px; }
+.ip-wk-day.is-done:not([aria-pressed="true"]) .ip-wk-day-k { background: var(--success); color: var(--bg); box-shadow: none; }

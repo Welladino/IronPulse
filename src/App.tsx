@@ -313,12 +313,17 @@ export default function App() {
     changeStore((prev) => ({ ...prev, profiles, activeProfileId: profiles[0].id }));
   };
 
+  // Progress opens on its overview, except straight after a saved session: then on History.
+  const [progressView, setProgressView] = useState<"history" | null>(null);
   const handleWorkoutSaved = () => {
+    setProgressView("history");
     setActiveTab("dashboard");
+    window.scrollTo({ top: 0 });
     window.setTimeout(syncNow, 150);
   };
 
   const selectTab = (tab: TabId) => {
+    setProgressView(null);
     setActiveTab(tab);
     setNavOpen(false);
     setInfoOpen(false);
@@ -438,7 +443,7 @@ export default function App() {
       {activeTab === "guide" && wrapped(<Suspense fallback={null}><TrainingGuideTab profile={activeProfile} target={guideTarget} onApp={openAppLink} /></Suspense>)}
 
       {activeTab === "dashboard" && wrapped(
-        <DashboardTab key={activeProfile.id} profile={activeProfile} onUpdateProfile={updateProfile} />
+        <DashboardTab key={activeProfile.id} profile={activeProfile} onUpdateProfile={updateProfile} initialView={progressView} />
       )}
 
       {activeTab === "coach" && wrapped(<AiCoachTab profile={activeProfile} onUpdateProfile={updateProfile} />)}

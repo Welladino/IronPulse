@@ -311,13 +311,31 @@
 .ip-pl-trow + .ip-pl-trow, .ip-pl-prow + .ip-pl-prow, .ip-pl-inj + .ip-pl-inj {
   border-color: color-mix(in srgb,var(--ink) 16%,transparent);
 }
+/* Which days you train: the rows sit flush in one block. Each row's background is drawn a little wider
+   than the grid (::before), so the label and the Sun square sit inside it; the grid and the summary row
+   are padded by the same amount, so the columns still line up. */
+.ip-pl-dgrid, .ip-pl-dsum { --dgrid-pad: 10px; padding-inline: var(--dgrid-pad); }
+.ip-pl-dgrid { row-gap: 0; isolation: isolate; }
+.ip-pl-dgrid-hd { padding-bottom: 8px; }
 .ip-track-week {
   grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
-  align-items: center; padding-block: 6px; border-radius: 10px;
+  align-items: center; padding-block: 8px; position: relative; background: none;
 }
-.ip-track-week .ip-pl-dgrid-lbl { padding-left: 6px; overflow-wrap: anywhere; }
+.ip-track-week::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--dgrid-pad) * -1);
+  background: var(--row-surface);
+}
+.ip-track-week + .ip-track-week::before { border-top: 1px solid var(--line); }
+.ip-track-week:first-of-type::before { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+.ip-track-week:last-of-type::before { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+.ip-track-week .ip-pl-dgrid-lbl { overflow-wrap: anywhere; }
 .ip-track-list { border-radius: inherit; overflow: hidden; }
-.ip-pl-pgrid { display: grid; grid-template-columns: minmax(0,1fr); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+/* No border on the block: the picked option's outline is its edge, and the end rows share the block's
+   rounded corners, so the outline follows them instead of being cut off. */
+.ip-pl-pgrid { display: grid; grid-template-columns: minmax(0,1fr); border-radius: var(--radius-lg); overflow: hidden; }
+.ip-pl-pgrid > .ip-pl-rollopt:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+.ip-pl-pgrid > .ip-pl-rollopt:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+.ip-pl-rollopt[aria-pressed="true"] + .ip-pl-rollopt { border-top-color: transparent; }
 .ip-pl-rollopt {
   display: grid; gap: 8px; align-content: center; text-align: left;
   padding: 16px; border: 0; color: var(--ink); cursor: pointer;
@@ -421,7 +439,7 @@
   .ip-pl-prow > :nth-child(4), .ip-pl-prow > :nth-child(5) { grid-column: 2 / 3; }
 }
 @media (max-width: 767px) {
-  .ip-pl-dgrid, .ip-pl-dsum { grid-template-columns: 92px repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .ip-pl-dgrid, .ip-pl-dsum { grid-template-columns: 92px repeat(7, minmax(0, 1fr)); column-gap: 4px; --dgrid-pad: 6px; }
   .ip-pl-dgrid-lbl .ip-pl-track-ic { display: none; }
   .ip-pl-dcell { height: 38px; }
   .ip-pl-phtabs { grid-template-columns: 1fr 1fr !important; }
@@ -530,3 +548,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
   .ip-pl-cal button.ip-pl-cal-c { padding: 0; font-size: clamp(10px, 3.15vw, 12px); line-height: 1; }
   .ip-pl-cal .ip-pl-cal-hd { font-size: 10px; letter-spacing: 0; }
 }
+
+/* Calendar: a square whose sessions are all logged for that week. */
+.ip-pl-legend .is-done { background: var(--success); }
+.ip-pl-cal .ip-pl-cal-c.is-done { background: var(--success); color: var(--bg); }

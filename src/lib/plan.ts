@@ -304,6 +304,11 @@ export function sessionOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: n
 }
 
 /** What's trained in a week: its routine days plus the test day on a test week. For showing and doing, not editing. */
+/** True when a workout for this day was logged as this week of the quarter. */
+export function doneInWeek(history: { dayName: string; weekNumber?: number }[], week: number, dayName: string): boolean {
+  return history.some((h) => h.weekNumber === week && h.dayName === dayName);
+}
+
 export function weekSessions(qp: QuarterPlanConfig, base: RoutineDay[], week: number): RoutineDay[] {
   const days = routineForWeek(qp, base, week);
   return withTestDay(qp, days, weekdaysFor(qp, days), week);
