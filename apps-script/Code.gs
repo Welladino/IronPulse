@@ -1,15 +1,18 @@
 /**
  * IronPulse bridge — runs inside your own Google Sheet.
  *
- * It is the only thing that can read your IronPulse sheet or use your Gemini key:
+ * It is the only thing that can read your IronPulse sheet or use your AI key (Gemini or OpenRouter):
  *  - Sign-in: only the sheet's owner gets a session (12 hours), checked by Google itself.
  *  - Every other request must carry that session.
- *  - Your Gemini key stays in Script Properties and is never sent to the browser.
+ *  - Your AI key stays in Script Properties and is never sent to the browser.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
  * Script Properties (Project Settings → Script properties):
- *  GEMINI_API_KEY   your key from Google AI Studio (required for AI features)
+ *  GEMINI_API_KEY   your key from Google AI Studio (for AI features)
  *  GEMINI_MODEL     optional, overrides DEFAULT_MODEL below
+ *  OPENROUTER_API_KEY  optional, your key from openrouter.ai. When set, AI goes through OpenRouter instead of
+ *                      Google, and GEMINI_API_KEY isn't needed. Delete it to go back to Gemini.
+ *  OPENROUTER_MODEL    optional, an OpenRouter model id (e.g. google/gemini-3.8-flash), overrides DEFAULT_OPENROUTER_MODEL
  *  AI_PER_HOUR      optional, AI calls allowed per hour (default 60)
  *  ALLOWED_ORIGIN   optional, extra app addresses allowed to sign in, comma-separated (e.g. http://localhost:3000)
  *  SESSION_SECRET   created automatically; never share it. Delete it to sign out everywhere.
@@ -23,11 +26,14 @@
  * Edit your data in the app: edits in the sheet are replaced on the next save.
  */
 
-var BRIDGE_VERSION = 2;
+var BRIDGE_VERSION = 3;
 /** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
 var APP_ORIGIN = 'https://welladino-ironpulse.netlify.app';
 var SESSION_HOURS = 12;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
+var DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.8-flash';
+/** OpenRouter counts the model's thinking in this too; most models allow 64k. */
+var OPENROUTER_MAX_TOKENS = 60000;
 var AI_PER_HOUR_DEFAULT = 60;
 var SYNC_PER_HOUR = 600;
 var MAX_OUTPUT_TOKENS = 100000;
@@ -138,7 +144,8 @@ function json_(obj) {
 }
 
 function ping_() {
-  return { ok: true, app: 'ironpulse', version: BRIDGE_VERSION, hasKey: !!props_().getProperty('GEMINI_API_KEY') };
+  var p = aiProvider_();
+  return { ok: true, app: 'ironpulse', version: BRIDGE_VERSION, hasKey: !!p.key, ai: p.name, model: p.model };
 }
 
 function sheetInfo_() {
@@ -719,7 +726,21 @@ function logAccess_(event, details) {
   }
 }
 
-/* ======================= Gemini ======================= */
+/* ======================= AI: Gemini, or OpenRouter when its key is set ======================= */
+
+/** Which AI the script uses, with its key and model. OpenRouter wins when its key is set. */
+function aiProvider_() {
+  var props = props_();
+  var orKey = props.getProperty('OPENROUTER_API_KEY');
+  if (orKey) {
+    var orModel = props.getProperty('OPENROUTER_MODEL') || DEFAULT_OPENROUTER_MODEL;
+    if (!/^[a-z0-9._\-\/:]{1,100}$/i.test(orModel)) orModel = DEFAULT_OPENROUTER_MODEL;
+    return { name: 'openrouter', key: orKey, model: orModel };
+  }
+  var model = props.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  if (!/^[a-z0-9.\-]+$/i.test(model)) model = DEFAULT_MODEL;
+  return { name: 'gemini', key: props.getProperty('GEMINI_API_KEY'), model: model };
+}
 
 function contents_(raw) {
   if (typeof raw === 'string') return [{ role: 'user', parts: [{ text: raw }] }];
@@ -735,13 +756,14 @@ function contents_(raw) {
 
 function ai_(req) {
   if (!req || typeof req !== 'object') return { ok: false, error: 'bad-request' };
-  var key = props_().getProperty('GEMINI_API_KEY');
-  if (!key) return { ok: false, error: 'no-key', message: 'Add GEMINI_API_KEY in your script\'s Script Properties.' };
-  var model = props_().getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
-  if (!/^[a-z0-9.\-]+$/i.test(model)) model = DEFAULT_MODEL;
+  var provider = aiProvider_();
+  var key = provider.key;
+  if (!key) return { ok: false, error: 'no-key', message: 'Add GEMINI_API_KEY (or OPENROUTER_API_KEY) in your script\'s Script Properties.' };
+  var model = provider.model;
 
   var contents = contents_(req.contents);
   if (!contents) return { ok: false, error: 'bad-request' };
+  if (provider.name === 'openrouter') return openRouter_(req, contents, key, model);
   var config = { maxOutputTokens: MAX_OUTPUT_TOKENS };
   if (typeof req.temperature === 'number') config.temperature = Math.max(0, Math.min(2, req.temperature));
   if (req.schema && typeof req.schema === 'object') {
@@ -765,7 +787,7 @@ function ai_(req) {
   try { data = JSON.parse(res.getContentText()); } catch (err) {}
   if (code !== 200) {
     var msg = (data.error && data.error.message) || ('Gemini returned ' + code);
-    var kind = code === 429 ? 'quota' : (code === 400 || code === 403) && /key/i.test(msg) ? 'bad-key' : 'ai-error';
+    var kind = code === 429 ? 'quota' : code === 503 ? 'ai-busy' : (code === 400 || code === 403) && /key/i.test(msg) ? 'bad-key' : 'ai-error';
     return { ok: false, error: kind, message: String(msg).replace(key, '***').slice(0, 300) };
   }
   var cand = data.candidates && data.candidates[0];
@@ -776,4 +798,65 @@ function ai_(req) {
   if (cand && cand.finishReason === 'MAX_TOKENS') return { ok: false, error: 'ai-cut-off', message: 'The AI\'s answer was too long and got cut off. Try again, or ask for fewer days.' };
   if (!out) return { ok: false, error: 'ai-empty', message: 'Gemini returned no answer' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') + '.' };
   return { ok: true, text: out };
+}
+
+/**
+ * The same request through OpenRouter (openrouter.ai), in its OpenAI-style format. Only text turns and the system
+ * message are sent, as for Gemini. With a schema, OpenRouter is asked to route only to providers that can return
+ * JSON in that shape.
+ */
+function openRouter_(req, contents, key, model) {
+  var messages = [];
+  if (typeof req.system === 'string' && req.system) messages.push({ role: 'system', content: req.system.slice(0, 20000) });
+  contents.forEach(function (c) { messages.push({ role: c.role === 'model' ? 'assistant' : 'user', content: c.parts[0].text }); });
+  var payload = { model: model, messages: messages, max_tokens: OPENROUTER_MAX_TOKENS };
+  if (typeof req.temperature === 'number') payload.temperature = Math.max(0, Math.min(2, req.temperature));
+  if (req.schema && typeof req.schema === 'object') {
+    payload.response_format = { type: 'json_schema', json_schema: { name: 'answer', strict: false, schema: jsonSchema_(req.schema, 0) } };
+    payload.provider = { require_parameters: true };
+  }
+  var text = JSON.stringify(payload);
+  if (text.length > MAX_REQUEST_CHARS) return { ok: false, error: 'too-large' };
+
+  var res = UrlFetchApp.fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + key, 'HTTP-Referer': APP_ORIGIN, 'X-Title': 'IronPulse' },
+    payload: text,
+    muteHttpExceptions: true,
+  });
+  var code = res.getResponseCode();
+  var data = {};
+  try { data = JSON.parse(res.getContentText()); } catch (err) {}
+  var fail = data && data.error;
+  if (code !== 200 || fail) {
+    var msg = String((fail && fail.message) || ('OpenRouter returned ' + code)).split(key).join('***').slice(0, 300);
+    var status = code !== 200 ? code : Number(fail && fail.code) || 0;
+    var kind = status === 401 ? 'bad-key' : status === 402 ? 'no-credits' : status === 429 ? 'quota' : status === 502 || status === 503 ? 'ai-busy' : 'ai-error';
+    return { ok: false, error: kind, message: msg };
+  }
+  var choice = data.choices && data.choices[0];
+  var out = choice && choice.message && typeof choice.message.content === 'string' ? choice.message.content : '';
+  if (choice && choice.finish_reason === 'length') return { ok: false, error: 'ai-cut-off', message: 'The AI\'s answer was too long and got cut off. Try again, or ask for fewer days.' };
+  // Some models wrap JSON in a code fence even when asked not to.
+  var fenced = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/.exec(out);
+  if (fenced) out = fenced[1];
+  if (!out) return { ok: false, error: 'ai-empty', message: 'OpenRouter returned no answer' + (choice && choice.finish_reason ? ' (' + choice.finish_reason + ')' : '') + '.' };
+  return { ok: true, text: out };
+}
+
+/** Gemini's schema format (type names in capitals) as standard JSON Schema, for OpenRouter. */
+function jsonSchema_(s, depth) {
+  if (!s || typeof s !== 'object' || depth > 12) return {};
+  var out = {};
+  if (typeof s.type === 'string') out.type = s.type.toLowerCase();
+  if (typeof s.description === 'string') out.description = s.description;
+  if (Array.isArray(s.required)) out.required = s.required.filter(function (r) { return typeof r === 'string'; });
+  if (Array.isArray(s['enum'])) out['enum'] = s['enum'];
+  if (s.items) out.items = jsonSchema_(s.items, depth + 1);
+  if (s.properties && typeof s.properties === 'object') {
+    out.properties = {};
+    Object.keys(s.properties).forEach(function (k) { out.properties[k] = jsonSchema_(s.properties[k], depth + 1); });
+  }
+  return out;
 }

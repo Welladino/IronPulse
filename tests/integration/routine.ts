@@ -19,7 +19,9 @@ const profile = make();
 const tracks = (profile.quarterPlan.tracks ?? []).filter((t) => t.enabled);
 console.log(`Profile "${name}": ${profile.goals.length} goals, ${profile.injuries.length} injuries, ${profile.quarterPlan.phases.length} phases`);
 tracks.forEach((t) => console.log(`  · ${t.name}: ${t.scheduleMode === "dedicated_days" ? `${t.days?.length ?? t.daysPerWeek} days/week` : "add-on to every session"}`));
-console.log(`Script settings: model ${process.env.GEMINI_MODEL || scriptConstants.DEFAULT_MODEL}, max output ${scriptConstants.MAX_OUTPUT_TOKENS} tokens\n`);
+console.log(process.env.OPENROUTER_API_KEY
+  ? `Script settings: OpenRouter, model ${process.env.OPENROUTER_MODEL || "google/gemini-3.8-flash"}\n`
+  : `Script settings: model ${process.env.GEMINI_MODEL || scriptConstants.DEFAULT_MODEL}, max output ${scriptConstants.MAX_OUTPUT_TOKENS} tokens\n`);
 
 const { exercises } = await loadExerciseDatabase(true);
 const exerciseMap = new Map(exercises.map((e) => [e.id, e]));

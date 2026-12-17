@@ -24,19 +24,31 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 | Log a workout in words | `aiParseLog` | `prompts/parseLog.ts` | JSON |
 | Coach chat | `aiCoachChat` | `prompts/coach.ts` | Text (Markdown, shown with `RichText`) |
 
-JSON answers use Gemini's `responseSchema`, and the app still checks them: unknown exercise ids are dropped (`known()` in `client.ts`) and routines are matched to the library (`reconcileRoutineWithDb`).
+JSON answers use Gemini's `responseSchema`. Through OpenRouter, the script turns the same schema into standard JSON Schema (`jsonSchema_`) and sets `provider.require_parameters`, so only providers that can follow it are used. Either way, the app still checks the answers: unknown exercise ids are dropped (`known()` in `client.ts`) and routines are matched to the library (`reconcileRoutineWithDb`).
 
 ## Limits (`apps-script/Code.gs`)
 
 | Setting | Value | Why |
 |---|---|---|
 | `DEFAULT_MODEL` | `gemini-4-hydrogen` | Override per user with the `GEMINI_MODEL` script property. |
+| `DEFAULT_OPENROUTER_MODEL` | `google/gemini-3.8-flash` | Used when `OPENROUTER_API_KEY` is set. Override with `OPENROUTER_MODEL`. |
+| `OPENROUTER_MAX_TOKENS` | 60,000 | OpenRouter's `max_tokens`, thinking included. Most models allow 64k. |
 | `MAX_OUTPUT_TOKENS` | 100,000 | Answer **and** thinking count towards it. A whole routine used up to about 40k in tests; the old 32,768 cut off about 1 in 3. |
 | `MAX_REQUEST_CHARS` | 400,000 | Refuses oversized requests before calling Gemini. |
 | `AI_PER_HOUR` (property) | 60 | Requests per hour per sheet. |
-| Time | none in our code | Apps Script stops any run after 6 minutes. A whole routine takes 1–2 minutes. |
+| Time | none in our code | Apps Script stops any run after 6 minutes. A whole routine took 1–2 minutes on `gemini-4-hydrogen` and about 3.5 minutes on `gemini-3.8-flash` (17 Dec 2026, big test profile). |
 
-If Gemini stops because of the token limit (`finishReason: MAX_TOKENS`), the script returns `ai-cut-off` with a plain message instead of half an answer.
+If Gemini stops because of the token limit (`finishReason: MAX_TOKENS`, or `finish_reason: length` on OpenRouter), the script returns `ai-cut-off` with a plain message instead of half an answer. A busy model (HTTP 503, or 502 on OpenRouter) returns `ai-busy`. OpenRouter out of credits (402) returns `no-credits`.
+
+## Two providers
+
+`aiProvider_()` in `Code.gs` picks one per request:
+- If `OPENROUTER_API_KEY` is set, requests go to OpenRouter (`openRouter_`), in its OpenAI-style chat format. The key goes in an `Authorization: Bearer` header.
+- Otherwise they go to Gemini with `GEMINI_API_KEY`.
+
+Since script version 3, `ping` also reports `ai` (`gemini` or `openrouter`) and `model`. The setup page shows which one after **Check**.
+
+We added OpenRouter because the free Gemini tier was often too busy (HTTP 503 "high demand") to build a routine in December 2026.
 
 ## Changing a prompt
 
@@ -51,4 +63,4 @@ npm run test:ai:routine -- --profile big --runs 3
 
 ## Changing the model or a limit
 
-These are in `Code.gs`, so every user must update their script (see [script updates](../07-operations/script-updates.md)). To try a model first, set `GEMINI_MODEL` in your own script's properties, or in `.env` for the AI tests.
+These are in `Code.gs`, so every user must update their script (see [script updates](../07-operations/script-updates.md)). To try a model first, set `GEMINI_MODEL` (or `OPENROUTER_MODEL`) in your own script's properties, or in `.env` for the AI tests. With `OPENROUTER_API_KEY` in `.env`, the AI tests go through OpenRouter and use your credits.

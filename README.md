@@ -5,8 +5,8 @@ Plan 12 weeks of training, log every set, and ask an AI coach for help. Each per
 ## How it fits together
 
 ```
-Browser (IronPulse website, static)  ──►  the user's own Apps Script (in their Google Sheet)  ──►  Gemini
-                                         · holds GEMINI_API_KEY in Script Properties
+Browser (IronPulse website, static)  ──►  the user's own Apps Script (in their Google Sheet)  ──►  Gemini or OpenRouter
+                                         · holds GEMINI_API_KEY (or OPENROUTER_API_KEY) in Script Properties
                                          · stores profiles, workouts and chat in the sheet
                                          · only the sheet's owner can sign in
 ```

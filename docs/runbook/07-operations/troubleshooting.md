@@ -20,8 +20,10 @@ The sheet's Access tab lists sign-ins and refused requests, newest first, with t
 
 | Code / message | Cause | Fix |
 |---|---|---|
-| `no-key` | `GEMINI_API_KEY` isn't in Script Properties. | Add it. |
-| `bad-key` | Gemini rejected the key. | Make a new key and replace it. |
+| `no-key` | Neither `GEMINI_API_KEY` nor `OPENROUTER_API_KEY` is in Script Properties. | Add one. |
+| `bad-key` | Gemini or OpenRouter rejected the key. | Make a new key and replace it. |
+| `ai-busy` | The model is overloaded (HTTP 503, or 502 on OpenRouter). Common on the free Gemini tier. | Try later, set another model, or use OpenRouter. |
+| `no-credits` | OpenRouter credits ran out (HTTP 402). | Top up at openrouter.ai. |
 | `quota` | Gemini's own limit for that key (HTTP 429). | Wait, or check the key's quota in Google AI Studio. |
 | `rate-limited` | More than `AI_PER_HOUR` requests (default 60) this hour. | Wait for the next hour, or raise `AI_PER_HOUR`. |
 | `ai-cut-off` | The answer hit `MAX_OUTPUT_TOKENS`. | Try again. If it keeps happening, fewer tracks or days, or raise the limit in `Code.gs`. |

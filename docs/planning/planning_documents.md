@@ -36,6 +36,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | Date | Note | Topic |
 |---|---|---|
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
+| 2026-12-18 | [OpenRouter as a second AI provider](notes/2026-12-18_openrouter-provider_note.md) | openrouter-provider |
 | 2026-12-17 | [New round and training days](notes/2026-12-17_new-round-and-training-days_note.md) | new-round-and-training-days |
 | 2026-12-17 | [Code clean-up](notes/2026-12-17_code-cleanup_note.md) | code-cleanup |
 | 2026-12-12 | [Landing page and demo mode](notes/2026-12-12_landing-page-and-demo.md) | landing-page-and-demo |

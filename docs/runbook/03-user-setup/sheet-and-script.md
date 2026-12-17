@@ -35,9 +35,11 @@ When the setup flow or the script's refusal messages change, update those answer
 
 | Property | Needed | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | Yes, for AI | The user's Gemini key. Never leaves the script except to Google. |
+| `GEMINI_API_KEY` | For AI, unless OpenRouter is used | The user's Gemini key. Never leaves the script except to Google. |
 | `SESSION_SECRET` | Made by `setup` | Signs sessions. Changing it signs everyone out. |
 | `GEMINI_MODEL` | No | Use a different model from `DEFAULT_MODEL` in `Code.gs`. Letters, digits, dots and dashes only. |
+| `OPENROUTER_API_KEY` | No | An OpenRouter key. When set, AI goes through OpenRouter instead of Gemini, and `GEMINI_API_KEY` isn't needed. Delete it to go back. Needs script version 3. |
+| `OPENROUTER_MODEL` | No | An OpenRouter model id. Default `google/gemini-3.8-flash`. Letters, digits, `.` `_` `-` `/` `:` only. |
 | `AI_PER_HOUR` | No | AI requests allowed per hour. Default 60. |
 | `ALLOWED_ORIGIN` | No | Extra app addresses to sign in to, comma separated, e.g. `http://localhost:3000`. |
 | `OWNER_EMAIL` | Saved by `setup` or the first sign-in | The only account that can sign in. Delete it if the sheet changes owner. |

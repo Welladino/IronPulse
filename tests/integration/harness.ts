@@ -43,7 +43,11 @@ export type GeminiCall = { status: number; ms: number; finishReason?: string; us
 export const calls: GeminiCall[] = [];
 
 function scriptProps() {
-  const props: Record<string, string | undefined> = { GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_MODEL: process.env.GEMINI_MODEL || undefined };
+  const props: Record<string, string | undefined> = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_MODEL: process.env.GEMINI_MODEL || undefined,
+    // With an OpenRouter key in .env, the script uses OpenRouter, as it would in a sheet.
+    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || undefined, OPENROUTER_MODEL: process.env.OPENROUTER_MODEL || undefined,
+  };
   return { getProperty: (k: string) => props[k] ?? null };
 }
 
@@ -69,13 +73,13 @@ function urlFetch(url: string, opts: { method?: string; contentType?: string; he
   const status = Number(out.slice(cut + 1)) || 0;
   let raw: unknown = body;
   try { raw = JSON.parse(body); } catch { /* keep text */ }
-  const r = raw as { candidates?: { finishReason?: string }[]; usageMetadata?: Record<string, number>; modelVersion?: string };
+  const r = raw as { candidates?: { finishReason?: string }[]; usageMetadata?: Record<string, number>; modelVersion?: string; choices?: { finish_reason?: string }[]; usage?: Record<string, number>; model?: string };
   calls.push({
     status,
     ms: Date.now() - started,
-    finishReason: r?.candidates?.[0]?.finishReason,
-    usage: r?.usageMetadata,
-    model: r?.modelVersion ?? url.split("/models/")[1]?.split(":")[0] ?? "?",
+    finishReason: r?.candidates?.[0]?.finishReason ?? r?.choices?.[0]?.finish_reason,
+    usage: r?.usageMetadata ?? r?.usage,
+    model: r?.modelVersion ?? r?.model ?? url.split("/models/")[1]?.split(":")[0] ?? "?",
     requestChars: (opts.payload ?? "").length,
     raw,
   });

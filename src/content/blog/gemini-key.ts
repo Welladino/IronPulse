@@ -21,10 +21,15 @@ const post: BlogPost = {
         ["`GEMINI_API_KEY`", "Yes, for AI", "Your key. It only ever leaves the script to go to Google."],
         ["`SESSION_SECRET`", "Made for you", "Signs your sign-in passes. Changing it signs out every device."],
         ["`GEMINI_MODEL`", "No", "Use a different Gemini model. Letters, digits, dots and dashes only."],
+        ["`OPENROUTER_API_KEY`", "No", "Use OpenRouter credits instead of a Gemini key. When it's set, the script uses it."],
+        ["`OPENROUTER_MODEL`", "No", "Which OpenRouter model. `google/gemini-3.8-flash` if not set."],
         ["`AI_PER_HOUR`", "No", "How many AI requests an hour your script allows. 60 if not set."],
       ],
       caption: "Apps Script → Project Settings → Script Properties.",
     },
+
+    { type: "h", text: "Or use OpenRouter" },
+    { type: "p", text: "The free Gemini tier is limited, and when Google is busy a big request like building your 12 weeks can be refused. If you have credits on **OpenRouter**, add `OPENROUTER_API_KEY` to the same Script Properties, and the script sends AI requests there instead. Add `OPENROUTER_MODEL` to pick a model, or leave it out for Gemini 3.8 Flash. The key is kept the same way: in the script, never in the browser. Delete it to go back to Gemini. This needs the latest script: copy it again and redeploy." },
 
     { type: "h", text: "The path of one request" },
     { type: "p", text: "Here's what happens when you ask the coach a question. The browser never talks to Gemini directly; in fact the website's security policy doesn't even allow it to." },

@@ -231,3 +231,70 @@ describe("AI requests", () => {
     assert.equal(ai(s, { contents: "hi" }).error, "no-key");
   });
 });
+
+describe("AI requests through OpenRouter", () => {
+  const OR_KEY = "sk-or-v1-FAKEKEY";
+  const orScript = (props: Record<string, string> = {}) => {
+    const s = loadScript({ props: { GEMINI_API_KEY: "", OPENROUTER_API_KEY: OR_KEY, ...props } });
+    s.state.gemini = () => ({ status: 200, body: { choices: [{ finish_reason: "stop", message: { content: "ok" } }] } });
+    return s;
+  };
+  const ai = (s: ReturnType<typeof loadScript>, request: unknown) => s.post({ action: "ai", session: s.session(), request });
+
+  it("is used when its key is set, with the key in a header only", () => {
+    const s = orScript();
+    assert.equal(ai(s, { contents: "hi" }).text, "ok");
+    const f = s.state.fetched[0];
+    assert.equal(f.url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(f.headers.Authorization, `Bearer ${OR_KEY}`);
+    assert.ok(!f.url.includes(OR_KEY) && !f.payload.includes(OR_KEY));
+    assert.equal(JSON.parse(f.payload).model, "google/gemini-3.8-flash");
+  });
+
+  it("ping says which AI and model, never the key", () => {
+    const r = orScript({ OPENROUTER_MODEL: "anthropic/claude-sonnet-4.5" }).post({ action: "ping" });
+    assert.equal(r.hasKey, true);
+    assert.equal(r.ai, "openrouter");
+    assert.equal(r.model, "anthropic/claude-sonnet-4.5");
+    assert.ok(!JSON.stringify(r).includes(OR_KEY));
+  });
+
+  it("ignores a model name with odd characters", () => {
+    const s = orScript({ OPENROUTER_MODEL: 'x", "evil": "1' });
+    ai(s, { contents: "hi" });
+    assert.equal(JSON.parse(s.state.fetched[0].payload).model, "google/gemini-3.8-flash");
+  });
+
+  it("sends only text turns and the system message, and the schema as JSON Schema", () => {
+    const s = orScript();
+    const contents = [{ role: "user", parts: [{ text: "a", inlineData: { data: "x" } }] }, { role: "model", parts: [{ text: "b" }] }];
+    ai(s, { contents, system: "s".repeat(30_000), schema: { type: "OBJECT", properties: { days: { type: "ARRAY", items: { type: "STRING" } } }, required: ["days"] } });
+    const sent = JSON.parse(s.state.fetched[0].payload);
+    assert.deepEqual(sent.messages.map((m: { role: string }) => m.role), ["system", "user", "assistant"]);
+    assert.equal(sent.messages[0].content.length, 20_000);
+    assert.ok(sent.messages.every((m: object) => Object.keys(m).join() === "role,content"));
+    assert.deepEqual(sent.response_format.json_schema.schema, { type: "object", required: ["days"], properties: { days: { type: "array", items: { type: "string" } } } });
+    assert.equal(sent.provider.require_parameters, true);
+  });
+
+  it("never returns the key in an error, and names the common failures", () => {
+    const s = orScript();
+    const reply = (status: number, message = "nope") => { s.state.gemini = () => ({ status, body: { error: { code: status, message } } }); return ai(s, { contents: "hi" }); };
+    const bad = reply(401, `Invalid key ${OR_KEY}`);
+    assert.equal(bad.error, "bad-key");
+    assert.ok(!JSON.stringify(bad).includes(OR_KEY));
+    assert.equal(reply(402).error, "no-credits");
+    assert.equal(reply(429).error, "quota");
+    assert.equal(reply(503).error, "ai-busy");
+    s.state.gemini = () => ({ status: 200, body: { error: { code: 502, message: "provider down" } } });
+    assert.equal(ai(s, { contents: "hi" }).error, "ai-busy");
+  });
+
+  it("strips a code fence and refuses a cut-off answer", () => {
+    const s = orScript();
+    s.state.gemini = () => ({ status: 200, body: { choices: [{ finish_reason: "stop", message: { content: '```json\n{"a":1}\n```' } }] } });
+    assert.equal(ai(s, { contents: "hi" }).text, '{"a":1}');
+    s.state.gemini = () => ({ status: 200, body: { choices: [{ finish_reason: "length", message: { content: '{"phases":[' } }] } });
+    assert.equal(ai(s, { contents: "hi" }).error, "ai-cut-off");
+  });
+});

@@ -1,4 +1,5 @@
-/* The link to the user's own Apps Script (apps-script/Code.gs): their sheet and their Gemini key live behind it.
+/* The link to the user's own Apps Script (apps-script/Code.gs): their sheet and their AI key
+ * (Gemini or OpenRouter) live behind it.
  * The script's address is remembered on this device. The session lasts 12 hours and is kept for this tab only. */
 
 const URL_KEY = "ironpulse_bridge_url";
@@ -6,7 +7,7 @@ const SESSION_KEY = "ironpulse_session";
 const SESSION_EVENT = "ironpulse:session";
 
 /** The bridge version this app expects. Older scripts get an "Update your script" prompt. */
-export const BRIDGE_VERSION = 2;
+export const BRIDGE_VERSION = 3;
 
 export class BridgeError extends Error {
   constructor(public code: string, message: string) {
@@ -17,9 +18,11 @@ export class BridgeError extends Error {
 const MESSAGES: Record<string, string> = {
   "not-signed-in": "Your session ended. Sign in again.",
   "rate-limited": "Too many requests this hour. Try again later.",
-  "no-key": "Add your Gemini key (GEMINI_API_KEY) in your script's Script Properties.",
-  "bad-key": "Your Gemini key was refused. Check GEMINI_API_KEY in Script Properties.",
-  quota: "Your Gemini quota is used up for now. Try again later.",
+  "no-key": "Add your AI key (GEMINI_API_KEY, or OPENROUTER_API_KEY) in your script's Script Properties.",
+  "bad-key": "Your AI key was refused. Check it in your script's Script Properties.",
+  quota: "Your AI quota is used up for now. Try again later.",
+  "no-credits": "Your OpenRouter credits have run out. Top up at openrouter.ai, then try again.",
+  "ai-busy": "The AI is busy right now. Try again in a few minutes, or switch to another model in your script's Script Properties.",
   "too-large": "That request is too large.",
   busy: "Your sheet is busy. Try again in a moment.",
   "bad-request": "The script didn't understand that request. Is it up to date?",
@@ -148,12 +151,15 @@ export async function callBridge<T extends Reply = Reply>(action: string, payloa
   if (!data.ok) {
     const code = data.error ?? "error";
     if (code === "not-signed-in") setSession(null);
-    throw new BridgeError(code, data.message ?? MESSAGES[code] ?? "Your script returned an error.");
+    // For these two, the app's own wording says what to do; the provider's says only what went wrong.
+    const ours = code === "ai-busy" || code === "no-credits" ? MESSAGES[code] : undefined;
+    throw new BridgeError(code, ours ?? data.message ?? MESSAGES[code] ?? "Your script returned an error.");
   }
   return data;
 }
 
-export type PingReply = Reply & { app: string; version: number; hasKey: boolean };
+/** `ai` and `model` come from script version 3 on. */
+export type PingReply = Reply & { app: string; version: number; hasKey: boolean; ai?: "gemini" | "openrouter"; model?: string };
 
 /** Check an address is an IronPulse script before saving it. Needs no sign-in. */
 export async function pingScript(url: string): Promise<PingReply> {

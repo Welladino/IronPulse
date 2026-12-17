@@ -25,6 +25,7 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 - The script sends it to Google in a header (`x-goog-api-key`), never in the URL.
 - Error messages from Gemini have the key masked before they're returned.
 - The model name from `GEMINI_MODEL` is checked (letters, digits, dots and dashes), so it can't change the address the key is sent to.
+- An `OPENROUTER_API_KEY` is handled the same way: it lives in Script Properties, goes only to `openrouter.ai` in an `Authorization` header, and is masked in errors. `OPENROUTER_MODEL` is checked too (letters, digits, `.` `_` `-` `/` `:`, at most 100 characters). The browser never contacts OpenRouter, so the CSP doesn't list it.
 - Requests over 400,000 characters are refused before calling Gemini. Only text, user and model turns, and the last 30 messages are passed on; system instructions are cut at 20,000 characters.
 
 ## The website

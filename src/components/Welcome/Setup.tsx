@@ -112,6 +112,13 @@ export function SetupPage(props: {
           <div className="ip-su-acts">
             <a className="ip-btn" href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Open Google AI Studio</a>
           </div>
+          <details className="ip-su-alt">
+            <summary>Have OpenRouter credits? Use those instead</summary>
+            <p>The free Gemini key is limited and can be slow when Google is busy. With an <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer noopener">OpenRouter key</a>, add these two script properties instead of <code>GEMINI_API_KEY</code>. The model is optional: leave it out to use Gemini 3.8 Flash.</p>
+            <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_API_KEY" /><span className="ip-su-copy"><span className="ip-su-copy-k">Value</span><code>your key</code></span></span>
+            <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_MODEL" /><CopyValue label="Value" value="google/gemini-3.8-flash" /></span>
+            <p>When an OpenRouter key is set, the script uses it. Delete it to go back to Gemini.</p>
+          </details>
         </>
       ),
     },
@@ -154,7 +161,9 @@ export function SetupPage(props: {
           {check && (
             <div className="ip-wl-check" role="status">
               <Tag size="sm" tone="ready" dot>Connected</Tag>
-              {check.hasKey ? <Tag size="sm" tone="ready" dot>Gemini key added</Tag> : <Tag size="sm" tone="tired" dot>No Gemini key yet: see step 2</Tag>}
+              {check.hasKey
+                ? <Tag size="sm" tone="ready" dot>{check.ai === "openrouter" ? "OpenRouter" : "Gemini"} key added</Tag>
+                : <Tag size="sm" tone="tired" dot>No AI key yet: see step 2</Tag>}
               {check.version < BRIDGE_VERSION && <Tag size="sm" tone="recover" dot>Script out of date: copy it again and redeploy</Tag>}
             </div>
           )}
