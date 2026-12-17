@@ -2,8 +2,8 @@
  * Stored in kg and cm. People on lbs see lbs and inches. */
 import type { BodyEntry, BodyProfile, Lever, UserProfile } from "../types";
 
-export const KG_PER_LB = 0.45359237;
-export const CM_PER_IN = 2.54;
+const KG_PER_LB = 0.45359237;
+const CM_PER_IN = 2.54;
 
 export const lengthUnit = (unit: UserProfile["unit"]) => (unit === "lbs" ? "in" : "cm");
 

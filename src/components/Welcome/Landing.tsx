@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 
 /** The public repo. Private until it is opened up; the links go live with it. */
-export const REPO_URL = "https://github.com/Welladino/IronPulse";
+const REPO_URL = "https://github.com/Welladino/IronPulse";
 import { ArrowRight, CalendarDays, Check, Dumbbell, Github, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles } from "lucide-react";
 import { Callout, ThemeToggle, Tip } from "../ui";
 import { TEMPLATE_SHEET_COPY_URL } from "../../config";

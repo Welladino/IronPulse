@@ -4,7 +4,7 @@ import type { ActiveSession, PlannedExercise, QuarterPlanConfig, RoutineDay, Tes
 import { bodyNumbers, buildNotes, estimated1RM, fromLengthUnit, fromWeightUnit } from "./body";
 
 export type TestArea = "movement" | "strength" | "fitness" | "body";
-export type TestKind =
+type TestKind =
   | "sided-cm" // a distance per side
   | "sided-pass" // pass or not, per side
   | "pass" // pass or not
@@ -159,7 +159,7 @@ export function testScore(def: TestDef, r?: TestResult): number | null {
   }
 }
 
-export const lowerIsBetter = (def: TestDef) => def.kind === "time" || def.kind === "weighin";
+const lowerIsBetter = (def: TestDef) => def.kind === "time" || def.kind === "weighin";
 
 /** Whether a movement check shows a limit: a side under the mark, or a failed check. */
 export function isLimited(def: TestDef, r?: TestResult): boolean | null {
@@ -225,7 +225,7 @@ export function nextTestWeek(p: UserProfile): number | null {
   return testWeeks(p.quarterPlan).find((w) => w > p.quarterPlan.currentWeek) ?? null;
 }
 
-export const TEST_DAY_ID = "test_day";
+const TEST_DAY_ID = "test_day";
 export const isTestDay = (d: { id: string }) => d.id === TEST_DAY_ID;
 
 /** Used until the AI plans the test days: each one has its own focus, in turn. */
@@ -326,7 +326,7 @@ export function testVideoUrl(def: TestDef, variant?: string): string {
 }
 
 /** The version a result was done with: its own, or the test's default. */
-export const variantOf = (def: TestDef, r?: TestResult) => r?.variant ?? def.variants?.[0];
+const variantOf = (def: TestDef, r?: TestResult) => r?.variant ?? def.variants?.[0];
 
 export function compare(def: TestDef, before?: TestResult, after?: TestResult): { before: number | null; after: number | null; change: Change | null; otherVersion?: boolean } {
   if (hasResult(before) && hasResult(after) && variantOf(def, before) !== variantOf(def, after)) {

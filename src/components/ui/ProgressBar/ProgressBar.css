@@ -1,9 +1,0 @@
-/* --- ProgressBar: fill in a pressed-in track --- */
-.ip-bar { display: grid; gap: 8px; min-width: 0; }
-.ip-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); font-size: 13px; }
-.ip-bar-head b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
-.ip-bar-track { height: 10px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-inset); overflow: hidden; display: flex; padding: 2px; }
-.ip-bar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--volt); }
-.ip-bar-stack .ip-bar-fill { border-radius: 0; }
-.ip-bar-stack .ip-bar-fill:first-child { border-radius: 999px 0 0 999px; }
-.ip-bar-stack .ip-bar-fill:last-child { border-radius: 0 999px 999px 0; }

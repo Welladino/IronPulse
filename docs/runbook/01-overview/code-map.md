@@ -13,7 +13,7 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `components/AppFrame/` | The top bar and the page menu (`nav.ts` sets the menu order). The menu button opens it on every screen size; phones have no bottom dock, because mobile browsers float their own bar over the bottom of the page. |
 | `components/Plan/` | The Plan builder: Profile, Tracks, Routine, Calendar. `buildStore.ts` holds an AI build in progress. |
 | `components/ActiveWorkoutTab.tsx`, `components/Workout/` | The Workout page: day preview, then the live session set by set. |
-| `components/DashboardTab.tsx`, `components/Health/` | Progress page and the Apple Watch card. |
+| `components/DashboardTab.tsx`, `components/Progress/`, `components/Health/` | Progress page (overview, Trends, History) and the Apple Watch card. |
 | `components/TrainingGuideTab.tsx` | The Guide (articles and glossary). Loaded only when opened. |
 | `components/AiCoachTab.tsx`, `components/AiSkills.tsx` | AI coach chat, and the "Skills for your AI" pop-up. |
 | `components/ProfileBackupModal.tsx` | Settings: profiles, units, sheet, import and export. |

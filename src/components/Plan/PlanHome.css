@@ -94,9 +94,9 @@
 .ip-plan-sections .ip-pl-pc-h { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .ip-plan-editor .ip-pl-foot { padding-inline: var(--space-8); padding-bottom: calc(var(--space-3) + var(--bottom-inset)); }
 .ip-plan-editor .ip-pl-daytabs { max-width: 100%; gap: 8px; }
-.ip-plan-editor .ip-pl-daytabs button { display: grid; gap: 4px; height: auto; padding: 10px 16px; text-align: left; min-width: 0; border-radius: 12px; border-color: var(--line); }
+.ip-plan-editor .ip-pl-daytabs button { display: grid; gap: 4px; height: auto; padding: 10px 16px; text-align: left; min-width: 0; border-radius: 12px; }
 .ip-plan-editor .ip-pl-daytabs b { overflow-wrap: anywhere; }
-.ip-plan-editor .ip-pl-daytabs button[aria-selected=true] { background: var(--volt-soft); color: var(--volt-ink); border-color: var(--volt-edge); }
+.ip-plan-editor .ip-pl-daytabs button[aria-selected=true] { background: var(--volt-soft); color: var(--volt-ink); box-shadow: var(--shadow-inset), inset 0 0 0 1px var(--volt-edge); }
 .ip-plan-editor .ip-pl-daytabs button span { opacity: .85; }
 .ip-plan-editor .ip-pl-daytabs .ip-pl-daytab-add { width: 48px; min-height: 44px; place-items: center; }
 @media (min-width: 1150px) {

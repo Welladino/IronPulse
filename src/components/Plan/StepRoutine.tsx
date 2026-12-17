@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Hand, Pencil, Play, PlayCircle, Plus, RefreshCw, Repeat, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../../types";
 import { WEEKDAYS, dayList, hasOwnDays, mainSplitOf, phaseClass, progressionDrafts, progressionOf, shortSplit, trackDays } from "../../lib/plan";
-import { PhaseBar } from "./StepTracks";
+import { PhaseBar } from "./trackParts";
 import { Button, Callout, Modal, Select, Tag, TermText, TextField } from "../ui";
 import { cx } from "../ui/utils";
 import { ExerciseThumb } from "../ExerciseThumb";

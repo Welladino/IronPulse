@@ -18,7 +18,7 @@ Name, age, experience and units; goals and gear; injuries.
 
 Changing anything that affects the routine marks the Routine step out of date, so the user can rebuild or keep it.
 
-## 2. Tracks (`StepTracks.tsx`)
+## 2. Tracks (`StepTracks.tsx`; cards in `TrackDayGrid.tsx`, `ProgressionCard.tsx` and `TestingModal.tsx`, shared pieces in `trackParts.tsx`)
 
 A track is a kind of training: strength, yoga, cardio, rehab and so on (`TRACK_PRESETS` in `lib/plan.ts`).
 
@@ -33,7 +33,7 @@ A track is a kind of training: strength, yoga, cardio, rehab and so on (`TRACK_P
 
 The days and exercises for each phase.
 
-- **Build my routine** sends the profile, tracks, phases, injuries and a list of suitable exercises to the AI (`requestRoutine` in `lib/plan.ts`, prompt in `ai/prompts/routine.ts`). One answer holds every day of every phase.
+- **Build my routine** sends the profile, tracks, phases, injuries, a summary of the last 12 weeks of training (`trainingSummary` in `lib/trainingSummary.ts`: sessions a week, least-done days, joint comfort, first and latest top sets of the main lifts, average RPE, test day results) and a list of suitable exercises to the AI (`requestRoutine` in `lib/plan.ts`, prompt in `ai/prompts/routine.ts`). One answer holds every day of every phase.
 - **It takes 1–3 minutes** for a whole plan. The wait screen shows the steps, a progress bar and a clock. The build state lives in `buildStore.ts`, outside the page, so leaving and coming back still shows it. While it runs, the browser tab's title says so, and if the tab is in the background when it finishes, the title says "✓ Routine ready".
 - **Rebuild with AI** can redo the whole plan, a month, a week or one day, with extra requests. "Keep movements I added or swapped by hand" keeps hand edits (`keepHandEdits`).
 - **By hand:** start from blank days and pick exercises from the library.
@@ -44,6 +44,8 @@ If the AI answer can't be used, the user sees why and their profile and tracks s
 ## 4. Calendar (`StepCalendar.tsx`)
 
 The 12 weeks laid out by date: the start week, which day trains what, and moving or skipping a day (`scheduleForWeek`, `applyMove`).
+
+**Start a new 12 weeks** (next to Start week) runs `restartQuarter()` in `lib/plan.ts`: week 1 starts this Monday, `currentWeek` goes to 1, and the old round's one-week moves and own-week routines are cleared. It sets `quarterPlan.startedAt`, and `doneInWeek()` only counts workouts on or after it, so last round's week 1 doesn't show as done. The routine, tracks, phases and history stay. A toast offers Undo.
 
 With test days on, the test day is a numbered session like any other (e.g. "D2 Test"), shown in lime, and its week is marked lime in the left column (`testWeeks` in `lib/testDay.ts`).
 

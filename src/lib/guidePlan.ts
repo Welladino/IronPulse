@@ -6,7 +6,7 @@ import { WEEKDAYS, mainSplitOf, trackDays } from "./plan";
 import { watchReadiness } from "./health";
 
 export type AppLink = { tab: "plan"; sub: PlanSubTab } | { tab: "workout" } | { tab: "dashboard" };
-export type InYourPlan = { text: string; link?: { label: string; to: AppLink } };
+type InYourPlan = { text: string; link?: { label: string; to: AppLink } };
 
 const days = (ds: number[]) => ds.map((d) => WEEKDAYS[d]).join(", ");
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

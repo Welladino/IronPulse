@@ -7,7 +7,7 @@
 export const sectionId = (heading: string) =>
   heading.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export type TermType = "Method" | "Effort" | "Planning" | "Movement" | "Goal" | "Recovery" | "Split" | "Concept";
+type TermType = "Method" | "Effort" | "Planning" | "Movement" | "Goal" | "Recovery" | "Split" | "Concept";
 
 export interface GlossaryTerm {
   id: string;
@@ -77,7 +77,7 @@ const ALIASES = GLOSSARY.flatMap((t) => t.aliases.map((a) => ({ alias: a, id: t.
 const MATCHER = new RegExp(`(?<![\\w-])(${ALIASES.map((a) => escape(a.alias)).join("|")})(?![\\w-])`, "gi");
 const ID_OF = new Map(ALIASES.map((a) => [a.alias.toLowerCase(), a.id]));
 
-export type TermPiece = string | { id: string; text: string };
+type TermPiece = string | { id: string; text: string };
 
 /** Split text into plain strings and term matches. Only the first mention of each term is marked; `skip` lists ids already marked nearby. */
 export function splitTerms(text: string, skip: Set<string> = new Set()): TermPiece[] {

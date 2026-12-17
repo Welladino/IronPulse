@@ -7,8 +7,6 @@
 /* Left head */
 .ip-wk-head { padding: var(--space-5) var(--space-6) var(--space-4); display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
 .ip-wk-head h1 { margin: 0; font-family: var(--font-display); text-transform: uppercase; font-size: 34px; line-height: 1; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.ip-wk-ctx { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: 13px; color: var(--ink-muted); }
-.ip-wk-ctx span + span::before { content: "·"; margin-right: var(--space-2); color: var(--ink-faint); }
 .ip-wk-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-2); }
 .ip-wk-live .ip-stat, .ip-wk-facts .ip-stat { padding: 10px 12px; gap: 4px; }
 .ip-wk-live .ip-stat-value { font-size: clamp(14px, 16cqi, 20px); }
@@ -35,9 +33,9 @@
 .ip-wk-msg { font-size: 13px; color: var(--success); }
 .ip-wk-msg.is-err { color: var(--danger); }
 .ip-wk-choice { display: grid; gap: var(--space-2); }
-.ip-wk-choice button { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; font: inherit; color: inherit; }
+.ip-wk-choice button { text-align: left; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; font: inherit; color: inherit; }
 .ip-wk-choice button span { font-size: 13px; color: var(--ink-muted); }
-.ip-wk-choice button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ip-wk-choice button[aria-pressed="true"] { box-shadow: var(--shadow-inset), inset 0 0 0 2px var(--ink); }
 .ip-wk-row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 
 /* Bottom bar */
@@ -93,11 +91,11 @@
 .ip-wk-set-n { font-family: var(--font-mono); font-weight: 700; color: var(--ink-faint); text-align: center; }
 .ip-wk-set input { height: 42px; width: 100%; min-width: 0; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); text-align: center; font-family: var(--font-mono); font-weight: 700; font-size: 15px; transition: background 300ms; -moz-appearance: textfield; }
 .ip-wk-set input::-webkit-outer-spin-button, .ip-wk-set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.ip-wk-tick { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); display: grid; place-items: center; cursor: pointer; color: var(--ink-faint); transition: background 300ms; }
+.ip-wk-tick { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); display: grid; place-items: center; cursor: pointer; color: var(--ink-faint); transition: background 300ms; }
 .ip-wk-tick svg { width: 16px; height: 16px; }
-.ip-wk-set.is-done .ip-wk-tick { background: var(--success); border-color: transparent; color: #fff; }
+.ip-wk-set.is-done .ip-wk-tick { background: var(--success); color: #fff; box-shadow: var(--shadow-inset); }
 .ip-wk-set.is-done input { background: var(--surface-2); border-color: transparent; }
-.ip-wk-del { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--danger); opacity: .75; }
+.ip-wk-del { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); display: grid; place-items: center; cursor: pointer; color: var(--danger); opacity: .75; }
 .ip-wk-del:hover { opacity: 1; background: var(--danger-soft); }
 .ip-wk-del svg { width: 14px; height: 14px; }
 .ip-wk-rest { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: var(--shadow-inset); flex-wrap: wrap; }
@@ -287,7 +285,12 @@
 .is-phone .ip-wk-set { min-height: 44px; }
 .is-phone .ip-wk-set input, .is-phone .ip-wk-tick { min-height: 44px; }
 /* The set to do now */
-.ip-wk-set.is-current { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 12px; }
+/* The set to do now: a green band behind the row, the same green as the Training days graph on Progress
+ * (the shadow carries it past the row's edges). */
+.ip-wk-set.is-current { --now: color-mix(in srgb, var(--success) 30%, var(--card)); background: var(--now); box-shadow: 0 0 0 5px var(--now); border-radius: 10px; transition: background 300ms, box-shadow 300ms; }
+.ip-wk-set.is-current .ip-wk-set-n { color: var(--ink); }
+/* On the green band the light half of the raised shadow smudges, so the tick and delete use a plain drop shadow there. */
+.ip-wk-set.is-current .ip-wk-tick, .ip-wk-set.is-current .ip-wk-del { box-shadow: 0 1px 3px #0000002e; }
 /* Phone rest timer: label, time, +15 s and ✕ on one line, the bar across the bottom. */
 .is-phone .ip-wk-rest { gap: 8px 10px; }
 .is-phone .ip-wk-rest .ip-label { flex: 0 0 auto; }

@@ -1,0 +1,25 @@
+/* --- Spinner: a turning loader icon, with an optional label --- */
+@keyframes ip-spin { to { transform: rotate(360deg); } }
+/* Every loader icon spins, including the ones inside buttons ("Logging…", "Saving…"). */
+.lucide-loader-circle, .lucide-loader-2, .lucide-loader { animation: ip-spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lucide-loader-circle, .lucide-loader-2, .lucide-loader { animation-duration: 2.4s; }
+}
+.ip-spinner { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); font-size: 13px; font-weight: 600; }
+.ip-spinner svg { width: 18px; height: 18px; flex: none; }
+.ip-spinner-sm svg { width: 14px; height: 14px; }
+.ip-spinner-lg svg { width: 36px; height: 36px; color: var(--volt-ink); }
+.ip-spinner-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* First load from the sheet: a calm card in the middle of the page. */
+.ip-loading-page { display: grid; place-items: center; min-height: 50vh; padding: var(--space-8) var(--space-4); }
+.ip-loading-card { display: grid; justify-items: center; gap: var(--space-3); text-align: center; max-width: 360px; padding: var(--space-8); border-radius: var(--radius-xl); background: var(--card); border: 1px solid var(--line); }
+.ip-loading-card h2 { margin: 0; font-size: 18px; font-weight: 750; color: var(--ink); }
+.ip-loading-card p { margin: 0; font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
+
+/* Top bar: "Syncing" while the sheet is being read or written. Icon only on phones. */
+.ip-topbar-sync { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--surface-1); box-shadow: var(--shadow-raised-sm); }
+@media (max-width: 767px) {
+  .ip-topbar-sync { padding: 8px; }
+  .ip-topbar-sync .ip-spinner-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

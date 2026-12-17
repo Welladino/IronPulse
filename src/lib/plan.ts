@@ -1,5 +1,6 @@
 /* Plan page logic: step progress, AI routine requests, week versions and calendar helpers. */
 import { aiGenerateRoutine, aiPlanProgression } from "../ai/client";
+import { trainingSummary } from "./trainingSummary";
 import {
   EquipmentOption,
   ExerciseDBItem,
@@ -164,7 +165,7 @@ export function patchSetup(prev: UserProfile, patch: PlanSetup): UserProfile {
 
 /* ---------- Track days ---------- */
 
-export const SPREAD: Record<number, number[]> = { 0: [], 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const SPREAD: Record<number, number[]> = { 0: [], 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const hasOwnDays = (t: TrainingTrack) => t.enabled && t.scheduleMode === "dedicated_days";
 
@@ -196,11 +197,6 @@ export function withTrackDays(tracks: TrainingTrack[]): TrainingTrack[] {
 export function trainingWeekdays(tracks: TrainingTrack[]): number[] {
   const map = trackDays(tracks);
   return [...new Set(tracks.filter(hasOwnDays).flatMap((t) => map[t.id]))].sort((a, b) => a - b);
-}
-
-/** Evenly spaced days: strength first, the other tracks on the days left. */
-export function spreadTrackDays(tracks: TrainingTrack[]): TrainingTrack[] {
-  return withTrackDays(tracks.map((t) => ({ ...t, days: undefined })));
 }
 
 export const dayList = (days: number[]) => days.map((d) => WEEKDAYS[d]).join(", ");
@@ -239,7 +235,7 @@ export function progressionDrafts(prog: Progression | undefined, mainSplit: stri
 export const draftWeeks = (drafts: PhaseDraft[]) => drafts.reduce((a, p) => a + p.weeks, 0);
 
 /** Phases for the calendar and the AI. Weeks are squeezed or stretched to fit 12. */
-export function draftsToPhases(drafts: PhaseDraft[]): QuarterPhase[] {
+function draftsToPhases(drafts: PhaseDraft[]): QuarterPhase[] {
   const list = drafts.filter((d) => d.weeks > 0);
   let week = 1;
   return list.map((d, i) => {
@@ -304,9 +300,20 @@ export function sessionOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: n
 }
 
 /** What's trained in a week: its routine days plus the test day on a test week. For showing and doing, not editing. */
-/** True when a workout for this day was logged as this week of the quarter. */
-export function doneInWeek(history: { dayName: string; weekNumber?: number }[], week: number, dayName: string): boolean {
-  return history.some((h) => h.weekNumber === week && h.dayName === dayName);
+/** True when a workout for this day was logged as this week of the quarter, in this round of 12 weeks
+ *  (on or after `since`, the plan's `startedAt`, when it has one). */
+export function doneInWeek(history: { dayName: string; weekNumber?: number; date: string }[], week: number, dayName: string, since?: string): boolean {
+  return history.some((h) => h.weekNumber === week && h.dayName === dayName && (!since || h.date.slice(0, 10) >= since));
+}
+
+/** Start the 12 weeks again from this week's Monday, at week 1. One-week moves and own-week routines belong to the
+ *  old round, so they go; the routine, tracks, phases and workout history stay. */
+export function restartQuarter(p: UserProfile, now = new Date()): UserProfile {
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const start = isoDate(monday);
+  return { ...p, quarterPlan: { ...p.quarterPlan, startDate: start, startedAt: start, currentWeek: 1, weekMoves: {}, weekRoutines: {} } };
 }
 
 export function weekSessions(qp: QuarterPlanConfig, base: RoutineDay[], week: number): RoutineDay[] {
@@ -359,7 +366,7 @@ export function keepHandEdits(oldDays: RoutineDay[], newDays: RoutineDay[]): Rou
 
 /* ---------- AI ---------- */
 
-export type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string };
+type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string };
 
 const BLOCKS: LiftingBlock[] = ["Rehab & Mobility", "Compound", "Targeted Isolation", "Core", "Stamina & Cardio", "Flexibility", "Yoga"];
 const SECTIONS = ["warmup", "main", "finisher"] as const;
@@ -369,7 +376,7 @@ type RawDay = { dayName: string; focus: string; weekday?: number; exercises?: Ra
 type RawPhase = { name?: string; days?: RawDay[] };
 
 /** What the AI needs to know about each track, in plain words. */
-export function trackBrief(tracks: TrainingTrack[]) {
+function trackBrief(tracks: TrainingTrack[]) {
   const map = trackDays(tracks);
   return tracks.filter((t) => t.enabled).map((t) => ({
     ...t,
@@ -405,6 +412,7 @@ export async function requestRoutine(
     targetPhaseSplit: opts.targetPhaseSplit ?? "",
     extraInstructions: opts.extraInstructions ?? "",
     athleteNotes: athleteNotes(p),
+    trainingHistory: trainingSummary(p),
     candidateExercises,
   });
 

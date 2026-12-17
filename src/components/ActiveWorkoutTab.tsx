@@ -1,7 +1,6 @@
 import { PlanHero } from "./Plan/PlanHome";
-import { aiParseLog } from "../ai/client";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -13,10 +12,7 @@ import {
   UserProfile,
 } from "../types";
 import {
-  classifyExerciseBlock,
   formatMuscleName,
-  getCandidateExercisesForAI,
-  getDefaultRestForBlock,
   getPrehabWarmupForInjuries,
 } from "../lib/exerciseDb";
 import { calculateVolume, getPhaseForWeek, uid } from "../lib/storage";
@@ -24,14 +20,21 @@ import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Pagination, StatTile, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
-import { WEEKDAYS, doneInWeek, isoDate, nextMonday, weekSessions, scheduleForWeek, sessionOffset, todayWeekday, weekStartDate, weekdaysFor } from "../lib/plan";
+import { WEEKDAYS, isoDate, nextMonday, weekStartDate } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
 import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
 import { RestTimer, SessionList, SetLogger } from "./Workout/session";
+import { useRestTimer } from "./Workout/useRestTimer";
+import { AiLogSheet } from "./Workout/AiLogSheet";
+import { stripDayPrefix, weekView } from "./Workout/weekView";
+import {
+  addSet, freestyleSession, lastLogged, newSessionExercise, removeExercise, removeSet, sessionFromDay, setTestResult, setValue,
+  swapExercise, toggleExcluded, toggleSet, withPrehab,
+} from "./Workout/sessionEdits";
 import { TestLogger } from "./Workout/testDay";
 import { FormCheckModal, YourFormSection } from "./Workout/formCheck";
-import { demoIdFor, hasResult, recordFromSession, testById, testVideoUrl, withWeighIn } from "../lib/testDay";
+import { hasResult, recordFromSession, testById, testVideoUrl, withWeighIn } from "../lib/testDay";
 import { LEGEND, PlanCalendarGrid } from "./Plan/PlanCalendar";
 
 interface ActiveWorkoutTabProps {
@@ -41,28 +44,6 @@ interface ActiveWorkoutTabProps {
   onUpdateProfile: (updater: (prev: UserProfile) => UserProfile) => void;
   onOpenDemo: (ex: ExerciseDBItem) => void;
   onWorkoutSaved: () => void;
-}
-
-function playBeep() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-  } catch {
-    // ignore audio restrictions
-  }
 }
 
 const EXCLUDE_CHIPS = [
@@ -108,16 +89,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
   const [now, setNow] = useState(() => Date.now());
 
-  // Natural language log bar
-  const [nlInput, setNlInput] = useState("");
-  const [nlLoading, setNlLoading] = useState(false);
-  const [nlFeedback, setNlFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Dual Rest Timer (Set Rest vs Next-Exercise Transition Rest)
-  const [restSecondsLeft, setRestSecondsLeft] = useState<number | null>(null);
-  const [restModeLabel, setRestModeLabel] = useState<string>("Rest Timer");
-  const [restRunning, setRestRunning] = useState(false);
-  const [restTotal, setRestTotal] = useState(90);
+  // Rest timer: set rest, or the longer rest before the next exercise
+  const rest = useRestTimer();
 
   // Modals
   const [swapTarget, setSwapTarget] = useState<SessionExercise | null>(null);
@@ -146,26 +120,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     }
   }, [session, activeExIdx]);
 
-  useEffect(() => {
-    if (!restRunning || restSecondsLeft === null) return;
-    if (restSecondsLeft <= 0) {
-      setRestRunning(false);
-      playBeep();
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setRestSecondsLeft((prev) => {
-        if (prev === null || prev <= 1) {
-          setRestRunning(false);
-          playBeep();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [restRunning, restSecondsLeft]);
-
   // Session clock for the elapsed time in the header
   useEffect(() => {
     if (!session) return;
@@ -173,128 +127,28 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     return () => window.clearInterval(t);
   }, [session]);
 
-  const startRest = (seconds: number, label = "Set Rest") => {
-    setRestModeLabel(label);
-    setRestTotal(seconds);
-    setRestSecondsLeft(seconds);
-    setRestRunning(true);
-  };
+  const getLastLoggedForExercise = (exerciseId: string, exerciseName: string) => lastLogged(profile.workoutHistory, exerciseId, exerciseName);
 
-  const getLastLoggedForExercise = (exerciseId: string, exerciseName: string) => {
-    for (const w of profile.workoutHistory) {
-      const match = w.exercises.find(
-        (e) =>
-          e.exerciseId === exerciseId ||
-          e.exerciseName.toLowerCase() === exerciseName.toLowerCase()
-      );
-      if (match) {
-        const done = match.sets.filter((s) => s.completed);
-        if (done.length > 0) {
-          const top = done.reduce((a, b) => (b.weight > a.weight ? b : a), done[0]);
-          return {
-            weight: top.weight,
-            reps: top.reps,
-            setsCount: done.length,
-            date: w.date.slice(5, 10),
-          };
-        }
-      }
-    }
-    return null;
-  };
-
-  const buildSessionFromDay = (day: RoutineDay): ActiveSession => {
-    const builtExercises: SessionExercise[] = day.exercises.map((pe) => {
-      const dbItem = exerciseMap.get(pe.exerciseId);
-      const count = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
-      const defaultReps = parseInt(pe.targetReps, 10) || 10;
-      const last = getLastLoggedForExercise(pe.exerciseId, pe.exerciseName);
-      const block = pe.block ?? classifyExerciseBlock(dbItem);
-      // A test records one result, not sets.
-      if (pe.testId) {
-        return {
-          uid: uid("sx"),
-          exerciseId: pe.exerciseId,
-          exerciseName: pe.exerciseName,
-          block,
-          primaryMuscles: dbItem?.primaryMuscles ?? ["other"],
-          equipment: dbItem?.equipment ?? null,
-          restSeconds: pe.restSeconds,
-          transitionRestSeconds: pe.transitionRestSeconds,
-          testId: pe.testId,
-          sets: [{ id: uid("set"), weight: 0, reps: 0, completed: false }],
-        };
-      }
-
-      return {
-        uid: uid("sx"),
-        exerciseId: pe.exerciseId,
-        exerciseName: dbItem?.name ?? pe.exerciseName,
-        block,
-        primaryMuscles: dbItem?.primaryMuscles ?? ["other"],
-        equipment: dbItem?.equipment ?? null,
-        restSeconds: Math.round((pe.restSeconds || 90) * activePhase.restMultiplier),
-        transitionRestSeconds: Math.round(
-          (pe.transitionRestSeconds || 90) * activePhase.restMultiplier
-        ),
-        notes: pe.notes,
-        sets: Array.from({ length: count }).map(() => ({
-          id: uid("set"),
-          weight: last?.weight ?? 0,
-          reps: defaultReps,
-          completed: false,
-        })),
-      };
-    });
-
-    return {
-      id: uid("sess"),
-      dayId: day.id,
-      dayName: day.dayName,
-      // A day picked from another week in the calendar is logged as that week.
-      weekNumber: shownWeek,
-      phaseName: activePhase.name,
-      startedAt: new Date().toISOString(),
-      excludedEquipmentToday: [],
-      exercises: builtExercises,
-    };
+  // Starting, ending and editing the session. The edits themselves are in ./Workout/sessionEdits.
+  const beginSession = (next: ActiveSession) => {
+    onUpdateProfile((prev) => ({ ...prev, activeSession: next }));
+    setActiveExIdx(0);
+    setLogOpen(false);
+    setShowDays(false);
+    setSheet(null);
   };
 
   const handleStartDay = (day: RoutineDay) => {
-    const next = buildSessionFromDay(day);
-    onUpdateProfile((prev) => ({ ...prev, activeSession: next }));
+    beginSession(sessionFromDay(day, { exerciseMap, phase: activePhase, week: shownWeek, history: profile.workoutHistory }));
     setViewWeek(null);
-    setActiveExIdx(0);
-    setNlFeedback(null);
-    setLogOpen(false);
-    setShowDays(false);
-    setSheet(null);
   };
 
-  const handleStartEmpty = () => {
-    const empty: ActiveSession = {
-      id: uid("sess"),
-      dayId: null,
-      dayName: "Freestyle Session",
-      weekNumber: profile.quarterPlan.currentWeek,
-      phaseName: activePhase.name,
-      startedAt: new Date().toISOString(),
-      excludedEquipmentToday: [],
-      exercises: [],
-    };
-    onUpdateProfile((prev) => ({ ...prev, activeSession: empty }));
-    setActiveExIdx(0);
-    setNlFeedback(null);
-    setLogOpen(false);
-    setShowDays(false);
-    setSheet(null);
-  };
+  const handleStartEmpty = () => beginSession(freestyleSession(profile.quarterPlan.currentWeek, activePhase.name));
 
   const handleDiscardSession = () => {
     onUpdateProfile((prev) => ({ ...prev, activeSession: null }));
     setLogOpen(false);
-    setRestRunning(false);
-    setRestSecondsLeft(null);
+    rest.stop();
     setActiveExIdx(0);
   };
 
@@ -305,334 +159,44 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     });
   };
 
-  const handleToggleExcludedToday = (token: string) => {
-    updateSession((sess) => {
-      const curr = sess.excludedEquipmentToday ?? [];
-      const next = curr.includes(token)
-        ? curr.filter((t) => t !== token)
-        : [...curr, token];
-      return { ...sess, excludedEquipmentToday: next };
-    });
-  };
+  const handleToggleExcludedToday = (token: string) => updateSession((sess) => toggleExcluded(sess, token));
 
   const handleAddPrehabWarmup = () => {
-    const drills = getPrehabWarmupForInjuries(
-      exercises,
-      profile.injuries,
-      profile.equipment
-    );
+    const drills = getPrehabWarmupForInjuries(exercises, profile.injuries, profile.equipment);
     if (drills.length === 0) return;
-
-    const prehabItems: SessionExercise[] = drills.map((dbItem) => ({
-      uid: uid("sx"),
-      exerciseId: dbItem.id,
-      exerciseName: dbItem.name,
-      block: "Rehab & Mobility",
-      primaryMuscles: dbItem.primaryMuscles,
-      equipment: dbItem.equipment,
-      restSeconds: 30,
-      transitionRestSeconds: 45,
-      notes: "Injury prehab warm-up",
-      sets: [
-        { id: uid("set"), weight: 0, reps: 12, completed: false },
-        { id: uid("set"), weight: 0, reps: 12, completed: false },
-      ],
-    }));
-
-    updateSession((sess) => ({
-      ...sess,
-      exercises: [...prehabItems, ...sess.exercises],
-    }));
+    updateSession((sess) => withPrehab(sess, drills));
     setActiveExIdx(0);
   };
 
   const handleToggleSet = (exUid: string, setId: string) => {
-    let timerToStart: { seconds: number; label: string } | null = null;
-
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.map((ex, exIdx) => {
-        if (ex.uid !== exUid) return ex;
-        const nextSets = ex.sets.map((s) => {
-          if (s.id !== setId) return s;
-          return { ...s, completed: !s.completed };
-        });
-        const toggled = nextSets.find((s) => s.id === setId);
-        if (toggled?.completed) {
-          const allDoneNow = nextSets.every((s) => s.completed);
-          const hasNextEx = exIdx < sess.exercises.length - 1;
-          if (allDoneNow && hasNextEx) {
-            timerToStart = {
-              seconds: ex.transitionRestSeconds || 90,
-              label: "Next Exercise Rest",
-            };
-          } else {
-            timerToStart = {
-              seconds: ex.restSeconds || 90,
-              label: "Set Rest",
-            };
-          }
-        }
-        return { ...ex, sets: nextSets };
-      }),
-    }));
-
-    if (timerToStart) {
-      const t = timerToStart as { seconds: number; label: string };
-      startRest(t.seconds, t.label);
-    }
+    if (!session) return;
+    const next = toggleSet(session, exUid, setId).rest;
+    updateSession((sess) => toggleSet(sess, exUid, setId).session);
+    if (next) rest.start(next.seconds, next.label);
   };
 
-  const handleUpdateSetValue = (
-    exUid: string,
-    setId: string,
-    field: "weight" | "reps" | "rpe",
-    val: string
-  ) => {
-    const num = val === "" ? undefined : Number(val);
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.map((ex) => {
-        if (ex.uid !== exUid) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s) => {
-            if (s.id !== setId) return s;
-            if (field === "rpe") {
-              return { ...s, rpe: num };
-            }
-            return { ...s, [field]: Number(val) || 0 };
-          }),
-        };
-      }),
-    }));
-  };
+  const handleUpdateSetValue = (exUid: string, setId: string, field: "weight" | "reps" | "rpe", val: string) =>
+    updateSession((sess) => setValue(sess, exUid, setId, field, val));
 
-  /** A test's result. A strength test's weight × reps also go on its one set (so they count as lifting);
-   *  other tests leave the set unticked, so a plank time never shows as "0 × 0" on a normal day. */
-  const handleUpdateTest = (exUid: string, patch: Partial<TestResult>) => {
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.map((ex) => {
-        if (ex.uid !== exUid) return ex;
-        const test = { ...ex.test, ...patch };
-        const def = ex.testId ? testById.get(ex.testId) : undefined;
-        const demo = def ? demoIdFor(def, test.variant) : undefined;
-        return {
-          ...ex,
-          test,
-          exerciseId: demo ?? ex.exerciseId,
-          sets: ex.sets.map((s, i) => (i === 0 ? { ...s, completed: def?.kind === "strength" && hasResult(test), weight: def?.kind === "strength" ? test.weight ?? 0 : s.weight, reps: def?.kind === "strength" ? test.reps ?? 0 : s.reps } : s)),
-        };
-      }),
-    }));
-  };
+  const handleUpdateTest = (exUid: string, patch: Partial<TestResult>) => updateSession((sess) => setTestResult(sess, exUid, patch));
 
-  const handleAddSet = (exUid: string) => {
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.map((ex) => {
-        if (ex.uid !== exUid) return ex;
-        const last = ex.sets[ex.sets.length - 1];
-        return {
-          ...ex,
-          sets: [
-            ...ex.sets,
-            {
-              id: uid("set"),
-              weight: last?.weight ?? 0,
-              reps: last?.reps ?? 10,
-              rpe: last?.rpe,
-              completed: false,
-            },
-          ],
-        };
-      }),
-    }));
-  };
+  const handleAddSet = (exUid: string) => updateSession((sess) => addSet(sess, exUid));
 
-  const handleRemoveSet = (exUid: string, setId: string) => {
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.map((ex) => {
-        if (ex.uid !== exUid) return ex;
-        return { ...ex, sets: ex.sets.filter((s) => s.id !== setId) };
-      }),
-    }));
-  };
+  const handleRemoveSet = (exUid: string, setId: string) => updateSession((sess) => removeSet(sess, exUid, setId));
 
-  const handleRemoveExercise = (exUid: string) => {
-    updateSession((sess) => ({
-      ...sess,
-      exercises: sess.exercises.filter((ex) => ex.uid !== exUid),
-    }));
-  };
+  const handleRemoveExercise = (exUid: string) => updateSession((sess) => removeExercise(sess, exUid));
 
   const handleAddExerciseToSession = (dbItem: ExerciseDBItem) => {
-    const block = classifyExerciseBlock(dbItem);
-    const restDefaults = getDefaultRestForBlock(block, profile.goals);
-    const last = getLastLoggedForExercise(dbItem.id, dbItem.name);
-
-    const newEx: SessionExercise = {
-      uid: uid("sx"),
-      exerciseId: dbItem.id,
-      exerciseName: dbItem.name,
-      block,
-      primaryMuscles: dbItem.primaryMuscles,
-      equipment: dbItem.equipment,
-      restSeconds: restDefaults.restSeconds,
-      transitionRestSeconds: restDefaults.transitionRestSeconds,
-      sets: [
-        { id: uid("set"), weight: last?.weight ?? 0, reps: 10, completed: false },
-        { id: uid("set"), weight: last?.weight ?? 0, reps: 10, completed: false },
-        { id: uid("set"), weight: last?.weight ?? 0, reps: 10, completed: false },
-      ],
-    };
+    const newEx = newSessionExercise(dbItem, profile.goals, profile.workoutHistory);
     const nextIdx = session ? session.exercises.length : 0;
-    updateSession((sess) => ({
-      ...sess,
-      exercises: [...sess.exercises, newEx],
-    }));
+    updateSession((sess) => ({ ...sess, exercises: [...sess.exercises, newEx] }));
     setActiveExIdx(nextIdx);
   };
 
   const handleConfirmSwap = (newEx: ExerciseDBItem, excludeToken?: string) => {
     if (!swapTarget) return;
-    const block = classifyExerciseBlock(newEx);
-    const restDefaults = getDefaultRestForBlock(block, profile.goals);
-
-    updateSession((sess) => {
-      const nextExcluded =
-        excludeToken && !(sess.excludedEquipmentToday ?? []).includes(excludeToken)
-          ? [...(sess.excludedEquipmentToday ?? []), excludeToken]
-          : sess.excludedEquipmentToday;
-
-      return {
-        ...sess,
-        excludedEquipmentToday: nextExcluded,
-        exercises: sess.exercises.map((ex) =>
-          ex.uid === swapTarget.uid
-            ? {
-                ...ex,
-                exerciseId: newEx.id,
-                exerciseName: newEx.name,
-                block,
-                primaryMuscles: newEx.primaryMuscles,
-                equipment: newEx.equipment,
-                restSeconds: restDefaults.restSeconds,
-                transitionRestSeconds: restDefaults.transitionRestSeconds,
-                notes: `Swapped in for ${swapTarget.exerciseName}`,
-              }
-            : ex
-        ),
-      };
-    });
+    updateSession((sess) => swapExercise(sess, swapTarget, newEx, profile.goals, excludeToken));
     setSwapTarget(null);
-  };
-
-  const handleNaturalLanguageLog = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nlInput.trim() || !session) return;
-
-    setNlLoading(true);
-    setNlFeedback(null);
-
-    try {
-      const candidateExercises = getCandidateExercisesForAI(
-        exercises,
-        profile.equipment
-      );
-
-      const data = await aiParseLog({
-        text: nlInput.trim(),
-        unit: profile.unit,
-        activeExercises: session.exercises.map((ex) => ({
-          id: ex.exerciseId,
-          name: ex.exerciseName,
-          setCount: ex.sets.length,
-        })),
-        candidateExercises,
-      });
-
-      const entries = data.entries;
-      if (entries.length === 0) {
-        throw new Error("No sets detected. Try e.g. 'Did 3x10 incline dumbbell press at 22.5kg'.");
-      }
-
-      updateSession((sess) => {
-        const updatedExercises = [...sess.exercises];
-
-        for (const entry of entries) {
-          const parsedSets = (entry.sets || []).map(
-            (s: { weight: number; reps: number; rpe?: number }) => ({
-              id: uid("set"),
-              weight: Number(s.weight) || 0,
-              reps: Math.max(1, Number(s.reps) || 1),
-              rpe: s.rpe,
-              completed: true,
-            })
-          );
-
-          const existingIdx = updatedExercises.findIndex(
-            (ex) =>
-              ex.exerciseId === entry.exerciseId ||
-              ex.exerciseName.toLowerCase() === (entry.exerciseName || "").toLowerCase()
-          );
-
-          if (existingIdx >= 0) {
-            const target = updatedExercises[existingIdx];
-            const nextSets = [...target.sets];
-            let pIdx = 0;
-            for (let i = 0; i < nextSets.length && pIdx < parsedSets.length; i++) {
-              if (!nextSets[i].completed) {
-                nextSets[i] = parsedSets[pIdx];
-                pIdx++;
-              }
-            }
-            while (pIdx < parsedSets.length) {
-              nextSets.push(parsedSets[pIdx]);
-              pIdx++;
-            }
-            updatedExercises[existingIdx] = { ...target, sets: nextSets };
-          } else {
-            const dbItem =
-              exerciseMap.get(entry.exerciseId) ??
-              exercises.find(
-                (item) =>
-                  item.name.toLowerCase() === (entry.exerciseName || "").toLowerCase()
-              );
-            const block = classifyExerciseBlock(dbItem);
-            const restDefaults = getDefaultRestForBlock(block, profile.goals);
-            updatedExercises.push({
-              uid: uid("sx"),
-              exerciseId: dbItem?.id ?? entry.exerciseId,
-              exerciseName: dbItem?.name ?? entry.exerciseName,
-              block,
-              primaryMuscles: dbItem?.primaryMuscles ?? ["other"],
-              equipment: dbItem?.equipment ?? null,
-              restSeconds: restDefaults.restSeconds,
-              transitionRestSeconds: restDefaults.transitionRestSeconds,
-              sets: parsedSets,
-            });
-          }
-        }
-
-        return { ...sess, exercises: updatedExercises };
-      });
-
-      setNlFeedback({
-        type: "ok",
-        text: data.summary || "Logged and checked off your sets.",
-      });
-      setNlInput("");
-    } catch (err) {
-      setNlFeedback({
-        type: "err",
-        text: err instanceof Error ? err.message : "Failed to parse note",
-      });
-    } finally {
-      setNlLoading(false);
-    }
   };
 
   const confirmFinishWorkout = () => {
@@ -662,75 +226,15 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     });
     setSheet(null);
     setLogOpen(false);
-    setRestRunning(false);
-    setRestSecondsLeft(null);
+    rest.stop();
     setActiveExIdx(0);
     onWorkoutSaved();
   };
 
   // ------------------------------------------------------------ Derived values for both screens
-  const routineDays = weekSessions(profile.quarterPlan, profile.routineDays, shownWeek);
-  const stripDayPrefix = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
-
-  const tallyDay = (day: RoutineDay) => {
-    const primary: Record<string, number> = {};
-    const secondary: Record<string, number> = {};
-    day.exercises.forEach((pe) => {
-      const db = exerciseMap.get(pe.exerciseId);
-      const sets = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
-      (db?.primaryMuscles ?? []).forEach((m) => (primary[m] = (primary[m] ?? 0) + sets));
-      (db?.secondaryMuscles ?? []).forEach((m) => (secondary[m] = (secondary[m] ?? 0) + sets));
-    });
-    Object.keys(primary).forEach((m) => delete secondary[m]);
-    return { primary, secondary };
-  };
-
-  const daySets = (day: RoutineDay) =>
-    day.exercises.reduce((acc, pe) => acc + Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta), 0);
-
-  const dayMinutes = (day: RoutineDay) =>
-    Math.max(
-      10,
-      Math.round(
-        day.exercises.reduce((acc, pe) => {
-          if (pe.testId) return acc + 240; // about 4 minutes a test, with warm-up sets for the lifts
-          const sets = Math.max(1, (pe.targetSets || 3) + activePhase.setsDelta);
-          return acc + sets * (40 + (pe.restSeconds || 90) * activePhase.restMultiplier);
-        }, 0) / 60
-      )
-    );
-
-  const lastDone = (day: RoutineDay) => {
-    const w = profile.workoutHistory.find((h) => h.dayName === day.dayName);
-    if (!w) return "Not done yet";
-    const days = Math.floor((Date.now() - new Date(w.date).getTime()) / 86_400_000);
-    return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
-  };
-
-  // Where each day lands this week, after any moves, and what's already done this week.
+  const { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan } =
+    weekView({ profile, week: shownWeek, otherWeek, exerciseMap, activePhase });
   const week = shownWeek;
-  const baseWeekdays = weekdaysFor(profile.quarterPlan, routineDays);
-  const schedule = scheduleForWeek(profile.quarterPlan, routineDays, week);
-  const today = todayWeekday();
-  const weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today); return d.getTime(); })();
-  // Done: logged as this week of the quarter, or (this week only) done since Monday.
-  const doneIds = new Set(
-    routineDays.filter((d) => doneInWeek(profile.workoutHistory, week, d.dayName)
-      || (!otherWeek && profile.workoutHistory.some((h) => h.dayName === d.dayName && new Date(h.date).getTime() >= weekStart))).map((d) => d.id),
-  );
-  const whenOf = (day: RoutineDay): { text: string; tone: "today" | "moved" | "" } => {
-    const at = schedule[day.id];
-    if (at === "skip") return { text: "Skipped this week", tone: "moved" };
-    if (at === undefined) return { text: "", tone: "" };
-    const moved = at !== baseWeekdays[day.id];
-    if (otherWeek) return { text: moved ? `Moved to ${WEEKDAYS[at]}` : WEEKDAYS[at], tone: moved ? "moved" : "" };
-    const label = at === today ? `Today · ${WEEKDAYS[at]}` : at === today + 1 ? `Tomorrow · ${WEEKDAYS[at]}` : WEEKDAYS[at];
-    return { text: moved ? `Moved to ${label}` : label, tone: at === today ? "today" : moved ? "moved" : "" };
-  };
-  const orderedDays = [...routineDays].sort((a, b) => {
-    const x = schedule[a.id], y = schedule[b.id];
-    return (x === "skip" ? 99 : x ?? 50) - (y === "skip" ? 99 : y ?? 50);
-  });
   const [moveOpen, setMoveOpen] = useState(false);
   const toast = useToast();
   const applyMove = (next: Record<string, number | "skip">, message: string) => {
@@ -747,16 +251,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     });
   };
 
-  const upNextId = (() => {
-    if (routineDays.length === 0) return "free";
-    const todays = orderedDays.find((d) => schedule[d.id] === today && !doneIds.has(d.id));
-    if (todays) return todays.id;
-    const recent = profile.workoutHistory.find((h) => routineDays.some((d) => d.dayName === h.dayName));
-    if (!recent) return routineDays[0].id;
-    const idx = routineDays.findIndex((d) => d.dayName === recent.dayName);
-    return routineDays[(idx + 1) % routineDays.length].id;
-  })();
-
   // An in-progress session's day is picked by default; otherwise the day that's up next.
   const sessionDayId = session ? session.dayId ?? "free" : null;
   const pickedId =
@@ -766,10 +260,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         ? sessionDayId
         : upNextId;
   const pickedDay = routineDays.find((d) => d.id === pickedId) ?? null;
-  // Numbered across the quarter (D1 … D36), so each week's days have their own numbers.
-  const keyOffset = sessionOffset(profile.quarterPlan, profile.routineDays, shownWeek);
-  const dayKey = (day: RoutineDay) => `D${keyOffset + routineDays.indexOf(day) + 1}`;
-  const weekPlan: string[][] = WEEKDAYS.map((_, i) => routineDays.filter((d) => schedule[d.id] === i).map(dayKey));
   const startPicked = () => (pickedDay ? handleStartDay(pickedDay) : handleStartEmpty());
   const pickedLabel = pickedDay ? `Start ${dayKey(pickedDay)}` : "Start freestyle";
 
@@ -1114,13 +604,13 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               gearWarning={gearWarning}
               nextName={session.exercises[safeIdx + 1]?.exerciseName}
               rest={
-                restSecondsLeft !== null && restSecondsLeft > 0 ? (
+                rest.secondsLeft !== null && rest.secondsLeft > 0 ? (
                   <RestTimer
-                    label={restModeLabel}
-                    secondsLeft={restSecondsLeft}
-                    total={restTotal}
-                    onAdd={() => { setRestSecondsLeft((s) => (s ?? 0) + 15); setRestTotal((t) => t + 15); setRestRunning(true); }}
-                    onStop={() => { setRestRunning(false); setRestSecondsLeft(null); }}
+                    label={rest.label}
+                    secondsLeft={rest.secondsLeft}
+                    total={rest.total}
+                    onAdd={() => rest.add(15)}
+                    onStop={rest.stop}
                   />
                 ) : null
               }
@@ -1143,26 +633,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         sheet={
           <ToolSheet open={sheet !== null} title={sheet ? sheetTitle[sheet] : undefined} onClose={closeSheet}>
             {sheet === "ai" && (
-              <>
-                <p>Type what you did and it fills in the sets for you.</p>
-                <form className="ip-wk-field" onSubmit={handleNaturalLanguageLog}>
-                  <input name="log-text"
-                    type="text"
-                    value={nlInput}
-                    onChange={(e) => setNlInput(e.target.value)}
-                    placeholder='e.g. "Did 3x10 incline dumbbell press at 22.5kg"'
-                    aria-label="Describe the sets you did"
-                  />
-                  <Button type="submit" variant="primary" icon={nlLoading ? Loader2 : Send} disabled={nlLoading || !nlInput.trim()}>
-                    {nlLoading ? "Logging…" : "Log"}
-                  </Button>
-                </form>
-                {nlFeedback && (
-                  <span className={nlFeedback.type === "ok" ? "ip-wk-msg" : "ip-wk-msg is-err"} role="status">
-                    {nlFeedback.text}
-                  </span>
-                )}
-              </>
+              <AiLogSheet session={session} profile={profile} exercises={exercises} exerciseMap={exerciseMap} onUpdate={updateSession} />
             )}
             {sheet === "crowd" && (
               <>

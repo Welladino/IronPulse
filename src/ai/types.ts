@@ -1,7 +1,7 @@
 /* Shared shapes for the AI prompts in ./prompts. Each prompt builds one request that the user's script sends to Gemini. */
 
 /** Gemini's response-schema format (the REST form: type names in capitals). */
-export type Schema = {
+type Schema = {
   type: "OBJECT" | "ARRAY" | "STRING" | "INTEGER" | "NUMBER" | "BOOLEAN";
   properties?: Record<string, Schema>;
   items?: Schema;
@@ -9,7 +9,7 @@ export type Schema = {
   description?: string;
 };
 
-export type ChatTurn = { role: "user" | "model"; parts: { text: string }[] };
+type ChatTurn = { role: "user" | "model"; parts: { text: string }[] };
 
 export interface AiRequest {
   system?: string;

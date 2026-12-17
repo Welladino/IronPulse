@@ -86,11 +86,6 @@
 .ip-set-head > div { display: grid; gap: 4px; }
 .ip-set-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .ip-set-note { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
-.ip-set-guide { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-muted); }
-.ip-set-guide ol { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); line-height: 1.5; }
-.ip-set-guide b { color: var(--ink); }
-.ip-set-guide code { font-family: var(--font-mono); color: var(--ink); }
-.ip-set-guide .ip-btn { justify-self: start; }
 @media (max-width: 767px) {
   /* One column on phones: a long button label (e.g. "Sign out and clear this device") can't push the sheet wider than the screen. */
   .ip-set-new, .ip-set-two { grid-template-columns: minmax(0, 1fr); }

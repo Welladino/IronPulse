@@ -1,6 +1,11 @@
 # Workout
 
-`components/ActiveWorkoutTab.tsx` and `components/Workout/`.
+`components/ActiveWorkoutTab.tsx` holds the page's state and screens; the rest is in `components/Workout/`:
+
+- `weekView.ts`: the shown week's days, where they land after moves, done days, up next, and each day's sets and minutes.
+- `sessionEdits.ts`: building a session from a day and every edit to it (tick a set, change values, add or swap a movement, logged sets from the AI). Pure functions, tested in `tests/unit/sessionEdits.test.ts`.
+- `useRestTimer.ts`: the rest timer and its beep. `AiLogSheet.tsx`: the "Log in words" tool.
+- `panels.tsx`, `preview.tsx`, `session.tsx`, `testDay.tsx`, `formCheck.tsx`, `MoveSessionModal.tsx`: the panels, preview, logger, test logger, form check and move pop-up.
 
 ## Before the session: the day preview
 

@@ -5,7 +5,7 @@ import type { UserProfile } from "../../types";
 import type { FormGuide } from "../../lib/formCheck";
 import { movementLimits } from "../../lib/testDay";
 
-export interface FormPromptInput {
+interface FormPromptInput {
   profile: UserProfile;
   exerciseName: string;
   guide: FormGuide;
@@ -16,7 +16,7 @@ export interface FormPromptInput {
 }
 
 /** A piece of the prompt. `user` marks what came from the user's own data (highlighted on screen). */
-export type PromptPart = { text: string; user?: boolean };
+type PromptPart = { text: string; user?: boolean };
 
 const LEVER: Record<string, string> = { short: "short", average: "average", long: "long" };
 

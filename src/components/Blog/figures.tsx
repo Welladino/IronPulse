@@ -10,7 +10,7 @@ import { cx } from "../ui/utils";
 export const BlogLink = createContext<(slug: string) => void>(() => {});
 
 /** Text with **bold**, `code` and [links](post:slug) to other posts; plain parts link glossary terms. */
-export function Inline({ text }: { text: string }) {
+function Inline({ text }: { text: string }) {
   const open = useContext(BlogLink);
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(post:[a-z0-9-]+\))/g).filter(Boolean);
   return (

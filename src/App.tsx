@@ -28,7 +28,7 @@ import {
   uid,
 } from "./lib/storage";
 import { NAV, TopBar } from "./components/AppFrame";
-import { Button, GuideNavProvider, GuideTarget, PageInfoProvider, PanelLayout, ToastProvider } from "./components/ui";
+import { Button, GuideNavProvider, GuideTarget, PageInfoProvider, Spinner, ToastProvider } from "./components/ui";
 import type { AppLink } from "./lib/guidePlan";
 // The Guide and its articles load only when opened.
 const TrainingGuideTab = lazy(() => import("./components/TrainingGuideTab"));
@@ -347,7 +347,19 @@ export default function App() {
   const planWeeks = 12;
   const profileMeta = `Week ${activeProfile.quarterPlan.currentWeek} of ${planWeeks} · ${getPhaseForWeek(activeProfile.quarterPlan, activeProfile.quarterPlan.currentWeek).name}`;
 
-  const wrapped = (node: React.ReactNode) => <PanelLayout>{node}</PanelLayout>;
+  // On a device's first sync there's no sheet data here yet, so the pages wait behind a loading card.
+  // Later syncs run in the background and only show "Syncing" in the top bar.
+  const firstLoad = signedIn && !demo && !store.lastSheetSyncAt && syncState.status !== "error" && syncState.status !== "offline";
+  const loadingPage = (
+    <div className="ip-loading-page">
+      <div className="ip-loading-card">
+        <Spinner size="lg" label="Loading your training" quiet />
+        <h2>Loading your training</h2>
+        <p>Getting your plan and workouts from your Google Sheet. This takes a few seconds the first time on a device.</p>
+      </div>
+    </div>
+  );
+  const wrapped = (node: React.ReactNode) => <div className="ip-body"><div className="ip-page">{firstLoad ? loadingPage : node}</div></div>;
 
   if (!unlocked) {
     return (
@@ -387,6 +399,7 @@ export default function App() {
         onOpenProfile={() => setBackupModalOpen(true)}
         onSignOut={() => handleSignOut(false)}
         signOutLabel={demo ? "Leave demo" : "Sign out"}
+        syncing={syncState.status === "syncing" && !firstLoad}
       />
 
       {!signedIn && !demo && (

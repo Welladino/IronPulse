@@ -1,7 +1,8 @@
-/* --- Segmented: sharp tabs in a thin frame; the chosen one fills ink --- */
-.ip-seg { display: inline-flex; max-width: 100%; padding: 3px; gap: 3px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); overflow-x: auto; scrollbar-width: none; }
-.ip-seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 2px; background: transparent; color: var(--ink-muted); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex: none; transition: background 160ms, color 160ms; }
-.ip-seg button:hover { color: var(--ink); background: var(--surface-2); }
+/* --- Segmented: plain tabs in a thin rounded frame; the chosen one fills ink --- */
+.ip-seg { display: inline-flex; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); overflow-x: auto; scrollbar-width: none; }
+.ip-seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-muted); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex: none; transition: background 160ms, color 160ms; }
+.ip-seg button:hover { color: var(--ink); background: var(--surface-1); }
 .ip-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.ip-seg button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .ip-seg-block { display: flex; width: 100%; }
 .ip-seg-block button { flex: 1 1 0; }

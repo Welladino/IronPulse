@@ -1,7 +1,7 @@
 /* Build the 12-week routine: separate days for each planned phase. */
 import { AiRequest, CandidateExercise, InjuryInput, S, catalogLines } from "../types";
 
-export interface RoutineTrack {
+interface RoutineTrack {
   name: string;
   type: string;
   enabled?: boolean;
@@ -29,6 +29,8 @@ export interface RoutineInput {
   extraInstructions?: string;
   /** Build, appetite, body measurements and limited movement from the body check and test days. */
   athleteNotes?: string[];
+  /** Recent training, from lib/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
+  trainingHistory?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean }[];
   trainingWeekdays?: number[];
   candidateExercises: CandidateExercise[];
@@ -104,6 +106,7 @@ export function routinePrompt(input: RoutineInput): AiRequest {
     targetPhaseSplit = "",
     extraInstructions = "",
     athleteNotes = [],
+    trainingHistory = [],
     phasePlan = [],
     trainingWeekdays = [],
     candidateExercises,
@@ -158,7 +161,7 @@ ATHLETE PROFILE:
 - Active Injuries to STRICTLY avoid aggravating:
 ${activeInjuries.length ? activeInjuries.map((i) => `- ${i.area} (${i.severity}): ${i.notes}${i.details ? ` | In their words: ${i.details.slice(0, 600)}` : ""}`).join("\n") : "None"}${athleteNotes.length ? `\n- Body and movement (choose exercise variations that suit this build, and put mobility work for anything limited into the warm-ups): ${athleteNotes.slice(0, 12).map((n) => n.slice(0, 160)).join("; ")}` : ""}${extraInstructions.trim() ? `\n- Extra requests from the athlete for this rebuild: ${extraInstructions.trim().slice(0, 400)}` : ""}
 
-ACTIVE TRAINING TRACKS TO COMBINE IN THE WEEK:
+${trainingHistory.length ? `RECENT TRAINING (their last 12 weeks in the app; plan the next 12 weeks from it: match the session count to what they managed, progress the lifts that moved, change what stalled, and go easier on what flared up):\n${trainingHistory.map((l) => `- ${l.slice(0, 900)}`).join("\n")}\n\n` : ""}ACTIVE TRAINING TRACKS TO COMBINE IN THE WEEK:
 ${tracksSummary}
 
 TRAINING METHOD RULES:

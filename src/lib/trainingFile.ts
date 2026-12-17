@@ -10,7 +10,7 @@ import { csvSafe, csvUnsafe, exportProfileToCSV, parseCSVToWorkouts, uid } from 
 import { classifyExerciseBlock, getDefaultRestForBlock } from "./exerciseDb";
 import { weekdaysFor } from "./plan";
 
-export const TRAINING_FILE_MARK = "IronPulse training file";
+const TRAINING_FILE_MARK = "IronPulse training file";
 export const EXERCISE_LIBRARY_URL = "https://github.com/yuhonas/free-exercise-db";
 export const EXERCISE_LIBRARY_JSON = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json";
 
@@ -27,7 +27,7 @@ const cell = (v: unknown) => {
 const line = (cells: unknown[]) => cells.map(cell).join(",");
 
 /** Each routine the plan holds, with its label: the default days, each phase's days, and weeks with their own. */
-export function routineScopes(p: UserProfile): { label: string; days: RoutineDay[] }[] {
+function routineScopes(p: UserProfile): { label: string; days: RoutineDay[] }[] {
   const qp = p.quarterPlan;
   const out: { label: string; days: RoutineDay[] }[] = [];
   if (p.routineDays.length) out.push({ label: "Default", days: p.routineDays });
@@ -119,7 +119,7 @@ function sections(text: string): Map<string, string[]> {
   return map;
 }
 
-export type RoutineTarget = { kind: "default" } | { kind: "phase"; id: string } | { kind: "week"; week: number };
+type RoutineTarget = { kind: "default" } | { kind: "phase"; id: string } | { kind: "week"; week: number };
 
 export interface TrainingImport {
   /** Routines found in the file, each replacing the matching one in the plan. */
@@ -235,8 +235,8 @@ export function parseTrainingFile(text: string, p: UserProfile, library: Map<str
 const workoutKey = (w: LoggedWorkout) => `${w.date.slice(0, 10)}|${w.dayName.trim().toLowerCase()}`;
 const exSig = (e: PlannedExercise) => [e.exerciseId, e.block, e.targetSets, e.targetReps, e.restSeconds, e.transitionRestSeconds, e.section ?? "main", e.track ?? "", e.notes ?? ""].join("|");
 
-export interface RoutineChange { label: string; lines: string[] }
-export interface ImportPreview {
+interface RoutineChange { label: string; lines: string[] }
+interface ImportPreview {
   routines: RoutineChange[];
   newWorkouts: number;
   skippedWorkouts: number;

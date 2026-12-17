@@ -37,7 +37,7 @@ export type SplitStyle =
   | "Athletic Hybrid"
   | "Mobility & Rehab Focus";
 
-export type SplitProgressionMode = "immediate" | "gradual";
+type SplitProgressionMode = "immediate" | "gradual";
 
 export type TrainingMethod =
   | "Traditional Straight Sets"
@@ -55,7 +55,7 @@ export type TrainingTrackType =
   | "Stamina & Cardio"
   | "Injury Rehab & Mobility";
 
-export type TrackScheduleMode = "dedicated_days" | "daily_addon";
+type TrackScheduleMode = "dedicated_days" | "daily_addon";
 
 export interface TrainingTrack {
   id: string;
@@ -163,6 +163,8 @@ export interface QuarterPlanConfig {
   setup?: PlanSetup;
   /** First day of week 1, as YYYY-MM-DD. */
   startDate?: string;
+  /** Set by "Start a new 12 weeks" (YYYY-MM-DD): workouts before it belong to an earlier round and don't count as done. */
+  startedAt?: string;
   /** Weekday (0 = Monday … 6 = Sunday) each routine day lands on, by day id. */
   dayWeekdays?: Record<string, number>;
   /** Weeks with their own routine from a week or month rebuild, by week number. */
@@ -224,7 +226,7 @@ export interface PlanSetup {
   routineStale?: boolean;
 }
 
-export interface LoggedSet {
+interface LoggedSet {
   id: string;
   weight: number;
   reps: number;

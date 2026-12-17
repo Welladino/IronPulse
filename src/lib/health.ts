@@ -84,7 +84,7 @@ function counted(stream: ReadableStream<Uint8Array>, onBytes: (n: number) => voi
 /* ---------- XML scanning ---------- */
 
 /** "2026-12-08 18:02:11 +0800" → "2026-12-08T18:02:11+08:00" */
-export function isoOf(d: string): string {
+function isoOf(d: string): string {
   const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-])(\d{2})(\d{2})$/.exec(d.trim());
   return m ? `${m[1]}T${m[2]}${m[3]}${m[4]}:${m[5]}` : d;
 }
@@ -104,7 +104,7 @@ const TYPE_NAMES: Record<string, string> = {
   CrossTraining: "Cross training",
   MindAndBody: "Mind and body",
 };
-export function workoutName(hkType: string): string {
+function workoutName(hkType: string): string {
   const t = hkType.replace(/^HKWorkoutActivityType/, "");
   return TYPE_NAMES[t] ?? t.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])/g, (_, c) => ` ${c.toLowerCase()}`);
 }
@@ -293,7 +293,7 @@ export function recentAvg(health: HealthData, field: keyof HealthDay, to: string
   return xs.length ? Math.round(avg(xs)) : undefined;
 }
 
-export type WatchSignal = { label: string; value: string; note?: string; flag: boolean };
+type WatchSignal = { label: string; value: string; note?: string; flag: boolean };
 
 /** Last night's sleep, resting heart rate and HRV against your usual, as of the latest day in the export. */
 export function watchReadiness(health: HealthData | undefined): { asOf: string; signals: WatchSignal[]; flagged: number } | null {

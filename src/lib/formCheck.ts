@@ -7,7 +7,7 @@ export type FamilyId =
   | "squat" | "hinge" | "lunge" | "hpush" | "vpush" | "hpull" | "vpull"
   | "isolation" | "machine" | "core" | "carry" | "olympic" | "jump" | "mobility" | "cardio" | "general";
 
-export interface Family {
+interface Family {
   id: FamilyId;
   label: string;
   /** Where to put the phone. */

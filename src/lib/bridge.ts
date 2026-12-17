@@ -57,7 +57,7 @@ export function setScriptUrl(url: string | null) {
 
 let memorySession: string | null = null;
 
-export function getSession(): string | null {
+function getSession(): string | null {
   if (memorySession) return memorySession;
   try {
     memorySession = sessionStorage.getItem(SESSION_KEY);
@@ -68,7 +68,7 @@ export function getSession(): string | null {
 }
 
 /** When the session runs out, from the token itself. */
-export function sessionExpiresAt(token = getSession()): number | null {
+function sessionExpiresAt(token = getSession()): number | null {
   if (!token) return null;
   try {
     const body = token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/");

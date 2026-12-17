@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Menu, X, Zap } from "lucide-react";
 import { PlanSubTab, TabId } from "../../types";
-import { PageToolsButton, cx } from "../ui";
+import { PageToolsButton, Spinner, cx } from "../ui";
 import { NavOverlay } from "./NavMenu";
 import { initials } from "./nav";
 
@@ -17,11 +17,13 @@ export function Brand() {
 }
 
 export function TopBar({
-  active, title, navOpen, setNavOpen, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onOpenProfile, onSignOut, signOutLabel,
+  active, title, navOpen, setNavOpen, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onOpenProfile, onSignOut, signOutLabel, syncing,
 }: {
   active: TabId; title: string; navOpen: boolean; setNavOpen: (o: boolean) => void; planSub: PlanSubTab | null;
   onSelect: (t: TabId) => void; onSelectPlanSub: (s: PlanSubTab) => void; profileName: string; profileMeta: string; onOpenProfile: () => void;
   onSignOut: () => void; signOutLabel?: string;
+  /** True while the sheet is being read or written: shows "Syncing" with a spinner. */
+  syncing?: boolean;
 }) {
   const hoverTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -60,6 +62,7 @@ export function TopBar({
       <Brand />
       <span className="ip-topbar-title">/ {title}</span>
       <div className="ip-topbar-end">
+        {syncing && <Spinner size="sm" label="Syncing" className="ip-topbar-sync" />}
         <PageToolsButton />
         <button type="button" className="ip-avatar" style={{ border: 0, cursor: "pointer" }} onClick={onOpenProfile} aria-label={`Profiles and backup (${profileName})`} title="Profiles, units and Google Sheets">
           {initials(profileName)}

@@ -9,9 +9,9 @@
 .ip-bl-hero h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 7vw, 72px); line-height: .95; text-transform: uppercase; }
 .ip-bl-hero p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-muted); }
 .ip-bl-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
-.ip-bl-filter button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-muted); cursor: pointer; }
-.ip-bl-filter button:hover { color: var(--ink); border-color: var(--line-strong); }
-.ip-bl-filter button.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ip-bl-filter button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); cursor: pointer; }
+.ip-bl-filter button:hover { color: var(--ink); }
+.ip-bl-filter button.is-on { background: var(--ink); color: var(--bg); box-shadow: none; }
 
 .ip-bl-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
 .ip-bl-kind { padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--volt) 22%, transparent); color: var(--volt-ink); }

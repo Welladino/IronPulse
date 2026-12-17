@@ -1,60 +1,21 @@
-/* --- Plan page: steps on the left, the step editor on the right --- */
-.ip-pl { --pl-top: calc(var(--demo-h) + var(--topbar-height) + var(--space-4)); --pl-ease: cubic-bezier(.22, .8, .2, 1); display: grid; grid-template-columns: minmax(340px, 4fr) minmax(0, 7fr); gap: var(--space-6); align-items: start; }
-.ip-pl-pane { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); min-width: 0; position: sticky; top: var(--pl-top); height: calc(100dvh - var(--pl-top) - var(--space-6)); min-height: 560px; }
-.ip-pl-left { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
-/* The editor grows with its content so the page itself scrolls; only the short step list stays pinned beside it. */
-.ip-pl-right { position: static; height: auto; display: flex; flex-direction: column; }
-/* Left card: as tall as the editor beside it (the grid stretches it); its content is pinned while the page scrolls. */
-.ip-pl-left { position: static; height: auto; min-height: 0; overflow: visible; display: block; }
-.ip-pl-left-in { position: sticky; top: var(--pl-top); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: calc(100dvh - var(--pl-top) - var(--space-6)); }
-
-.ip-pl-head { padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
-.ip-pl-h1 { margin: 0; font-family: var(--font-display); text-transform: uppercase; font-size: 34px; line-height: 1; }
-.ip-pl-prog { height: 6px; border-radius: var(--radius-sharp); background: var(--surface-2); overflow: hidden; margin-top: 6px; }
-.ip-pl-prog i { display: block; height: 100%; background: var(--volt); transition: width 600ms var(--pl-ease); }
-
-.ip-pl-steps { overflow-y: auto; padding: var(--space-3); display: grid; gap: var(--space-2); align-content: start; }
-.ip-pl-step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); text-align: left; font: inherit; color: var(--ink); cursor: pointer; transition: border-color 160ms, box-shadow 160ms; }
-.ip-pl-step:hover { border-color: var(--line-strong); }
-.ip-pl-step[aria-current="step"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.ip-pl-step.is-locked { opacity: .55; cursor: not-allowed; }
-.ip-pl-step.is-stale { border-color: var(--ember); }
-.ip-pl-step-n { width: 36px; height: 36px; border-radius: var(--radius-sharp); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 700; background: var(--surface-2); color: var(--ink-muted); }
-.ip-pl-step-n svg { width: 16px; height: 16px; }
-.ip-pl-step.is-done .ip-pl-step-n { background: var(--ink); color: var(--bg); }
-.ip-pl-step[aria-current="step"] .ip-pl-step-n { background: var(--volt); color: var(--on-volt); }
-.ip-pl-step-main { display: grid; gap: 3px; min-width: 0; }
-.ip-pl-step-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ip-pl-step-t b { font-size: 16px; }
-.ip-pl-step-sum { font-size: 13px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ip-pl-lock { width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; }
-.ip-pl-tools { display: flex; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
-
-.ip-pl-ed-head { border-radius: var(--radius-xl) var(--radius-xl) 0 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-7, 28px) var(--space-4); border-bottom: 1px solid var(--line); background: var(--card); }
-.ip-pl-ed-head h2 { margin: 4px 0 0; font-size: 22px; font-weight: 800; line-height: 1.25; }
-.ip-pl-ed-head p { margin: 4px 0 0; color: var(--ink-muted); font-size: 14px; max-width: 62ch; }
-.ip-pl-ed-body { flex: 1; display: grid; gap: var(--space-5); align-content: start; padding: var(--space-5) var(--space-7, 28px) var(--space-6); animation: ip-pl-rise 420ms var(--pl-ease) both; }
-@keyframes ip-pl-rise { from { opacity: 0; transform: translateY(8px); } }
+/* --- Plan step pieces: cards, rows and controls used inside each step (PlanHome.css lays out the page) --- */
 .ip-pl-foot { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-7, 28px); border-top: 1px solid var(--line); background: var(--card); }
 
 /* Layout helpers */
 .ip-pl-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: end; }
-.ip-pl-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); align-items: end; }
 .ip-pl-grow { flex: 1; min-width: 0; }
-.ip-pl-row-end { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .ip-pl-row-c { display: flex; justify-content: center; gap: var(--space-2); flex-wrap: wrap; }
 .ip-pl-row-wrap { flex-wrap: wrap; }
 .ip-pl-field { display: grid; gap: 8px; min-width: 0; }
 .ip-pl-field-h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; }
 .ip-pl-hint { margin: 0; font-size: 13px; color: var(--ink-faint); }
 .ip-pl-hint.is-warn { color: var(--ember-ink); font-weight: 600; }
-.ip-pl-list { border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: visible; }
 .ip-pl-empty-row { border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-5); text-align: center; color: var(--ink-muted); font-size: 14px; display: grid; gap: var(--space-3); }
 .ip-pl-textarea { height: auto; padding: 12px 14px; resize: vertical; line-height: 1.45; }
 
 /* Switch */
 .ip-pl-switch { width: 42px; height: 24px; flex: none; border: 0; border-radius: 99px; background: var(--line-strong); position: relative; cursor: pointer; transition: background 200ms; }
-.ip-pl-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: left 200ms var(--pl-ease); }
+.ip-pl-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: left 200ms cubic-bezier(.22, .8, .2, 1); }
 .ip-pl-switch[aria-checked="true"] { background: var(--success); }
 .ip-pl-switch[aria-checked="true"]::after { left: 21px; }
 .ip-pl-switch:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -82,7 +43,6 @@
 .ip-pl-banner.is-err .ip-pl-banner-icon { color: var(--danger); }
 .ip-pl-banner.is-ok { background: var(--volt-soft); border-color: var(--volt-edge); }
 .ip-pl-banner-acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: 10px; }
-
 
 /* Tracks */
 .ip-pl-track-ic { width: 38px; height: 38px; flex: none; border-radius: var(--radius-sharp); display: grid; place-items: center; background: var(--ink); color: var(--bg); }
@@ -124,10 +84,10 @@
 /* Routine: day tabs and movements */
 .ip-pl-dayhead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .ip-pl-daytabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.ip-pl-daytabs button { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); color: var(--ink-muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.ip-pl-daytabs button { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--radius-sm); border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
 .ip-pl-daytabs button span { font-family: var(--font-mono); font-size: 11px; font-weight: 700; opacity: .6; }
-.ip-pl-daytabs button:hover { color: var(--ink); border-color: var(--ink); }
-.ip-pl-daytabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ip-pl-daytabs button:hover { color: var(--ink); }
+.ip-pl-daytabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 .ip-pl-daytabs .ip-pl-daytab-add { width: 36px; padding: 0; justify-content: center; border-style: dashed; }
 .ip-pl-daytab-add svg { width: 16px; height: 16px; }
 .ip-pl-moves { list-style: none; margin: 0; padding: 0; }
@@ -153,20 +113,13 @@
 .ip-pl-cal-c.is-own::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ip-pl-ed-body, .ip-pl-spark.is-spin svg, .ip-pl-building li.is-cur i { animation: none; }
+  .ip-pl-spark.is-spin svg, .ip-pl-building li.is-cur i { animation: none; }
 }
-@media (max-width: 1099px) {
-  .ip-pl { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .ip-pl-pane { position: static; height: auto; min-height: 0; }
-  .ip-pl-steps { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; }
-  .ip-pl-step-sum + .ip-pl-step-sum { display: none; }
-}
+
 @media (max-width: 767px) {
-  .ip-pl-head { padding: var(--space-4); }
-  .ip-pl-h1 { font-size: 28px; }
-  .ip-pl-ed-head, .ip-pl-ed-body, .ip-pl-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .ip-pl-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
   /* The step's Back / Continue bar: a solid sheet along the bottom edge, like the Workout bar. */
-  .ip-pl-grid2, .ip-pl-grid3 { grid-template-columns: minmax(0, 1fr); }
+  .ip-pl-grid2 { grid-template-columns: minmax(0, 1fr); }
   .ip-pl-inj { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ip-pl-inj-sev { grid-column: 1 / -1; grid-row: 2; }
   .ip-pl-cal { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); }
@@ -174,13 +127,8 @@
 }
 
 /* Full-width section bands and inset content, as in the workout preview. */
-.ip-pl-right { --plan-inset: var(--space-6); }
-.ip-pl-right > .ip-pl-ed-head, .ip-pl-ed-body, .ip-pl-foot { padding-inline: var(--plan-inset); }
-.ip-pl-ed-body { grid-template-columns: minmax(0, 1fr); }
-.ip-pl-ed-body:has(> .ip-pl-pc:first-child) { padding-top: 0; }
-@media (max-width: 767px) {
-  .ip-pl-right { --plan-inset: var(--space-4); }
-}
+.ip-pl-foot { padding-inline: var(--plan-inset); }
+
 .ip-pl-pc { --pc-head: #121417; --pc-head-ink: #f3f4ef; min-width: 0; }
 .ip-pl-pc-h {
   display: flex;
@@ -197,7 +145,11 @@
 .ip-pl-pc-t b { font-size: 15px; font-weight: 700; }
 .ip-pl-pc-t span { font-size: 12px; color: color-mix(in srgb, var(--pc-head-ink) 62%, transparent); }
 .ip-pl-pc-aside { display: flex; align-items: center; gap: 8px; }
-.ip-pl-pc-aside .ip-btn-ghost, .ip-pl-pc-aside .ip-iconbtn { color: var(--pc-head-ink); }
+/* On the dark header band the raised shadow's light half shows as a halo, so buttons there get a plain drop shadow. */
+.ip-pl-pc-aside .ip-btn { box-shadow: 0 2px 6px #00000059; }
+.ip-pl-pc-aside .ip-btn-primary { box-shadow: 0 2px 6px #00000059, inset 0 1px 0 #ffffff80, inset 0 -2px 0 #0000001a; }
+.ip-pl-pc-aside .ip-btn:active { box-shadow: inset 2px 2px 5px #0000004d; }
+.ip-pl-pc-aside .ip-btn-ghost, .ip-pl-pc-aside .ip-iconbtn { color: var(--pc-head-ink); background: color-mix(in srgb, var(--pc-head-ink) 10%, transparent); }
 .ip-pl-pc-aside .ip-btn-ghost:hover, .ip-pl-pc-aside .ip-iconbtn:hover { background: rgba(255, 255, 255, .1); }
 .ip-pl-pc-aside .ip-select { height: 36px; background: transparent; color: var(--pc-head-ink); border-color: rgba(255, 255, 255, .28); }
 .ip-pl-pc-aside .ip-select:hover, .ip-pl-pc-aside .ip-select[aria-expanded="true"] { border-color: var(--pc-head-ink); }
@@ -212,7 +164,6 @@
 [data-theme="night"] .ip-pl-pc { --pc-head: #f3f4ef; --pc-head-ink: #121417; }
 [data-theme="night"] .ip-pl-pc-aside .ip-btn-ghost:hover, [data-theme="night"] .ip-pl-pc-aside .ip-iconbtn:hover { background: rgba(0, 0, 0, .08); }
 [data-theme="night"] .ip-pl-pc-aside .ip-select { border-color: rgba(0, 0, 0, .28); }
-
 
 /* Thin rows that open a pop-up (tracks, movements) */
 .ip-pl-rows { display: grid; }
@@ -248,7 +199,7 @@
 .ip-pl-dgrid-lbl .ip-pl-track-ic svg { width: 14px; height: 14px; }
 .ip-pl-dcell { height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); cursor: pointer; display: grid; place-items: center; color: transparent; transition: background 140ms, border-color 140ms; }
 .ip-pl-dcell:hover { border-color: var(--ink); }
-.ip-pl-dcell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ip-pl-dcell:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .ip-pl-dcell[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .ip-pl-dcell.is-c[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .ip-pl-dcell.is-y[aria-pressed="true"] { background: #8a5cd0; border-color: #8a5cd0; color: #fff; }
@@ -274,9 +225,9 @@
 
 /* Day buttons (track pop-up, move pop-up) */
 .ip-pl-daypick { display: flex; gap: 6px; flex-wrap: wrap; }
-.ip-pl-daypick button { min-width: 64px; height: 44px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; display: grid; line-height: 1.15; place-content: center; }
+.ip-pl-daypick button { min-width: 64px; height: 44px; padding: 0 8px; border-radius: var(--radius-sm); border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; display: grid; line-height: 1.15; place-content: center; }
 .ip-pl-daypick button small { font-size: 10px; font-weight: 600; color: var(--ink-faint); }
-.ip-pl-daypick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ip-pl-daypick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: var(--shadow-inset); }
 .ip-pl-daypick button[aria-pressed="true"] small { color: inherit; opacity: .7; }
 .ip-pl-daypick button:disabled { opacity: .4; cursor: not-allowed; }
 
@@ -381,15 +332,15 @@
 .ip-pl-prow + .ip-pl-prow { border-top: 1px solid var(--line); }
 .ip-pl-prow > i { width: 10px; align-self: stretch; border-radius: 2px; }
 .ip-pl-prow input { height: 42px; width: 100%; min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); padding: 0 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
-.ip-pl-prow input:focus { outline: none; box-shadow: var(--focus-ring); }
+.ip-pl-prow input:focus { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .ip-pl-prow-light { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; }
 .ip-pl-peditor-f { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
 .ip-pl-askbox { display: grid; gap: 10px; }
 .ip-pl-askbox textarea { width: 100%; min-height: 84px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); padding: 12px 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
-.ip-pl-askbox textarea:focus { outline: none; box-shadow: var(--focus-ring); }
+.ip-pl-askbox textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .ip-pl-examples { display: flex; flex-wrap: wrap; gap: 6px; }
-.ip-pl-examples button { border: 1px dashed var(--line-strong); background: transparent; color: var(--ink-muted); border-radius: var(--radius-sharp); padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.ip-pl-examples button:hover { border-color: var(--ink); color: var(--ink); }
+.ip-pl-examples button { border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ip-pl-examples button:hover { color: var(--ink); }
 .ip-pl-airesult { border: 1px solid var(--line); border-left: 4px solid var(--volt-edge); border-radius: var(--radius-sharp); padding: 12px 14px; display: grid; gap: 10px; }
 .ip-pl-airesult p { margin: 0; font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
 .ip-pl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -416,7 +367,7 @@
 .ip-mv-opt > button { width: 100%; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; text-align: left; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
 .ip-mv-opt > button:disabled { cursor: not-allowed; }
 .ip-mv-opt.is-off { opacity: .5; }
-.ip-mv-opt > button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ip-mv-opt > button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .ip-mv-opt .ip-pl-radio { margin-top: 1px; }
 .ip-mv-opt [aria-checked="true"] > .ip-pl-radio { background: var(--volt); border-color: var(--volt-edge); }
 .ip-mv-opt [aria-checked="true"] > .ip-pl-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--on-volt); }
@@ -431,7 +382,6 @@
 .ip-mv-c.is-done { background: var(--surface-2); color: var(--ink-faint); text-decoration: line-through; }
 .ip-mv-c.is-chg { box-shadow: 0 0 0 2px var(--volt-edge); }
 .ip-mv-c.is-today { outline: 2px dashed var(--ink-faint); outline-offset: 1px; }
-.ip-wk-cant { margin-top: 2px; }
 
 @media (max-width: 1099px) {
   .ip-pl-addtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -456,16 +406,9 @@
 .ip-wk-when.is-today { color: var(--ink); }
 .ip-wk-when.is-moved { color: var(--ember-ink); }
 
-/* --- Phone: the four steps as one row of small tiles; movement names on two lines with the details under them --- */
+/* --- Phone: movement names on two lines with the details under them --- */
 .ip-pl-trow-ph { display: none; }
 @media (max-width: 767px) {
-  .ip-pl-steps { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; gap: 6px; padding: var(--space-3); }
-  .ip-pl-step { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 10px 4px; }
-  .ip-pl-step-n { width: 30px; height: 30px; }
-  .ip-pl-step-t { justify-content: center; }
-  .ip-pl-step-t b { font-size: 13px; }
-  .ip-pl-step-t .ip-tag, .ip-pl-step-sum { display: none; }
-  .ip-pl-step.is-stale .ip-pl-step-n { box-shadow: 0 0 0 2px var(--ember); }
   .ip-pl-trow-main b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
   .ip-pl-trow-main > span { white-space: normal; }
   .ip-pl-trow-ph { display: inline; color: var(--ink-muted); font-weight: 600; }
@@ -473,23 +416,6 @@
 }
 
 /* Lime buttons on the black header cards: flat, no light/dark raised shadow */
-.ip-pl-pc-aside .ip-btn-primary { box-shadow: inset 0 0 0 1px var(--volt-edge); }
-
-/* Desktop: the two cards share one height. */
-/* Desktop (two columns): like the Workout page, both cards fill the screen exactly, the page itself never scrolls,
-   and each card scrolls on its own. Below 1100px the cards stack and the page scrolls. */
-@media (min-width: 1100px) {
-  .ip-page:has(> .ip-pl) { padding-bottom: var(--space-6); }
-  .ip-pl { align-items: start; }
-  .ip-pl-pane { position: sticky; top: var(--pl-top); height: calc(100dvh - var(--demo-h) - var(--topbar-height) - var(--space-6) * 2); min-height: 480px; }
-  .ip-pl-left { overflow: hidden; }
-  .ip-pl-left-in { position: static; height: 100%; max-height: none; }
-  .ip-pl-steps { min-height: 0; }
-  .ip-pl-right { overflow-y: auto; overscroll-behavior: contain; }
-}
-/* Left header uses the editor header's look (.ip-pl-ed-head); the title keeps the size of the editor's h2. */
-.ip-pl-head.ip-pl-ed-head { display: flex; gap: var(--space-4); }
-.ip-pl-head .ip-pl-h1 { margin: 4px 0 0; font-family: inherit; text-transform: none; font-size: 22px; font-weight: 800; line-height: 1.25; }
 
 /* Body and build, Movement (Profile step cards 4 and 5) */
 .ip-pl-body-uses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-4); }
@@ -552,3 +478,8 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 /* Calendar: a square whose sessions are all logged for that week. */
 .ip-pl-legend .is-done { background: var(--success); }
 .ip-pl-cal .ip-pl-cal-c.is-done { background: var(--success); color: var(--bg); }
+
+/* "Start a new 12 weeks" pop-up: what stays and what starts fresh. */
+.ip-pl-restart { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-muted); list-style: disc; }
+.ip-pl-restart li::marker { color: var(--ink); }
+.ip-pl-restart b { color: var(--ink); }

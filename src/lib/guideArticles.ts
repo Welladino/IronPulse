@@ -39,7 +39,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = Object.values(files)
   .map((m) => m.default)
   .sort((a, b) => a.order - b.order);
 
-export function articleWordCount(article: GuideArticle): number {
+function articleWordCount(article: GuideArticle): number {
   const text = [
     article.excerpt,
     ...article.sections.flatMap((s) => [

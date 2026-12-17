@@ -1,8 +1,4 @@
 /* --- type helpers --- */
-.ip-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; text-transform: uppercase; margin: 0; }
-.ip-display-xl { font-size: 64px; line-height: 60px; }
-.ip-display-l { font-size: 44px; line-height: 44px; }
-.ip-display-m { font-size: 32px; line-height: 34px; }
 .ip-label { font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
 .ip-eyebrow { font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--volt-ink); }
 .ip-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -10,7 +6,4 @@
 .ip-faint { color: var(--ink-faint); }
 .ip-title { font-size: 18px; line-height: 24px; font-weight: 600; margin: 0; }
 .ip-body-sm { font-size: 13px; line-height: 18px; }
-@media (max-width: 767px) {
-  .ip-app--auto .ip-display-l { font-size: 34px; line-height: 36px; }
-  .ip-app--auto .ip-display-xl { font-size: 40px; line-height: 40px; }
-}
+

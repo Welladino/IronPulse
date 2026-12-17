@@ -7,7 +7,7 @@ import { cx } from "../utils";
 import { Tip } from "../Tip/Tip";
 
 /** A form-field name from a label: "What to avoid" → "what-to-avoid". */
-export const fieldName = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "field";
+const fieldName = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "field";
 
 export function TextField({ icon, label, hideLabel, value, onChange, placeholder, type = "text", numeric, multiline, rows = 4, hint, tip, name }: {
   icon?: LucideIcon;

@@ -10,7 +10,7 @@ import { Button, Modal, Tag, Term, TermText, cx } from "../ui";
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /** What's on one calendar square. */
-export interface CalendarPick {
+interface CalendarPick {
   week: number;
   weekday: number;
   /** Sessions on this square, with their D-number. */
@@ -18,7 +18,7 @@ export interface CalendarPick {
 }
 
 /** A week's sessions (test day included) laid out on weekdays. */
-export function weekLayout(profile: UserProfile, week: number) {
+function weekLayout(profile: UserProfile, week: number) {
   const qp = profile.quarterPlan;
   const days = weekSessions(qp, profile.routineDays, week);
   const sched = scheduleForWeek(qp, days, week);
@@ -59,7 +59,7 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
             {byWeekday.map((keys, i) => {
               const test = keys.some((k) => isTestDay(k.day));
               const label = keys.map((k) => (isTestDay(k.day) ? `${k.key} Test` : k.key)).join(" + ");
-              const done = keys.length > 0 && keys.every((k) => doneInWeek(profile.workoutHistory, w, k.day.dayName));
+              const done = keys.length > 0 && keys.every((k) => doneInWeek(profile.workoutHistory, w, k.day.dayName, qp.startedAt));
               const cls = cx("ip-pl-cal-c", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own", test && "is-test", done && "is-done");
               return keys.length > 0 ? (
                 <button
@@ -81,7 +81,7 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
 }
 
 /** What a calendar square holds: the session's movements, or the tests on a test day. */
-export function CalendarDayModal({ profile, pick, onClose }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void }) {
+function CalendarDayModal({ profile, pick, onClose }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void }) {
   const qp = profile.quarterPlan;
   const [tab, setTab] = useState(0);
   const [seen, setSeen] = useState(pick);
@@ -107,7 +107,7 @@ export function CalendarDayModal({ profile, pick, onClose }: { profile: UserProf
       <div className="ip-pl-tags">
         <Tag><TermText text={ph.name} /></Tag>
         <Tag><TermText text={ph.intensityGuidance} /></Tag>
-        {doneInWeek(profile.workoutHistory, pick.week, shown.day.dayName) && <Tag tone="ready" dot>Done</Tag>}
+        {doneInWeek(profile.workoutHistory, pick.week, shown.day.dayName, profile.quarterPlan.startedAt) && <Tag tone="ready" dot>Done</Tag>}
       </div>
       {(
         <>

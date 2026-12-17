@@ -8,9 +8,9 @@ import {
 
 export const EXERCISE_DB_URL =
   "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/dist/exercises.json";
-export const EXERCISE_IMAGE_BASE =
+const EXERCISE_IMAGE_BASE =
   "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/";
-export const YOGA_CATEGORIES_URL =
+const YOGA_CATEGORIES_URL =
   "https://yoga-api-nzy4.onrender.com/v1/categories";
 
 const CACHE_KEY = "ironpulse_exercise_db_v2";
@@ -18,7 +18,7 @@ const CACHE_TIME_KEY = "ironpulse_exercise_db_ts_v2";
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 /** GitHub serves the same photos; the CDN refuses a few of them (e.g. the bench press ones). */
-export const EXERCISE_IMAGE_FALLBACK_BASE =
+const EXERCISE_IMAGE_FALLBACK_BASE =
   "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
 
 /** The GitHub copy of a CDN photo URL, or null when there is no other copy to try. */

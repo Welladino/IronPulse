@@ -26,7 +26,7 @@
   SOFTWARE.
 */
 
-export type BodyPart = { slug: string; paths: string[] };
+type BodyPart = { slug: string; paths: string[] };
 
 /** Front view sits in x 0–724, back view in x 724–1448; both are 1448 tall. */
 export const BODY_VIEWBOX = { width: 1448, height: 1448 };

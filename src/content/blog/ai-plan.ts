@@ -51,7 +51,7 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "What happens when you press Build my routine" },
-    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to Gemini with your key." },
+    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, a short summary of your last 12 weeks if you have logged any (sessions a week, days you missed, how your joints felt, how your main lifts moved, test day results), plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to Gemini with your key." },
     {
       type: "lanes",
       lanes: ["Your browser", "Your script", "Gemini"],
@@ -130,6 +130,7 @@ const post: BlogPost = {
       ["Change one week only", "A week can have its own version; the rest of its phase is untouched."],
     ] },
     { type: "p", text: "Changing something that affects the plan, like your gear or an injury, marks the routine as out of date. You choose whether to rebuild or keep it." },
+    { type: "p", text: "When your 12 weeks are up, **Start a new 12 weeks** on the Calendar step starts week 1 again from this Monday. Your routine and every workout stay; the calendar's done days start fresh. Then rebuild with AI, and the new plan is built from how the last 12 weeks went." },
 
     { type: "h", text: "Other things the AI does" },
     { type: "table", head: ["Feature", "What it does"], rows: [

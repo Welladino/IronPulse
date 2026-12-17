@@ -1,7 +1,7 @@
 /* Plan the quarter's test days: a focus and a few tests for each test week, chosen from the app's tests. */
 import { AiRequest, InjuryInput, S } from "../types";
 
-export interface TestCatalogueItem {
+interface TestCatalogueItem {
   id: string;
   area: string;
   name: string;

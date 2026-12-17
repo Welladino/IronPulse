@@ -1,8 +1,9 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
-import { ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { UserProfile } from "../../types";
-import { WEEKDAYS, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
-import { Button, Select, Tag, TermText, TextField } from "../ui";
+import { WEEKDAYS, restartQuarter, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
+import { Button, Modal, Select, Tag, TermText, TextField, useToast } from "../ui";
 import { PlanCard } from "./parts";
 import { LEGEND, PlanCalendar } from "./PlanCalendar";
 
@@ -21,16 +22,43 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
   const thisWeekdays = weekdaysFor(qp, thisWeek);
   const moved = qp.weekMoves?.[String(qp.currentWeek)] ?? {};
   const movedCount = Object.keys(moved).length;
+  const [restartOpen, setRestartOpen] = useState(false);
+  const toast = useToast();
+  const restart = () => {
+    const before = profile.quarterPlan;
+    const next = restartQuarter(profile);
+    onUpdate((p) => restartQuarter(p));
+    setRestartOpen(false);
+    toast({
+      title: `Week 1 starts ${shortDate(weekStartDate(next.quarterPlan.startDate!, 1))}`,
+      body: "Rebuild your routine with AI to plan the next 12 weeks from how the last ones went.",
+      tone: "success",
+      action: { label: "Undo", onClick: () => onUpdate((p) => ({ ...p, quarterPlan: before })) },
+    });
+  };
 
   return (
     <>
       <section className="ip-calendar-settings">
-        <h2>Start week</h2>
+        <header>
+          <h2>Start week</h2>
+          <Button size="sm" variant="primary" icon={RotateCcw} onClick={() => setRestartOpen(true)} aria-haspopup="dialog">Start a new 12 weeks</Button>
+        </header>
         <div className="ip-pl-grid2">
           <TextField label="Week 1 starts" type="date" value={startDate} onChange={(v) => v && setQp({ startDate: v })} />
           <Select block label="This week is" value={String(qp.currentWeek)} options={WEEKS.map((w) => ({ value: String(w), label: `Week ${w}`, hint: shortDate(weekStartDate(startDate, w)) }))} onChange={(v) => setQp({ currentWeek: Number(v) })} />
         </div>
       </section>
+
+      <Modal open={restartOpen} onClose={() => setRestartOpen(false)} eyebrow="Calendar" title="Start a new 12 weeks?"
+        footer={<><Button variant="ghost" onClick={() => setRestartOpen(false)}>Cancel</Button><Button variant="primary" icon={RotateCcw} onClick={restart}>Start week 1</Button></>}>
+        <p>Week 1 starts this Monday and the calendar begins again.</p>
+        <ul className="ip-pl-restart">
+          <li><b>Stays:</b> your routine, tracks, phases and every logged workout.</li>
+          <li><b>Starts fresh:</b> done days on the calendar, this round's moved or skipped days, and weeks you edited on their own.</li>
+        </ul>
+        <p>Then use <b>Rebuild with AI</b> on the Plan page if you want a new routine. The AI gets a summary of your recent training.</p>
+      </Modal>
 
       <section className="ip-calendar-settings">
         <header>

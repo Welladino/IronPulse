@@ -8,7 +8,7 @@ import { formPromptParts } from "../../ai/prompts/formCheck";
 import { Button, Modal, Tag, useToast } from "../ui";
 
 /** The set a form check is saved to: the last one done, else the first. */
-export function formTargetSet(ex: SessionExercise) {
+function formTargetSet(ex: SessionExercise) {
   const done = ex.sets.map((s, i) => ({ s, i })).filter(({ s }) => s.completed);
   const pick = done.at(-1) ?? (ex.sets[0] ? { s: ex.sets[0], i: 0 } : null);
   return pick ? { id: pick.s.id, n: pick.i + 1, set: pick.s } : null;
@@ -102,7 +102,7 @@ export function FormCheckModal({ open, profile, exercise, db, session, onSave, o
 }
 
 /** One form check: good, fixes, safety and next set. */
-export function FormCheckView({ check }: { check: FormCheck }) {
+function FormCheckView({ check }: { check: FormCheck }) {
   if (check.note) return <div className="ip-wk-fc-parsed"><div><b>Note</b><span>{check.note}</span></div><p className="ip-wk-note-s">This wasn't in the usual format, so the whole answer is kept as a note.</p></div>;
   return (
     <div className="ip-wk-fc-parsed">

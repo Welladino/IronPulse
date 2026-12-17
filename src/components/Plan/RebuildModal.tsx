@@ -4,7 +4,7 @@ import { Wand2 } from "lucide-react";
 import { RoutineDay } from "../../types";
 import { Button, Modal, Select } from "../ui";
 
-export type RebuildScope = "day" | "week" | "month" | "whole";
+type RebuildScope = "day" | "week" | "month" | "whole";
 export type RebuildRequest = { scope: RebuildScope; dayIdx: number; week: number; month: number; keep: boolean; notes: string };
 
 const SCOPES: { value: RebuildScope; label: string; hint: string }[] = [

@@ -17,7 +17,7 @@ type Synced = {
   p?: string[];
 };
 
-export type SheetInfo = { id: string; name: string };
+type SheetInfo = { id: string; name: string };
 
 function fingerprint(text: string): string {
   let h = 0x811c9dc5;
@@ -72,7 +72,7 @@ function coreOf(p: UserProfile) {
 }
 
 /** Send what changed since the last sync. `full` sends everything (first sync to a sheet). */
-export async function pushStore(store: AppStore, opts: { full?: boolean } = {}): Promise<{ syncedAt: string; sheet?: SheetInfo }> {
+async function pushStore(store: AppStore, opts: { full?: boolean } = {}): Promise<{ syncedAt: string; sheet?: SheetInfo }> {
   const synced = opts.full ? { w: {}, c: {} } : loadSynced();
   const profiles = store.profiles.map((p) => {
     const workouts = p.workoutHistory.filter((w) => synced.w[w.id] !== fp(w));
@@ -95,7 +95,7 @@ export async function pushStore(store: AppStore, opts: { full?: boolean } = {}):
 }
 
 /** Everything in the sheet, as profiles. Keeps this device's Apple Watch data. Call rememberSynced once merged. */
-export async function pullStore(local: UserProfile[] = []): Promise<{ profiles: UserProfile[]; sheet?: SheetInfo; syncedAt: string }> {
+async function pullStore(local: UserProfile[] = []): Promise<{ profiles: UserProfile[]; sheet?: SheetInfo; syncedAt: string }> {
   const r = await callBridge<{ ok: boolean; profiles: Partial<UserProfile>[]; sheet?: SheetInfo; syncedAt: string }>("pull");
   const health = new Map(local.map((p) => [p.id, p.health]));
   const profiles = (Array.isArray(r.profiles) ? r.profiles : []).map((raw) => {
@@ -106,7 +106,7 @@ export async function pullStore(local: UserProfile[] = []): Promise<{ profiles: 
   return { profiles, sheet: r.sheet, syncedAt: r.syncedAt };
 }
 
-export function syncedSheetId(): string | undefined {
+function syncedSheetId(): string | undefined {
   return loadSynced().sheetId;
 }
 
@@ -182,7 +182,7 @@ function mergeChat(l: UserProfile, r: UserProfile, seen: Record<string, string>)
 }
 
 /** True when this device has anything worth keeping (a plan, history or chat). */
-export function hasLocalData(profiles: UserProfile[]): boolean {
+function hasLocalData(profiles: UserProfile[]): boolean {
   return profiles.some((p) => p.workoutHistory.length > 0 || p.chatHistory.length > 0 || p.routineDays.some((d) => d.exercises.length > 0));
 }
 
@@ -200,7 +200,7 @@ export async function readOldSheet(url: string): Promise<UserProfile[]> {
   return raw.map((p) => normalizeProfile(p));
 }
 
-export type SyncResult = { base: AppStore; profiles: UserProfile[]; sheet?: SheetInfo; syncedAt: string };
+type SyncResult = { base: AppStore; profiles: UserProfile[]; sheet?: SheetInfo; syncedAt: string };
 
 /** One full sync: read the sheet, combine with this device, and send back whatever the sheet is missing. */
 export async function syncWithSheet(getStore: () => AppStore): Promise<SyncResult> {

@@ -13,13 +13,14 @@
 .ip-nav-foot { margin-top: auto; padding-top: var(--space-6); display: grid; gap: var(--space-3); }
 .ip-nav-user { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ip-nav-acts { display: flex; align-items: center; gap: var(--space-3); }
-/* Sign-out / Leave demo: same outline, height and corners as the theme toggle beside it; red text, light red on hover. */
-.ip-btn.ip-nav-out { height: 42px; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); background: var(--card); color: var(--danger); font-weight: 700; }
-.ip-btn.ip-nav-out:hover { background: var(--danger-soft); border-color: var(--danger); }
-.ip-navlink-wrap { display: contents; }
+/* Sign-out / Leave demo: raised like the other buttons, as tall as the theme toggle beside it; red text, light red on hover. */
+.ip-btn.ip-nav-out { height: 42px; padding: 0 var(--space-4); color: var(--danger); font-weight: 700; }
+.ip-btn.ip-nav-out:hover { background: var(--danger-soft); }
 .ip-navoverlay .ip-navlink-sub { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3) 40px; }
 @media (max-width: 767px) {
   .ip-app--auto .ip-navoverlay { width: 100vw; padding: calc(var(--demo-h) + var(--topbar-height-mobile) + var(--space-6)) var(--space-6) calc(var(--bottom-inset) + var(--space-8)); }
   .ip-app--auto .ip-navlink { font-size: 40px; line-height: 44px; }
 }
-.ip-nav-user .ip-row-main { flex: 1; min-width: 0; }
+.ip-nav-user .ip-row-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ip-nav-user .ip-row-main b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ip-nav-user .ip-row-meta { font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

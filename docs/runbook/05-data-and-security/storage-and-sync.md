@@ -24,6 +24,13 @@ Everything the app shows comes from one store in the browser (`lib/storage.ts`).
 
 One sync (`syncWithSheet`): pull everything from the sheet, merge it with the device, then push if the device had changes. Only new or changed workouts and new chat messages are sent.
 
+While it waits on the sheet:
+
+- **First sync on a device** (no `lastSheetSyncAt` yet): the pages are replaced by a "Loading your training" card with a spinner (`firstLoad` in `App.tsx`), so nobody edits an empty plan before their data arrives. If the sync fails or the device is offline, the pages come back with the usual warning.
+- **Every later sync** runs in the background. The top bar shows a small "Syncing" badge with a spinner (`syncing` on `TopBar`); on phones it's the spinner alone.
+
+Spinners use `ui/Spinner`. Its stylesheet also makes every lucide loader icon spin, including the ones inside buttons.
+
 ### Merge rules (`mergeProfiles`)
 
 Two devices can edit the same sheet, so the merge decides what's new, what was deleted and who wins. `tests/unit/sync.test.ts` checks each rule.

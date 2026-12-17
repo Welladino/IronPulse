@@ -15,7 +15,7 @@ export const WEEKLY_SET_TARGET = 10;
 
 const DAY_MS = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-export const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
+const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
 
 export function agoLabel(days: number) {
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
