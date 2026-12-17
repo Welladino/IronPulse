@@ -3,7 +3,7 @@ import React from "react";
 import { Tone, cx } from "../utils";
 
 export function StatTile({
-  label, value, unit, delta, trend = "flat", note, tone, size = "md", variant = "raised", className, style,
+  label, value, unit, delta, trend = "flat", note, tone, size = "sm", variant = "inset", className, style,
 }: {
   label: React.ReactNode; value: React.ReactNode; unit?: React.ReactNode; delta?: React.ReactNode; trend?: "up" | "down" | "flat";
   note?: React.ReactNode; tone?: Tone; size?: "sm" | "md" | "xl"; variant?: "raised" | "inset" | "bare"; className?: string; style?: React.CSSProperties;

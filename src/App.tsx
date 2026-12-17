@@ -41,8 +41,8 @@ import { AiCoachTab } from "./components/AiCoachTab";
 
 export default function App() {
   const [store, setStore] = useState<AppStore>(() => loadStore());
-  const [activeTab, setActiveTab] = useState<TabId>("workout");
-  const [planSubTab, setPlanSubTab] = useState<PlanSubTab>("you");
+  const [activeTab, setActiveTab] = useState<TabId>("plan");
+  const [planSubTab, setPlanSubTab] = useState<PlanSubTab | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [exercises, setExercises] = useState<ExerciseDBItem[]>([]);
@@ -278,8 +278,8 @@ export default function App() {
     setDemo(true);
     setDemoOn(true);
     setStore(buildDemoStore());
-    setActiveTab("workout");
-    setPlanSubTab("you");
+    setActiveTab("plan");
+    setPlanSubTab(null);
     setUnlocked(true);
     window.scrollTo({ top: 0 });
   };
@@ -375,7 +375,7 @@ export default function App() {
         navOpen={navOpen}
         setNavOpen={setNavOpen}
         planSub={planSubTab}
-        onSelect={selectTab}
+        onSelect={(tab) => { if (tab === "plan") setPlanSubTab(null); selectTab(tab); }}
         onSelectPlanSub={(sub) => { setPlanSubTab(sub); selectTab("plan"); }}
         profileName={activeProfile.name}
         profileMeta={profileMeta}
@@ -438,7 +438,7 @@ export default function App() {
       {activeTab === "guide" && wrapped(<Suspense fallback={null}><TrainingGuideTab profile={activeProfile} target={guideTarget} onApp={openAppLink} /></Suspense>)}
 
       {activeTab === "dashboard" && wrapped(
-        <DashboardTab profile={activeProfile} onUpdateProfile={updateProfile} />
+        <DashboardTab key={activeProfile.id} profile={activeProfile} onUpdateProfile={updateProfile} />
       )}
 
       {activeTab === "coach" && wrapped(<AiCoachTab profile={activeProfile} onUpdateProfile={updateProfile} />)}

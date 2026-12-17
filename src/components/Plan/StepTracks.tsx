@@ -1,6 +1,6 @@
 /* Plan step 2: which days you train, your tracks, and how the 12 weeks progress. */
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronRight, ClipboardCheck, Dumbbell, Flame, Flower2, HeartPulse, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { CalendarDays, Layers, ChartNoAxesCombined, Check, ChevronDown, ChevronRight, ClipboardCheck, Dumbbell, Flame, Flower2, HeartPulse, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { PhaseDraft, Progression, ProgressionMode, QuarterPlanConfig, TestingPlan, SplitStyle, TrainingMethod, TrainingTrack, TrainingTrackType, UserProfile } from "../../types";
 import { uid } from "../../lib/storage";
 import {
@@ -94,8 +94,8 @@ function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTracks: (t
 
   return (
     <PlanCard
-      title="Which days you train"
-      sub="Tap a square to train that track on that day"
+      icon={CalendarDays} title="Which days you train"
+      sub={WEEKDAYS.filter((_, i) => perDay[i]).join(" · ") || "Choose your training days"}
       aside={<Button size="sm" variant="primary" onClick={() => setTracks(spreadTrackDays(tracks))}>Spread them for me</Button>}
     >
       {own.length === 0 ? (
@@ -109,7 +109,7 @@ function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTracks: (t
               const Icon = ICON[t.type] ?? Dumbbell;
               const days = map[t.id];
               return (
-                <React.Fragment key={t.id}>
+                <div role="row" key={t.id} className="ip-track-week">
                   <span className="ip-pl-dgrid-lbl">
                     <span className={iconClass(t)}><Icon /></span>
                     <span>{t.name}<small>{days.length} day{days.length === 1 ? "" : "s"}</small></span>
@@ -126,19 +126,19 @@ function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTracks: (t
                       <Check />
                     </button>
                   ))}
-                </React.Fragment>
+                </div>
               );
             })}
             {every.map((t) => {
               const Icon = ICON[t.type] ?? HeartPulse;
               return (
-                <React.Fragment key={t.id}>
+                <div role="row" key={t.id} className="ip-track-week">
                   <span className="ip-pl-dgrid-lbl">
                     <span className={iconClass(t)}><Icon /></span>
                     <span>{t.name}<small>{t.addonWhen === "finisher" ? "finisher" : "warm-up"}, follows your days</small></span>
                   </span>
                   {WEEKDAYS.map((d, i) => <span key={d} className={cx("ip-pl-dauto", perDay[i] > 0 && "is-on")} aria-hidden />)}
-                </React.Fragment>
+                </div>
               );
             })}
           </div>
@@ -210,7 +210,7 @@ function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: U
   };
 
   return (
-    <PlanCard title="How your 12 weeks progress" sub="Pick one; you can change it later">
+    <PlanCard icon={ChartNoAxesCombined} title="Choose your 12 weeks progress" sub={`${qp.phases.length} phases · ${split}`}>
       <div className="ip-pl-pgrid">
         {PROGRESSIONS.map((o) => {
           const on = prog.mode === o.mode;
@@ -437,8 +437,8 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
     <>
       <DayGrid tracks={tracks} setTracks={setTracks} />
 
-      <PlanCard title="Your tracks" sub={`${tracks.filter((t) => t.enabled).length + (testing.enabled ? 1 : 0)} on · click one to change it`} flush>
-        <div className="ip-pl-rows">
+      <PlanCard icon={Layers} title="Your tracks" sub={`${tracks.filter((t) => t.enabled).length + (testing.enabled ? 1 : 0)} active`} flush>
+        <div className="ip-pl-rows ip-track-list">
           {tracks.map((t) => {
             const Icon = ICON[t.type] ?? Dumbbell;
             return (
@@ -449,7 +449,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                     <b><TermText text={t.name} /></b>
                     <span><TermText text={summary(t, map[t.id] ?? [])} /></span>
                   </span>
-                  {t.enabled && !hasOwnDays(t) && <Tag tone="ready" size="sm">Every session</Tag>}
+                  {t.enabled && !hasOwnDays(t) && <Tag className="ip-track-session" tone="ready" size="sm">Every session</Tag>}
                   <ChevronRight className="ip-pl-trow-go" aria-hidden />
                 </button>
                 <Switch on={t.enabled} label={`${t.name} track on`} onChange={(v) => patch(t.id, { enabled: v })} />

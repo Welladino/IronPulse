@@ -1,7 +1,8 @@
-/* The Plan page: four steps on the left, the step you're editing on the right. Styles: ./Plan.css. */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { PanelRail } from "../PanelRail";
-import { UserRound, Layers, Dumbbell, CalendarDays, ArrowLeft, ArrowRight, Check, Library, Lock, Wand2 } from "lucide-react";
+/* The Plan page: overview and section editors. Styles: ./Plan.css. */
+import { DEFAULT_TESTING } from "../../lib/testDay";
+import { useEffect, useMemo, useState } from "react";
+import { PlanHero, PlanTile } from "./PlanHome";
+import { ArrowLeft, ArrowRight, Check, Library, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlanSubTab, RoutineDay, UserProfile } from "../../types";
 import { uid, getPhaseForWeek, createDefaultTrainingTracks } from "../../lib/storage";
 import {
@@ -10,7 +11,6 @@ import {
 } from "../../lib/plan";
 import { requestTestPlan, withTestPlan } from "../../lib/testPlan";
 import { Button, InfoFacts, InfoSection, PageInfo, Tag, useToast } from "../ui";
-import { cx } from "../ui/utils";
 import { ExercisePickerModal } from "../ExercisePickerModal";
 import { StepYou } from "./StepYou";
 import { StepTracks } from "./StepTracks";
@@ -34,15 +34,12 @@ const TAG: Record<StepState, { tone: "neutral" | "volt" | "ready" | "recover"; l
   stale: { tone: "recover", label: "Out of date" },
 };
 
-/** True until the Plan page has opened once in this visit to the app. */
-let firstVisit = true;
-
 type PickerMode = { kind: "add"; dayIdx: number } | { kind: "swap"; dayIdx: number; exUid: string } | null;
 
 type Props = {
   profile: UserProfile;
-  step: PlanSubTab;
-  onStep: (s: PlanSubTab) => void;
+  step: PlanSubTab | null;
+  onStep: (s: PlanSubTab | null) => void;
   exercises: ExerciseDBItem[];
   exerciseMap: Map<string, ExerciseDBItem>;
   onUpdateProfile: (fn: (p: UserProfile) => UserProfile) => void;
@@ -56,30 +53,10 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const states = stepStates(profile);
   const setup = planSetup(profile);
 
-  // The first time the page opens, go to the first unfinished step (or the routine once all are done).
-  // After that, keep whichever step was chosen, unless it's locked.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
-    const target = STEP_ORDER.find((id) => states[id] === "next" || states[id] === "stale") ?? "routine";
-    if (firstVisit || states[step] === "locked") onStep(target);
-    firstVisit = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const current: StepId = states[step] === "locked" ? "you" : step;
-  // A new step starts at the top: the editor card scrolls on its own on desktop, the page scrolls when the cards stack.
-  const editorRef = useRef<HTMLElement>(null);
-  const shownStep = useRef(current);
-  useEffect(() => {
-    if (shownStep.current === current) return;
-    shownStep.current = current;
-    const el = editorRef.current;
-    if (!el) return;
-    if (el.scrollHeight > el.clientHeight) { el.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    const top = el.getBoundingClientRect().top + window.scrollY - 96;
-    if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
-  }, [current]);
+  const overview = step === null;
+  const current: StepId = step && states[step] !== "locked" ? step
+    : STEP_ORDER.find((id) => states[id] === "next" || states[id] === "stale") ?? "you";
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
 
   const [editWeek, setEditWeek] = useState<number | null>(null);
   const [dayIdx, setDayIdx] = useState(0);
@@ -87,7 +64,6 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const [rebuildOpen, setRebuildOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const phone = useIsPhone();
-  const [panelOpen, setPanelOpen] = useState(false);
   const [picker, setPicker] = useState<PickerMode>(null);
 
   const ownWeeks = weeksWithOwnRoutine(qp);
@@ -289,45 +265,55 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
     if (nextStep) onStep(nextStep);
   };
   const doneCount = STEP_ORDER.filter((id) => states[id] === "done").length;
-  const nextLabel = current === "you" ? "Save and continue to Tracks" : current === "tracks" ? "Continue to Routine" : current === "routine" ? "Continue to Calendar" : setup.calendar ? "Save calendar" : "Finish plan";
+  const nextLabel = current === "you" ? "Save and continue" : current === "tracks" ? "Continue to Routine" : current === "routine" ? "Continue to Calendar" : setup.calendar ? "Save calendar" : "Finish plan";
   const profileReady = profile.goals.length > 0 && profile.equipment.length > 0 && !!profile.experienceLevel;
   const canNext = current === "you" ? profileReady : current !== "routine" || days.length > 0;
 
   const summaryFor = (id: StepId): string[] => {
     if (states[id] === "locked") return ["Finish the step before to unlock"];
-    if (id === "you") return setup.you ? [`${profile.goals.join(", ")}`, `${profile.injuries.filter((i) => i.active).length} active injur${profile.injuries.filter((i) => i.active).length === 1 ? "y" : "ies"} · ${profile.equipment.length} gear`] : ["Not filled in yet"];
-    if (id === "tracks") {
-      const on = (qp.tracks ?? []).filter((t) => t.enabled);
-      return setup.tracks ? [on.map((t) => t.name).join(", ") || "No tracks on"] : ["Pick what you train"];
+    if (id === "you") {
+      if (!setup.you) return ["Not filled in yet"];
+      const injuries = profile.injuries.filter((i) => i.active).length;
+      return [
+        [profile.name, profile.experienceLevel].filter(Boolean).join(" · "),
+        profile.goals.join(" · "),
+        ...(injuries ? [`${injuries} active injur${injuries === 1 ? "y" : "ies"}`] : []),
+      ];
     }
-    if (id === "routine") return hasRoutine(profile) ? [phaseIds.length > 1 ? `${phaseIds.length} phases · ${days.length} days now` : `${days.length} days · ${days.reduce((a, d) => a + d.exercises.length, 0)} movements`, ...(ownWeeks.length ? [`Weeks ${ownWeeks.join(", ")} have their own version`] : [])] : ["Empty until you build it"];
+    if (id === "tracks") {
+      if (!setup.tracks) return ["Pick what you train"];
+      const names = (qp.tracks ?? []).filter((t) => t.enabled).map((t) => t.name);
+      if ((qp.testing ?? DEFAULT_TESTING).enabled) names.push("Test days");
+      return [
+        `${names.length} active track${names.length === 1 ? "" : "s"}`,
+        names.slice(0, 2).join(" · ") + (names.length > 2 ? ` +${names.length - 2} more` : ""),
+      ];
+    }
+    if (id === "routine") {
+      if (!hasRoutine(profile)) return ["Empty until you build it"];
+      const week = routineForWeek(qp, profile.routineDays, qp.currentWeek);
+      return [
+        phaseIds.length > 1 ? `${phaseIds.length} phases · ${week.length} days now`
+          : `${week.length} days · ${week.reduce((a, d) => a + d.exercises.length, 0)} movements`,
+        week.map((day) => day.dayName).join(" · "),
+        ...(ownWeeks.length ? [`Custom weeks · ${ownWeeks.join(", ")}`] : []),
+      ];
+    }
     return setup.calendar ? [`Week ${qp.currentWeek} of 12 · ${getPhaseForWeek(qp, qp.currentWeek).name.replace(/^Phase \d+\s*·\s*/, "")}`] : ["Set your weekdays"];
   };
 
   const meta = STEPS[current];
   const allDone = doneCount === 4;
 
-  const rail = !phone && (
-    <PanelRail label="Plan" panel="plan-settings" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
-      {STEP_ORDER.map((id) => {
-        const Icon = { you: UserRound, tracks: Layers, routine: Dumbbell, calendar: CalendarDays }[id];
-        return (
-          <button key={id} type="button" title={STEPS[id].name} aria-label={STEPS[id].name}
-            disabled={states[id] === "locked"} aria-current={id === current} onClick={() => onStep(id)}>
-            <Icon size={19} />
-          </button>
-        );
-      })}
-      <button type="button" title="Library" aria-label="Library" onClick={() => setLibraryOpen(true)}><Library size={19} /></button>
-      {hasRoutine(profile) && (
-        <button type="button" title="Rebuild with AI" aria-label="Rebuild with AI" disabled={build.status === "building"}
-          onClick={() => setRebuildOpen(true)}><Wand2 size={19} /></button>
-      )}
-    </PanelRail>
+  const tools = (
+    <div className="ip-plan-actions">
+      <Button size="sm" variant="ghost" icon={Library} onClick={() => setLibraryOpen(true)}>Exercise library</Button>
+      {hasRoutine(profile) && <Button size="sm" variant="ghost" icon={Wand2} disabled={build.status === "building"} onClick={() => setRebuildOpen(true)}>Rebuild with AI</Button>}
+    </div>
   );
 
   return (
-    <div className="ip-pl">
+    <div className="ip-plan-home">
       <PageInfo eyebrow="Plan" title={allDone ? "Your plan" : "Let's plan"}>
         <InfoSection label="How the Plan works">
           <p>Four steps, in order: <b>Profile</b> (goals, gear, injuries), <b>Tracks</b> (what you train each week), <b>Routine</b> (the movements, built by the AI or by hand) and <b>Calendar</b> (which weekdays, and the quarter's phases).</p>
@@ -350,104 +336,71 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         </InfoSection>
       </PageInfo>
 
-      {!panelOpen && rail}
-      <aside id="plan-settings" className="ip-pl-pane ip-pl-left">
-        {/* The card stretches to the editor's height; this inner part stays pinned while the page scrolls. */}
-        <div className="ip-pl-left-in">
-        <header className="ip-pl-ed-head ip-pl-head">
-          {panelOpen && rail}
-          <div>
-            <span className="ip-label">Plan · {qp.title}</span>
-            <h1 className="ip-pl-h1">{allDone ? "Your plan" : "Let's plan"}</h1>
-            <p>Week {qp.currentWeek} of 12 · {getPhaseForWeek(qp, qp.currentWeek).name}</p>
+      <PlanHero title={overview ? qp.title : meta.title} week={qp.currentWeek}
+        phase={getPhaseForWeek(qp, qp.currentWeek).name} onBack={overview ? undefined : () => onStep(null)}
+        context={overview ? (allDone ? "Your plan" : `Setup · ${doneCount} of 4 done`) : qp.title} />
+      {overview ? (
+        <>
+          <nav className="ip-plan-grid" aria-label="Plan sections">
+            {STEP_ORDER.map((id) => (
+              <PlanTile key={id} id={id} title={id === "calendar" ? "Calendar" : STEPS[id].title}
+                summary={summaryFor(id)} state={states[id]} onOpen={() => onStep(id)} />
+            ))}
+          </nav>
+          {tools}
+        </>
+      ) : (
+        <section className="ip-plan-editor" aria-label={meta.title}>
+          <div className="ip-plan-intro">
+            <p>{editWeek !== null && current === "routine" ? `Editing week ${editWeek} only` : current === "you" && !profileReady ? "Choose your experience level in About you, then select goals and equipment in Goals and gear." : meta.lede}</p>
+            {TAG[states[current]] && <Tag tone={TAG[states[current]]!.tone}>{TAG[states[current]]!.label}</Tag>}
           </div>
-          <Tag tone={allDone ? "ready" : "volt"}>{doneCount} of 4 done</Tag>
-        </header>
-        <nav className="ip-pl-steps" aria-label="Plan steps">
-          {STEP_ORDER.map((id, n) => {
-            const st = states[id];
-            const tag = TAG[st];
-            return (
-              <button
-                key={id}
-                type="button"
-                className={cx("ip-pl-step", `is-${st}`)}
-                aria-current={id === current ? "step" : undefined}
-                aria-disabled={st === "locked" || undefined}
-                onClick={() => st !== "locked" && onStep(id)}
-              >
-                <span className="ip-pl-step-n">{st === "done" && id !== current ? <Check /> : n + 1}</span>
-                <span className="ip-pl-step-main">
-                  <span className="ip-pl-step-t">
-                    <b>{STEPS[id].name}</b>
-                    {st === "locked" ? <Tag size="sm"><Lock className="ip-pl-lock" />Locked</Tag> : tag && <Tag size="sm" tone={tag.tone}>{tag.label}</Tag>}
-                  </span>
-                  {summaryFor(id).map((line) => <span key={line} className="ip-pl-step-sum">{line}</span>)}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-        {!phone && <div className="ip-pl-tools">
-          <Button size="sm" variant="ghost" icon={Library} onClick={() => setLibraryOpen(true)}>Library</Button>
-          {hasRoutine(profile) && <Button size="sm" variant="ghost" icon={Wand2} disabled={build.status === "building"} onClick={() => setRebuildOpen(true)}>Rebuild with AI</Button>}
-        </div>}
-        </div>
-      </aside>
-
-      <section ref={editorRef} className="ip-pl-pane ip-pl-right" aria-labelledby="ip-pl-title">
-        <header className="ip-pl-ed-head">
-          <div>
-            {editWeek !== null && current === "routine" && <span className="ip-label">Editing week {editWeek} only</span>}
-            <h2 id="ip-pl-title">{meta.title}</h2>
-            <p>{meta.lede}</p>
+          <div className={`ip-plan-sections is-${current}`} key={current}>
+            {current === "you" && <StepYou profile={profile} onUpdate={update} />}
+            {current === "tracks" && <StepTracks profile={profile} onUpdate={update} onGoProfile={() => onStep("you")} />}
+            {current === "routine" && (
+              <StepRoutine
+                profile={profile}
+                days={days}
+                dayIdx={dayIdx}
+                onDayIdx={setDayIdx}
+                editWeek={editWeek}
+                ownWeeks={ownWeeks}
+                onEditWeek={(w) => { setEditWeek(w); setDayIdx(0); }}
+                build={build}
+                stale={!!setup.routineStale}
+                exerciseMap={exerciseMap}
+                weekdayOf={weekdayOf}
+                phases={phaseIds.length ? qp.phases : []}
+                phaseId={phaseId}
+                onPhase={(id) => { setPickedPhase(id); setDayIdx(0); }}
+                onBuildAI={() => runAI(null)}
+                onBuildByHand={buildByHand}
+                onRebuildDay={(i) => runAI({ scope: "day", dayIdx: i, week: qp.currentWeek, month: 0, keep: true, notes: "" })}
+                onOpenRebuild={() => setRebuildOpen(true)}
+                onKeepStale={() => { onUpdateProfile((p) => patchSetup(p, { routineStale: false })); toast({ title: "Kept your routine as it is", tone: "info" }); }}
+                onSetDays={setDays}
+                onAdd={(i) => setPicker({ kind: "add", dayIdx: i })}
+                onSwap={(i, exUid) => setPicker({ kind: "swap", dayIdx: i, exUid })}
+                onRemove={removeMove}
+                onAddDay={addDay}
+                onRemoveDay={removeDay}
+                onOpenDemo={onOpenDemo}
+                onStartDay={onStartDayWorkout}
+              />
+            )}
+            {current === "calendar" && <StepCalendar profile={profile} startDate={startDate} onUpdate={onUpdateProfile} onGoTracks={() => onStep("tracks")} />}
           </div>
-          {TAG[states[current]] && <Tag tone={TAG[states[current]]!.tone}>{TAG[states[current]]!.label}</Tag>}
-        </header>
-        <div className="ip-pl-ed-body" key={current}>
-          {current === "you" && <StepYou profile={profile} onUpdate={update} />}
-          {current === "tracks" && <StepTracks profile={profile} onUpdate={update} onGoProfile={() => onStep("you")} />}
-          {current === "routine" && (
-            <StepRoutine
-              profile={profile}
-              days={days}
-              dayIdx={dayIdx}
-              onDayIdx={setDayIdx}
-              editWeek={editWeek}
-              ownWeeks={ownWeeks}
-              onEditWeek={(w) => { setEditWeek(w); setDayIdx(0); }}
-              build={build}
-              stale={!!setup.routineStale}
-              exerciseMap={exerciseMap}
-              weekdayOf={weekdayOf}
-              phases={phaseIds.length ? qp.phases : []}
-              phaseId={phaseId}
-              onPhase={(id) => { setPickedPhase(id); setDayIdx(0); }}
-              onBuildAI={() => runAI(null)}
-              onBuildByHand={buildByHand}
-              onRebuildDay={(i) => runAI({ scope: "day", dayIdx: i, week: qp.currentWeek, month: 0, keep: true, notes: "" })}
-              onOpenRebuild={() => setRebuildOpen(true)}
-              onKeepStale={() => { onUpdateProfile((p) => patchSetup(p, { routineStale: false })); toast({ title: "Kept your routine as it is", tone: "info" }); }}
-              onSetDays={setDays}
-              onAdd={(i) => setPicker({ kind: "add", dayIdx: i })}
-              onSwap={(i, exUid) => setPicker({ kind: "swap", dayIdx: i, exUid })}
-              onRemove={removeMove}
-              onAddDay={addDay}
-              onRemoveDay={removeDay}
-              onOpenDemo={onOpenDemo}
-              onStartDay={onStartDayWorkout}
-            />
-          )}
-          {current === "calendar" && <StepCalendar profile={profile} startDate={startDate} onUpdate={onUpdateProfile} onGoTracks={() => onStep("tracks")} />}
-        </div>
-        <footer className="ip-pl-foot">
-          {prevStep ? <Button variant="ghost" icon={ArrowLeft} onClick={() => onStep(prevStep)}>{STEPS[prevStep].name}</Button> : <span />}
-          <span className="ip-pl-grow" />
-          {!(current === "routine" && build.status === "building") && (
-            <Button variant="primary" iconRight={nextStep ? ArrowRight : Check} disabled={!canNext} onClick={finish}>{nextLabel}</Button>
-          )}
-        </footer>
-      </section>
+          {tools}
+          <footer className="ip-pl-foot">
+            {prevStep ? <Button variant="ghost" icon={ArrowLeft} onClick={() => onStep(prevStep)}>{STEPS[prevStep].name}</Button> : <span />}
+            <span className="ip-pl-grow" />
+            {!(current === "routine" && build.status === "building") && (
+              <Button variant="primary" iconRight={nextStep ? ArrowRight : Check} disabled={!canNext} onClick={finish}>{nextLabel}</Button>
+            )}
+          </footer>
+        </section>
+      )}
 
       <RebuildModal
         open={rebuildOpen}

@@ -1,10 +1,10 @@
-/* Test days card on Progress. The frame is .ip-hl from Health.css. */
+/* Test comparisons on Progress */
 .ip-td-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .ip-td-lede { margin: 0; font-size: 14px; }
 .ip-td-wrap { overflow-x: auto; }
 .ip-td-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.ip-td-table th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line-strong); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); white-space: nowrap; }
-.ip-td-table td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ip-td-table th { text-align: left; padding: 12px; border-bottom: 1px solid var(--line-strong); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); white-space: nowrap; }
+.ip-td-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .ip-td-table tr:last-child td { border-bottom: 0; }
 .ip-td-table td.is-n { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
 .ip-td-pick { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; font-size: 14px; color: var(--ink-muted); }
@@ -14,3 +14,18 @@
 .ip-td-table th.is-base, .ip-td-table td.is-base, .ip-td-table th.is-chg, .ip-td-table td.is-chg { background: var(--surface-2); }
 .ip-td-table th.is-base, .ip-td-table td.is-base { color: var(--ink-muted); }
 .ip-td-when { display: block; font-family: var(--font-sans, inherit); font-size: 11px; color: var(--ink-faint); }
+
+@media (max-width: 767px) {
+  .ip-td-pick .ip-seg { width: 100%; }
+  .ip-td-pick .ip-seg button { flex: 1; padding-inline: 4px; font-size: 12px; }
+  .ip-td-table, .ip-td-table tbody { display: block; }
+  .ip-td-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ip-td-table tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 14px; }
+  .ip-td-table tr + tr { border-top: 1px solid var(--line); }
+  .ip-td-table td { padding: 0; border: 0; min-width: 0; }
+  .ip-td-table td:first-child { grid-column: 1/-1; font-weight: 700; }
+  .ip-td-table td.is-n { white-space: normal; }
+  .ip-td-table td.is-base, .ip-td-table td.is-chg { background: none; }
+  .ip-td-table td.is-n::before { content: attr(data-label); display: block; margin-bottom: 3px; font: 600 12px var(--font-sans); color: var(--ink-muted); }
+  .ip-td-table td.is-chg, .ip-td-table td.is-n:only-of-type, .ip-td-table td.is-n:last-child { grid-column: 1/-1; }
+}

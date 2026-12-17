@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import type { RoutineDay, UserProfile } from "../../types";
 import { getPhaseForWeek } from "../../lib/storage";
 import { WEEKDAYS, nextMonday, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
+import { useIsPhone } from "../../lib/useIsPhone";
 import { isTestDay, testById } from "../../lib/testDay";
 import { Button, Modal, Tag, Term, TermText, cx } from "../ui";
 
@@ -28,10 +29,17 @@ export function weekLayout(profile: UserProfile, week: number) {
 }
 
 export const LEGEND = (own: boolean) => (
-  <span className="ip-pl-legend"><i className="is-train" />Training <i className="is-deload" />Lighter week <i className="is-now" />This week <i className="is-test" />Test day{own && <><i className="is-own" />Own version</>}</span>
+  <span className="ip-pl-legend">
+    <span><i className="is-train" />Training</span>
+    <span><i className="is-deload" />Lighter week</span>
+    <span><i className="is-now" />This week</span>
+    <span><i className="is-test" />Test day</span>
+    {own && <span><i className="is-own" />Own version</span>}
+  </span>
 );
 
 export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; onPick: (p: CalendarPick) => void }) {
+  const phone = useIsPhone();
   const qp = profile.quarterPlan;
   const own = new Set(weeksWithOwnRoutine(qp));
   return (
@@ -59,7 +67,7 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
                   aria-label={`Week ${w}, ${WEEKDAYS[i]}: ${label}`}
                   onClick={() => onPick({ week: w, weekday: i, days: keys })}
                 >
-                  {label}
+                  {phone && test ? "Test" : label}
                 </button>
               ) : <span key={i} className={cls} />;
             })}

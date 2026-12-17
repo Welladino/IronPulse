@@ -1,5 +1,6 @@
 /* Modal. Styles: ./Modal.css, loaded through src/styles/ui.css. */
 import React, { useEffect, useId, useState } from "react";
+import { useSheetDrag } from "../BottomSheet/useSheetDrag";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "../Button/Button";
@@ -38,6 +39,7 @@ export function Modal({
   children?: React.ReactNode;
 }) {
   const titleId = useId();
+  const { grab, dragStyle } = useSheetDrag(onClose);
   useEffect(() => {
     if (!open) return;
     openStack.push(titleId);
@@ -58,8 +60,8 @@ export function Modal({
   return createPortal(
     <div className={cx("ip-modal-wrap", open && "is-open")} aria-hidden={!open || undefined}>
       <div className={cx("ip-modal-scrim", stacked && "is-stacked")} onClick={onClose} />
-      <section className={cx("ip-modal", `ip-modal-${size}`, className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <span className="ip-modal-grab" aria-hidden />
+      <section style={dragStyle} className={cx("ip-modal", `ip-modal-${size}`, className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <span className="ip-modal-grab" {...grab} aria-hidden />
         <header className="ip-modal-head">
           <div>
             {eyebrow && <span className="ip-eyebrow">{eyebrow}</span>}

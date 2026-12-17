@@ -24,18 +24,20 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
 
   return (
     <>
-      <PlanCard title="Start week" sub="When week 1 begins, and where you are now">
+      <section className="ip-calendar-settings">
+        <h2>Start week</h2>
         <div className="ip-pl-grid2">
           <TextField label="Week 1 starts" type="date" value={startDate} onChange={(v) => v && setQp({ startDate: v })} />
           <Select block label="This week is" value={String(qp.currentWeek)} options={WEEKS.map((w) => ({ value: String(w), label: `Week ${w}`, hint: shortDate(weekStartDate(startDate, w)) }))} onChange={(v) => setQp({ currentWeek: Number(v) })} />
         </div>
-      </PlanCard>
+      </section>
 
-      <PlanCard
-        title="Your training days"
-        sub="Set on the Tracks page. Change a single day in the Routine step."
-        aside={<Button size="sm" variant="primary" iconRight={ArrowRight} onClick={onGoTracks}>Change days</Button>}
-      >
+      <section className="ip-calendar-settings">
+        <header>
+          <h2>Your training days</h2>
+          <Button size="sm" variant="primary" iconRight={ArrowRight} onClick={onGoTracks}>Change days</Button>
+        </header>
+        {!thisWeek.length && <p className="ip-pl-hint">Set weekdays in Tracks.</p>}
         <div className="ip-pl-tags">
           {[...thisWeek].sort((a, b) => (thisWeekdays[a.id] ?? 0) - (thisWeekdays[b.id] ?? 0)).map((d) => (
             <Tag key={d.id}>{WEEKDAYS[thisWeekdays[d.id] ?? 0]} · {d.dayName.replace(/^Day \d+:?\s*/, "") || "Day"}</Tag>
@@ -47,9 +49,10 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
             <button type="button" className="ip-pl-linkbtn" onClick={() => setQp({ weekMoves: { ...qp.weekMoves, [String(qp.currentWeek)]: {} } })}>Put them back</button>
           </p>
         )}
-      </PlanCard>
+      </section>
 
-      <PlanCard title="Phases" sub="How the work changes across the quarter. Change it on the Tracks page.">
+      <section className="ip-calendar-settings ip-calendar-phases">
+        <h2>Phases</h2>
         <div className="ip-pl-phtabs" style={{ gridTemplateColumns: qp.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
           {qp.phases.map((ph, i) => (
             <div key={ph.id} className="ip-pl-phtab" data-ph={ph.setsDelta < 0 ? "L" : (i % 6) + 1} style={{ cursor: "default" }}>
@@ -60,7 +63,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
             </div>
           ))}
         </div>
-      </PlanCard>
+      </section>
 
       <PlanCard
         title="Your 12 weeks"

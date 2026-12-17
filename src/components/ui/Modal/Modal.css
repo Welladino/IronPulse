@@ -20,12 +20,18 @@
 @media (max-width: 767px) {
   .ip-modal-wrap { padding: 0; place-items: end stretch; }
   .ip-modal-wrap { grid-template-columns: minmax(0, 1fr); }
-  .ip-modal { min-width: 0; max-width: none; max-height: 92dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; border-bottom: 0; transform: translateY(40px); }
-  .ip-modal-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 10px auto 0; }
+  .ip-modal { min-width: 0; max-width: none; max-height: 92dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; border-bottom: 0; transform: translateY(105%); }
+  .ip-modal-grab { display: grid; flex: none; place-items: center; height: 28px; margin-bottom: -8px; touch-action: none; }
+  .ip-modal-grab::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); }
   .ip-modal-head { padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); }
   .ip-modal-title { font-size: 24px; }
   .ip-modal-body { padding: var(--space-4) var(--space-5) var(--space-8); }
   .ip-modal-foot { padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+}
+/* Most dialogs mount already open, so a transition alone would skip the entrance. */
+@keyframes ip-modal-rise { from { transform: translateY(105%); } to { transform: none; } }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .ip-modal-wrap.is-open > .ip-modal { animation: ip-modal-rise 380ms cubic-bezier(.22, .8, .2, 1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ip-modal, .ip-modal-scrim { transition: none; }
@@ -99,6 +105,11 @@
 /* Settings: switching between the main page and the feedback page */
 .ip-set-view { display: grid; gap: var(--space-5); align-content: start; min-width: 0; animation: ip-set-in 260ms cubic-bezier(.2, .8, .2, 1); }
 @keyframes ip-set-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+/* Most dialogs mount already open, so a transition alone would skip the entrance. */
+@keyframes ip-modal-rise { from { transform: translateY(105%); } to { transform: none; } }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .ip-modal-wrap.is-open > .ip-modal { animation: ip-modal-rise 380ms cubic-bezier(.22, .8, .2, 1); }
+}
 @media (prefers-reduced-motion: reduce) { .ip-set-view { animation: none; } }
 /* The feedback entry: a full-width card that opens the feedback page. */
 .ip-set-fbcard { display: flex; align-items: center; gap: var(--space-4); width: 100%; padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms, background 160ms; }

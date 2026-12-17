@@ -22,4 +22,4 @@ button.ip-card[aria-pressed="true"] { box-shadow: var(--shadow-inset); }
 .ip-card-inset { background: var(--surface-2); box-shadow: none; border-color: transparent; }
 button.ip-card:hover { background: var(--card-hover); }
 button.ip-card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); border-color: transparent; }
-.ip-card .ip-stat { background: var(--surface-1); }
+.ip-card .ip-stat:not(.ip-stat-inset):not(.ip-stat-bare) { background: var(--surface-1); }

@@ -1,4 +1,4 @@
-/* Day preview: right panel of "Pick a day". Plan, recovery, this week and last time. Styles: ./Workout.css. */
+/* Day preview: session popup. Plan, recovery, this week and last time. Styles: ./Workout.css. */
 import React, { useMemo } from "react";
 import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, ListOrdered, PersonStanding, Watch } from "lucide-react";
 import { ExerciseDBItem, HealthData, LoggedWorkout, RoutineDay, WeightUnit } from "../../types";
@@ -41,7 +41,6 @@ export function DayPreviewPanel({
   setsDelta,
   alternatives,
   getLast,
-  when,
   actions,
   health,
   weekPlan,
@@ -59,8 +58,6 @@ export function DayPreviewPanel({
   /** Keys of other days that are fully recovered, suggested when this one isn't. */
   alternatives: string[];
   getLast: (exerciseId: string, name: string) => { weight: number; reps: number } | null;
-  /** When this day lands this week, e.g. "Today · Wed" or "Moved to Thu". */
-  when?: string;
   /** Buttons on the right of the section row, e.g. "Can't train today?". */
   actions?: React.ReactNode;
   /** Apple Watch data, for sleep / resting HR / HRV in the Ready? section. */
@@ -134,12 +131,6 @@ export function DayPreviewPanel({
   return (
     <div key={day?.id ?? "free"} className="ip-wk-fade ip-wk-pv">
       <div className="ip-wk-vhead ip-wk-phead">
-        <div className="ip-wk-phead-top">
-          <div>
-            <span className="ip-label">{day ? `Day preview${when ? ` · ${when}` : ""}` : "Freestyle"}</span>
-            <h2>{day ? `${dayKey} · ${shortName}` : "Choose as you go"}</h2>
-          </div>
-        </div>
         <div className="ip-wk-phead-row">
           <SectionNav items={sections} label="Jump to part of the day preview" />
           {day && actions && <div className="ip-wk-phead-acts">{actions}</div>}

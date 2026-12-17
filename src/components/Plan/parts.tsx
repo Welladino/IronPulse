@@ -1,5 +1,8 @@
 /* Small shared pieces for the Plan steps. Styles: ./Plan.css. */
-import React from "react";
+import React, { useCallback, useState } from "react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { useIsPhone } from "../../lib/useIsPhone";
+import { Button, Modal } from "../ui";
 import { cx } from "../ui/utils";
 
 /** An on/off switch. */
@@ -23,7 +26,8 @@ export function Banner({ tone, icon: Icon, title, children, actions }: { tone: "
 }
 
 /** A section of the Plan editor. */
-export function PlanCard({ title, sub, aside, children, footer, flush, className }: {
+export function PlanCard({ icon: Icon, title, sub, aside, children, footer, flush, className }: {
+  icon?: LucideIcon;
   title: React.ReactNode;
   sub?: React.ReactNode;
   aside?: React.ReactNode;
@@ -33,10 +37,30 @@ export function PlanCard({ title, sub, aside, children, footer, flush, className
   flush?: boolean;
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const phone = useIsPhone();
+  if (Icon && phone) {
+    return (
+      <>
+        <button type="button" className="ip-plan-subcard" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <span className="ip-plan-symbol"><Icon size={21} /></span>
+          <span className="ip-plan-copy"><b>{title}</b>{sub && <span>{sub}</span>}</span>
+          <ChevronRight size={17} aria-hidden />
+        </button>
+        <Modal open={open} onClose={close} title={title} size="lg" className="ip-plan-detail"
+          footer={<Button variant="primary" onClick={close}>Done</Button>}>
+          {aside && <div className="ip-plan-detail-actions">{aside}</div>}
+          <div className={cx("ip-pl-pc-b", flush && "is-flush", className)}>{children}</div>
+          {footer}
+        </Modal>
+      </>
+    );
+  }
   return (
     <section className={cx("ip-pl-pc", className)}>
       <header className="ip-pl-pc-h">
-        <div className="ip-pl-pc-t"><b>{title}</b>{sub && <span>{sub}</span>}</div>
+        <div className="ip-pl-pc-t"><b>{title}</b>{!Icon && sub && <span>{sub}</span>}</div>
         {aside && <div className="ip-pl-pc-aside">{aside}</div>}
       </header>
       <div className={cx("ip-pl-pc-b", flush && "is-flush")}>{children}</div>

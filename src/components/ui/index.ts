@@ -17,6 +17,7 @@ export { ProgressBar } from "./ProgressBar/ProgressBar";
 export { ListRow } from "./ListRow/ListRow";
 export { SegmentedControl } from "./SegmentedControl/SegmentedControl";
 export { TextField } from "./TextField/TextField";
+export { usePagination } from "./Pagination/usePagination";
 export { Pagination } from "./Pagination/Pagination";
 export { useTheme, ThemeToggle } from "./ThemeToggle/ThemeToggle";
 export type { Theme } from "./ThemeToggle/ThemeToggle";

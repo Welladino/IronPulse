@@ -1,10 +1,10 @@
-import { InfoFacts, InfoSection, PageInfo, Select, StatTile, Tiles } from "./ui";
+import "./Progress.css";
+import { PlanHero, PlanTile } from "./Plan/PlanHome";
+import { InfoFacts, InfoSection, PageInfo, Pagination, SegmentedControl, Select, StatTile, Tiles, usePagination } from "./ui";
 import { TestDaysCard } from "./TestDays/TestDaysCard";
 import React, { useMemo, useState } from "react";
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   Tooltip,
@@ -40,11 +40,24 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   profile,
   onUpdateProfile,
 }) => {
+  const sections = [
+    { id: "trends", title: "Trends", summary: "Volume and strength" },
+    { id: "history", title: "History", summary: `${profile.workoutHistory.length} workouts logged` },
+    { id: "tests", title: "Test days", summary: profile.testDays?.length ? `${profile.testDays.length} test days logged` : "Compare test results" },
+    { id: "watch", title: "Apple Watch", summary: profile.health ? "Sleep and recovery" : "Import health data" },
+  ] as const;
+  const [view, setView] = useState<typeof sections[number]["id"] | null>(null);
+  const activeSection = sections.find((section) => section.id === view);
+  const navigate = (id: typeof view) => {
+    setView(id);
+    window.scrollTo({ top: 0 });
+  };
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedExerciseName, setSelectedExerciseName] = useState<string>("");
 
   const history = profile.workoutHistory;
+  const workouts = usePagination(history, 5);
   const activePhase = getPhaseForWeek(profile.quarterPlan, profile.quarterPlan.currentWeek);
 
   // KPIs
@@ -86,14 +99,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     return { workoutsThisWeek, totalVolume, streak, comfortCounts };
   }, [history]);
 
-  // Weekly Volume by Muscle Group
+  const [volumeRange, setVolumeRange] = useState<"7" | "30" | "all">(
+    stats.workoutsThisWeek ? "7" : "all"
+  );
   const muscleVolumeData = useMemo(() => {
     const now = Date.now();
-    const sevenDaysMs = 7 * 86400000;
-    const recent = history.filter(
-      (w) => now - new Date(w.date).getTime() <= sevenDaysMs
+    const source = volumeRange === "all" ? history : history.filter(
+      (w) => now - Date.parse(w.date) <= Number(volumeRange) * 86400000
     );
-    const source = recent.length > 0 ? recent : history;
 
     const map = new Map<string, number>();
     for (const w of source) {
@@ -112,21 +125,24 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       .map(([muscle, volume]) => ({ muscle, volume }))
       .sort((a, b) => b.volume - a.volume)
       .slice(0, 8);
-  }, [history]);
+  }, [history, volumeRange]);
 
-  // Available exercises in history for 1RM chart
-  const loggedExerciseNames = useMemo(() => {
-    const set = new Set<string>();
-    history.forEach((w) => w.exercises.forEach((ex) => set.add(ex.exerciseName)));
-    return Array.from(set).sort();
-  }, [history]);
-
-  const activeExName = useMemo(() => {
-    if (selectedExerciseName && loggedExerciseNames.includes(selectedExerciseName)) {
-      return selectedExerciseName;
+  // Prefer a lift with enough data to plot, keeping all logged exercises selectable.
+  const { loggedExerciseNames, defaultExercise } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const workout of history) {
+      const weighted = new Set<string>();
+      for (const ex of workout.exercises) {
+        if (!counts.has(ex.exerciseName)) counts.set(ex.exerciseName, 0);
+        if (ex.sets.some((set) => set.completed && set.weight > 0)) weighted.add(ex.exerciseName);
+      }
+      for (const name of weighted) counts.set(name, (counts.get(name) ?? 0) + 1);
     }
-    return loggedExerciseNames[0] ?? "";
-  }, [selectedExerciseName, loggedExerciseNames]);
+    const names = [...counts.keys()].sort();
+    const best = names.reduce((a, b) => (counts.get(b) ?? 0) > (counts.get(a) ?? 0) ? b : a, names[0] ?? "");
+    return { loggedExerciseNames: names, defaultExercise: best };
+  }, [history]);
+  const activeExName = loggedExerciseNames.includes(selectedExerciseName) ? selectedExerciseName : defaultExercise;
 
   // 1RM & Top Weight progression
   const progressionData = useMemo(() => {
@@ -209,7 +225,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   };
 
   return (
-    <div className="space-y-7">
+    <div className="ip-progress">
       <PageInfo eyebrow={`Week ${profile.quarterPlan.currentWeek} of 12 · ${activePhase.name}`} title="Progress">
         <InfoSection label="Athlete">
           <InfoFacts
@@ -223,7 +239,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </InfoSection>
         <InfoSection label="What this page is for">
           <p>How your training is going: sessions this week, total volume, your streak and how many sessions were pain-free.</p>
-          <p>The charts below track volume and strength over time, and your recent sessions are listed at the bottom.</p>
+          <p>Trends shows volume and strength. Open History to review or edit workouts, Test days to compare results, or Watch to manage Apple Watch data.</p>
         </InfoSection>
         {history.length === 0 && (
           <InfoSection label="No history yet">
@@ -232,103 +248,86 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         )}
       </PageInfo>
 
-      <Tiles>
-        <StatTile size="xl" label="Sessions this week" value={stats.workoutsThisWeek} />
-        <StatTile label="Total volume" value={stats.totalVolume.toLocaleString()} unit={profile.unit} />
-        <StatTile tone="ember" label="Active streak" value={stats.streak} unit={stats.streak === 1 ? "session" : "sessions"} />
-        <StatTile
-          label="Pain-free sessions"
-          value={history.length > 0 ? `${Math.round((stats.comfortCounts.painFree / history.length) * 100)}%` : "—"}
-          delta={stats.comfortCounts.flared > 0 ? `${stats.comfortCounts.flared} flared` : undefined}
-          trend="down"
-        />
-      </Tiles>
+      <PlanHero title={activeSection?.title ?? "Progress"} backLabel="Progress"
+        onBack={view ? () => navigate(null) : undefined} context={profile.quarterPlan.title || "Training overview"}
+        week={profile.quarterPlan.currentWeek} phase={activePhase.name} />
 
-      <TestDaysCard profile={profile} />
+      {!view && <>
+        <Tiles>
+          <StatTile label="Sessions · 7 days" value={stats.workoutsThisWeek} note={`${history.length} logged in total`} />
+          <StatTile label="Total volume" value={stats.totalVolume.toLocaleString()} unit={profile.unit} note="All workouts" />
+          <StatTile label="Active streak" value={stats.streak} unit={stats.streak === 1 ? "session" : "sessions"} note="Up to 4 days apart" />
+          <StatTile
+            label="Pain-free sessions"
+            value={history.length > 0 ? `${Math.round((stats.comfortCounts.painFree / history.length) * 100)}%` : "—"}
+            note={history.length ? `${stats.comfortCounts.painFree} of ${history.length} sessions` : undefined}
+            delta={stats.comfortCounts.flared > 0 ? `${stats.comfortCounts.flared} flared` : undefined}
+            trend="down"
+          />
+        </Tiles>
 
-      <HealthCard profile={profile} onUpdateProfile={onUpdateProfile} />
+        <nav className="ip-plan-grid" aria-label="Progress sections">
+          {sections.map(({ id, title, summary }) => (
+            <PlanTile key={id} id={id} title={title} summary={[summary]} state="done" onOpen={() => navigate(id)} />
+          ))}
+        </nav>
+      </>}
 
-      {/* Charts */}
-      {history.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Chart 1: Weekly Volume by Muscle Group */}
-          <section className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-white">
-                Volume by Muscle Group ({profile.unit})
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                {stats.workoutsThisWeek > 0 ? "Last 7 days" : "All logged workouts"}
-              </p>
-            </div>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={muscleVolumeData} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-                  <XAxis
-                    dataKey="muscle"
-                    stroke="#a1a1aa"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    stroke="#a1a1aa"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#18181b",
-                      borderColor: "#3f3f46",
-                      borderRadius: "12px",
-                      color: "#f4f4f5",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Bar dataKey="volume" name={`Volume (${profile.unit})`} fill="#a3e635" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+      <div hidden={view !== "tests"}><TestDaysCard profile={profile} /></div>
+      <div hidden={view !== "watch"}><HealthCard profile={profile} onUpdateProfile={onUpdateProfile} /></div>
+
+      {view === "trends" && (history.length > 0 ? (
+        <div className="ip-progress-trends">
+          <section className="ip-progress-card">
+            <header>
+              <h2>Volume by muscle group</h2>
+              <p>Weight × reps for completed sets · {profile.unit}</p>
+            </header>
+            <SegmentedControl label="Volume period" block value={volumeRange} onChange={setVolumeRange}
+              options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "all", label: "All time" }]} />
+            {muscleVolumeData.length ? (
+              <ol className="ip-volume-list">
+                {muscleVolumeData.map(({ muscle, volume }) => (
+                  <li key={muscle}>
+                    <span>{muscle}</span>
+                    <span className="ip-volume-track" aria-hidden="true">
+                      <span style={{ width: `${100 * volume / (muscleVolumeData[0].volume || 1)}%` }} />
+                    </span>
+                    <b>{volume.toLocaleString()}</b>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="ip-muted">No weighted sets in this period.</p>}
           </section>
 
-          {/* Chart 2: Estimated 1RM / Top Set Weight */}
-          <section className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-white">
-                  Strength Progression ({profile.unit})
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Estimated 1RM & Top Set Weight
-                </p>
-              </div>
+          <section className="ip-progress-card">
+            <header>
+              <h2>Strength progression</h2>
+              <p>Estimated one-rep max and heaviest set · {profile.unit}</p>
+            </header>
+            <Select
+              label="Exercise for the strength chart"
+              hideLabel
+              className="ip-db-exsel"
+              value={activeExName || null}
+              onChange={setSelectedExerciseName}
+              options={loggedExerciseNames.map((name) => ({ value: name, label: name }))}
+            />
 
-              <Select
-                label="Exercise for the strength chart"
-                hideLabel
-                className="ip-db-exsel"
-                value={activeExName || null}
-                onChange={setSelectedExerciseName}
-                options={loggedExerciseNames.map((name) => ({ value: name, label: name }))}
-              />
-            </div>
-
-            <div className="h-64 w-full">
+            <div className="ip-progress-line">
               {progressionData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={progressionData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
                     <XAxis
                       dataKey="date"
-                      stroke="#a1a1aa"
+                      stroke="var(--ink-muted)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      stroke="#a1a1aa"
+                      stroke="var(--ink-muted)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -336,10 +335,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#18181b",
-                        borderColor: "#3f3f46",
+                        backgroundColor: "var(--card)",
+                        borderColor: "var(--line-strong)",
                         borderRadius: "12px",
-                        color: "#f4f4f5",
+                        color: "var(--ink)",
                         fontSize: "12px",
                       }}
                     />
@@ -348,17 +347,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       type="monotone"
                       dataKey="est1RM"
                       name={`Est. 1RM (${profile.unit})`}
-                      stroke="#a3e635"
+                      stroke="var(--volt-ink)"
                       strokeWidth={2.5}
-                      dot={{ r: 4, fill: "#a3e635" }}
+                      dot={{ r: 4, fill: "var(--volt-ink)" }}
                     />
                     <Line
                       type="monotone"
                       dataKey="topWeight"
                       name={`Top Set (${profile.unit})`}
-                      stroke="#38bdf8"
+                      stroke="var(--blue)"
                       strokeWidth={2}
-                      dot={{ r: 3.5, fill: "#38bdf8" }}
+                      dot={{ r: 3.5, fill: "var(--blue)" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -376,14 +375,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             Complete a workout or load demo history to visualize volume and 1RM progression.
           </p>
         </div>
-      )}
+      ))}
 
       {/* Editable Recent Workout History */}
-      <section className="bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between">
+      <section hidden={view !== "history"} className="ip-progress-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-white">Recent Workout History</h2>
-          <span className="text-xs font-mono-num text-zinc-400">
-            {history.length} total
+          <span aria-live="polite" className="text-xs font-mono-num text-zinc-400">
+            {workouts.pages > 1 ? `${workouts.start}–${workouts.end} of ${history.length}` : `${history.length} total`}
           </span>
         </div>
 
@@ -393,7 +392,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
         ) : (
           <div className="divide-y divide-zinc-800">
-            {history.map((w: LoggedWorkout) => {
+            {workouts.items.map((w: LoggedWorkout) => {
               const isExpanded = expandedId === w.id;
               const isEditing = editingId === w.id;
               const comfort = w.jointComfort ?? "Pain-Free";
@@ -410,7 +409,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : w.id)}
-                      className="flex-1 min-h-[44px] text-left flex items-center justify-between gap-3"
+                      aria-expanded={isExpanded}
+                      className="flex-1 min-w-0 min-h-[44px] text-left flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="font-semibold text-white text-sm sm:text-base truncate">
@@ -566,6 +566,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             })}
           </div>
         )}
+        <Pagination label="Workout history pages" page={workouts.page} pages={workouts.pages}
+          onChange={(page) => {
+            if (page === workouts.page) return;
+            setEditingId(null);
+            setExpandedId(null);
+            workouts.setPage(page);
+          }} />
       </section>
     </div>
   );

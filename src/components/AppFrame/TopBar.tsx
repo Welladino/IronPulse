@@ -19,7 +19,7 @@ export function Brand() {
 export function TopBar({
   active, title, navOpen, setNavOpen, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onOpenProfile, onSignOut, signOutLabel,
 }: {
-  active: TabId; title: string; navOpen: boolean; setNavOpen: (o: boolean) => void; planSub: PlanSubTab;
+  active: TabId; title: string; navOpen: boolean; setNavOpen: (o: boolean) => void; planSub: PlanSubTab | null;
   onSelect: (t: TabId) => void; onSelectPlanSub: (s: PlanSubTab) => void; profileName: string; profileMeta: string; onOpenProfile: () => void;
   onSignOut: () => void; signOutLabel?: string;
 }) {

@@ -30,17 +30,17 @@ export function BodyCard({ profile, onUpdate }: { profile: UserProfile; onUpdate
   return (
     <>
       <PlanCard
-        title="Body and build"
+        icon={Ruler} title="Body and build"
         sub={n.entry ? `Optional · measured ${shortDate(n.entry.date)} · helps pick exercises` : "Optional · a tape measure and scales, about 5 minutes"}
         aside={<Button size="sm" variant="primary" icon={Ruler} onClick={() => setOpen(true)}>{has ? "Update" : "Add"}</Button>}
       >
         {has ? (
           <>
-            <div className="ip-pl-body-tiles">
-              <StatTile size="sm" variant="inset" label="Weight" value={n.entry?.weightKg ? round1(toWeightUnit(n.entry.weightKg, u)) : "–"} unit={n.entry?.weightKg ? u : undefined} />
-              <StatTile size="sm" variant="inset" label={<Term id="whtr">Waist ÷ height</Term>} value={n.whtr ? n.whtr.toFixed(2) : "–"} note={n.whtr ? whtrLabel(n.whtr) : "Needs waist and height"} />
-              <StatTile size="sm" variant="inset" label={<Term id="body-fat">Body fat</Term>} value={n.bodyFat ? `~${Math.round(n.bodyFat)}` : "–"} unit={n.bodyFat ? "%" : undefined} note={n.bodyFat ? "Tape estimate" : "Needs neck too"} />
-              <StatTile size="sm" variant="inset" label={<Term id="ffmi">FFMI</Term>} value={n.ffmi ? n.ffmi.toFixed(1) : "–"} note={n.leanKg ? `Lean mass ${round1(toWeightUnit(n.leanKg, u))} ${u}` : undefined} />
+            <div className="ip-tiles">
+              <StatTile label="Weight" value={n.entry?.weightKg ? round1(toWeightUnit(n.entry.weightKg, u)) : "–"} unit={n.entry?.weightKg ? u : undefined} />
+              <StatTile label={<Term id="whtr">Waist ÷ height</Term>} value={n.whtr ? n.whtr.toFixed(2) : "–"} note={n.whtr ? whtrLabel(n.whtr) : "Needs waist and height"} />
+              <StatTile label={<Term id="body-fat">Body fat</Term>} value={n.bodyFat ? `~${Math.round(n.bodyFat)}` : "–"} unit={n.bodyFat ? "%" : undefined} note={n.bodyFat ? "Tape estimate" : "Needs neck too"} />
+              <StatTile label={<Term id="ffmi">FFMI</Term>} value={n.ffmi ? n.ffmi.toFixed(1) : "–"} note={n.leanKg ? `Lean mass ${round1(toWeightUnit(n.leanKg, u))} ${u}` : undefined} />
             </div>
             {notes.length > 0 && <div className="ip-pl-body-uses">{notes.map((t) => <Tag key={t}>{t}</Tag>)}</div>}
           </>
@@ -132,11 +132,11 @@ function BodyModal({ open, onClose, profile, onUpdate }: { open: boolean; onClos
             <SegmentedControl<BodySex | ""> block label="Body-fat formula" value={draft.sex} onChange={set("sex")} options={[{ value: "male", label: "Male" }, { value: "female", label: "Female" }]} />
           </div>
           {draft.sex === "female" && <TextField numeric label={`Hips (${lu})`} tip="Around the widest part of your bottom, feet together." value={draft.hip} onChange={set("hip")} />}
-          <div className="ip-pl-body-tiles">
-            <StatTile size="sm" variant="inset" label={<Term id="whtr">Waist ÷ height</Term>} value={whtr ? whtr.toFixed(2) : "–"} note={whtr ? whtrLabel(whtr) : undefined} />
-            <StatTile size="sm" variant="inset" label={<Term id="body-fat">Body fat</Term>} value={bf ? `~${Math.round(bf)}` : "–"} unit={bf ? "%" : undefined} note={bf ? "±3–4%" : undefined} />
-            <StatTile size="sm" variant="inset" label={<Term id="lean-mass">Lean mass</Term>} value={lean ? round1(toWeightUnit(lean, u)) : "–"} unit={lean ? u : undefined} />
-            <StatTile size="sm" variant="inset" label={<Term id="ffmi">FFMI</Term>} value={ffmi ? ffmi.toFixed(1) : "–"} />
+          <div className="ip-tiles">
+            <StatTile label={<Term id="whtr">Waist ÷ height</Term>} value={whtr ? whtr.toFixed(2) : "–"} note={whtr ? whtrLabel(whtr) : undefined} />
+            <StatTile label={<Term id="body-fat">Body fat</Term>} value={bf ? `~${Math.round(bf)}` : "–"} unit={bf ? "%" : undefined} note={bf ? "±3–4%" : undefined} />
+            <StatTile label={<Term id="lean-mass">Lean mass</Term>} value={lean ? round1(toWeightUnit(lean, u)) : "–"} unit={lean ? u : undefined} />
+            <StatTile label={<Term id="ffmi">FFMI</Term>} value={ffmi ? ffmi.toFixed(1) : "–"} />
           </div>
           <p className="ip-pl-hint">Estimates from a tape measure, not medical advice.</p>
         </>
@@ -226,24 +226,32 @@ export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUp
   return (
     <>
       <PlanCard
-        title="Movement"
+        icon={PersonStanding} title="Movement"
         sub={latest
           ? `${limited} limited · checked ${shortDate(latest.date)}${due ? " · new phase, worth checking again" : " · check again when a phase starts"}`
           : `Optional · ${MOVEMENT_TESTS.length} checks at home, about 10 minutes, no gear`}
-        aside={<Button size="sm" variant={!latest || due ? "primary" : "secondary"} icon={PersonStanding} onClick={() => setOpen(true)}>{latest ? "Check again" : "Check now"}</Button>}
-        flush
+        aside={<Button size="sm" variant="primary" icon={PersonStanding} onClick={() => setOpen(true)}>{latest ? "Check again" : "Check now"}</Button>}
       >
         {latest ? (
-          <div>
-            {MOVEMENT_TESTS.map((t) => {
-              const r = latest.results[t.id];
-              const lim = isLimited(t, r);
+          <div className="ip-movement-results">
+            <p className="ip-pl-hint">Checked {shortDate(latest.date)} · {due ? "A new phase has started. Check again when ready." : "Limited movements guide your warm-ups."}</p>
+            {([
+              { status: true, title: "Limited", tone: "limited" },
+              { status: false, title: "OK", tone: "ok" },
+              { status: null, title: "Not done", tone: "pending" },
+            ] as const).map(({ status, title, tone }) => {
+              const checks = MOVEMENT_TESTS.filter((t) => isLimited(t, latest.results[t.id]) === status);
+              if (!checks.length) return null;
               return (
-                <div key={t.id} className="ip-pl-move">
-                  <div><b>{t.name}</b><small>{t.what}</small></div>
-                  <span className="ip-pl-move-v">{formatResult(t, r, profile.unit, lu)}</span>
-                  {lim === null ? <Tag>Not done</Tag> : lim ? <Tag tone="recover">Limited</Tag> : <Tag tone="ready">OK</Tag>}
-                </div>
+                <section key={tone} data-result={tone}>
+                  <h3>{title} · {checks.length}</h3>
+                  {checks.map((t) => (
+                    <div key={t.id} className="ip-pl-move">
+                      <div><b>{t.name}</b><small>{t.what}</small></div>
+                      <span className="ip-pl-move-v">{formatResult(t, latest.results[t.id], profile.unit, lu)}</span>
+                    </div>
+                  ))}
+                </section>
               );
             })}
           </div>

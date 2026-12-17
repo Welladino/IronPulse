@@ -5,3 +5,10 @@
 .ip-pager-pages button[aria-current="page"] { background: var(--ink); color: var(--bg); box-shadow: none; }
 .ip-pager-pages button { background: transparent; box-shadow: none; border: 1px solid var(--line); }
 .ip-pager-pages button[aria-current="page"] { border-color: var(--ink); }
+.ip-pager { container-type: inline-size; }
+.ip-pager-count { display: none; font: 700 13px var(--font-mono); color: var(--ink-muted); }
+@container (max-width: 540px) {
+  .ip-pager-pages { display: none; }
+  .ip-pager-count { display: inline; }
+  .ip-pager .ip-btn { min-height: 44px; padding-inline: 10px; }
+}

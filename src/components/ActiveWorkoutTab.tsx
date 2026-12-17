@@ -1,4 +1,4 @@
-import { PanelRail } from "./PanelRail";
+import { PlanHero } from "./Plan/PlanHome";
 import { aiParseLog } from "../ai/client";
 import React, { useCallback, useEffect, useState } from "react";
 import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Loader2, Play, PlayCircle, Plus, Send, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
@@ -22,7 +22,7 @@ import {
 import { calculateVolume, getPhaseForWeek, uid } from "../lib/storage";
 import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
-import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Tag, TermText, cx, useToast } from "./ui";
+import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, StatTile, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
 import { WEEKDAYS, isoDate, nextMonday, weekSessions, scheduleForWeek, sessionOffset, todayWeekday, weekStartDate, weekdaysFor } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
@@ -101,10 +101,10 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const [viewWeek, setViewWeek] = useState<number | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetKind>(null);
-  // Phone only: the day preview or the form demo, shown in a sheet from the bottom.
   const phone = useIsPhone();
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [phoneSheet, setPhoneSheet] = useState<"preview" | "form" | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const closePreview = useCallback(() => setPreviewOpen(false), []);
+  const [phoneSheet, setPhoneSheet] = useState<"form" | null>(null);
   const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
   const [now, setNow] = useState(() => Date.now());
 
@@ -824,12 +824,12 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     // The main button: start the picked day, resume the session, or ask before replacing it.
     const startButton = session ? (
       pickedId === sessionDayId ? (
-        <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePhoneSheet(); }}>Resume session</Button>
+        <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePreview(); }}>Resume session</Button>
       ) : (
-        <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); setPanelOpen(true); toggleSheet("replace"); }} aria-pressed={sheet === "replace" ? "true" : "false"}>{pickedLabel}</Button>
+        <Button variant="primary" icon={Play} onClick={() => { closePreview(); setSheet("replace"); }} aria-haspopup="dialog">{pickedLabel}</Button>
       )
     ) : (
-      <Button variant="primary" icon={Play} onClick={() => { closePhoneSheet(); startPicked(); }}>{pickedLabel}</Button>
+      <Button variant="primary" icon={Play} onClick={() => { closePreview(); startPicked(); }}>{pickedLabel}</Button>
     );
 
     return (
@@ -843,184 +843,152 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           </InfoSection>
         </PageInfo>
 
-        <WorkoutSplit
-          panelOpen={panelOpen}
-          rail={
-            <PanelRail label="Workout" panel="workout-controls" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
-              {orderedDays.map((day) => (
-                <button key={day.id} type="button" aria-current={day.id === pickedId}
-                  title={`${dayKey(day)} · ${stripDayPrefix(day.dayName)} · ${dayMinutes(day)} min`}
-                  aria-label={`${dayKey(day)} ${stripDayPrefix(day.dayName)}`} onClick={() => setPreviewDayId(day.id)}>
-                  {dayKey(day)}
-                </button>
-              ))}
-              {!otherWeek && <button type="button" title="Freestyle" aria-label="Freestyle" aria-current={pickedId === "free"} onClick={() => setPreviewDayId("free")}><Plus size={19} /></button>}
-              {routineDays.length > 0 && <button type="button" title="12-week calendar" aria-label="12-week calendar" onClick={() => setCalOpen(true)}><CalendarDays size={19} /></button>}
-              {otherWeek && <button type="button" title="Back to current week" aria-label="Back to current week" onClick={() => { setViewWeek(null); setPreviewDayId(null); }}><Undo2 size={19} /></button>}
-            </PanelRail>
-          }
-          head={
-            <>
-              <span className="ip-label">Workout · Week {shownWeek} of 12{otherWeek && ` · this is week ${currentWeek}`}</span>
-              <h1>{otherWeek ? `Week ${shownWeek}` : "Pick a day"}</h1>
-              <div className="ip-wk-ctx">
-                <span><TermText text={activePhase.name} /></span>
-                <span><TermText text={activePhase.intensityGuidance} /></span>
-              </div>
-              {otherWeek && <p className="ip-wk-note-s">This isn't the current week. A session you start here is logged as week {shownWeek}, with its phase.</p>}
-              {routineDays.length > 0 && (
-                <span className="ip-wk-headbtns">
-                  <Button size="sm" icon={CalendarDays} onClick={() => setCalOpen(true)}>12-week calendar</Button>
-                  {otherWeek && <Button size="sm" icon={Undo2} onClick={() => { setViewWeek(null); setPreviewDayId(null); }}>Back to week {currentWeek}</Button>}
+        <div className={cx("ip-plan-home ip-wk-picker", phone && "is-phone")}>
+          <PlanHero context={otherWeek ? `Workout · Currently week ${currentWeek}` : "Workout"}
+            title={otherWeek ? `Week ${shownWeek}` : "Pick a day"} week={shownWeek} phase={activePhase.name} phaseTerms />
+          <div className="ip-wk-picker-tools">
+            <div className="ip-wk-ctx">
+              <span><TermText text={activePhase.intensityGuidance} /></span>
+            </div>
+            {otherWeek && <p className="ip-wk-note-s">This isn't the current week. A session you start here is logged as week {shownWeek}, with its phase.</p>}
+            {routineDays.length > 0 && (
+              <span className="ip-wk-headbtns">
+                <Button size="sm" icon={CalendarDays} onClick={() => setCalOpen(true)}>12-week calendar</Button>
+                {otherWeek && <Button size="sm" icon={Undo2} onClick={() => { setViewWeek(null); setPreviewDayId(null); }}>Back to week {currentWeek}</Button>}
+              </span>
+            )}
+            <Modal open={calOpen} onClose={() => setCalOpen(false)} size="lg" eyebrow="Workout" title="Your 12 weeks">
+              {LEGEND(false)}
+              <PlanCalendarGrid
+                profile={profile}
+                onPick={(p) => {
+                  setCalOpen(false);
+                  setViewWeek(p.week === currentWeek ? null : p.week);
+                  setPreviewDayId(p.days[0].day.id);
+                  setPreviewOpen(true);
+                }}
+              />
+              <p className="ip-pl-hint">Choose a day to preview its movements and switch to that week.</p>
+            </Modal>
+          </div>
+          <div className="ip-wk-cards">
+            {session && inProgress && (
+              <div className="ip-wk-resume">
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b>In progress: {stripDayPrefix(session.dayName)}</b>
+                  {inProgress.done} of {inProgress.total} sets done
                 </span>
-              )}
-              <Modal open={calOpen} onClose={() => setCalOpen(false)} size="lg" eyebrow="Workout" title="Your 12 weeks">
-                {LEGEND(false)}
-                <PlanCalendarGrid
-                  profile={profile}
-                  onPick={(p) => {
-                    setCalOpen(false);
-                    setViewWeek(p.week === currentWeek ? null : p.week);
-                    setPreviewDayId(p.days[0].day.id);
-                    if (phone) setPhoneSheet("preview");
-                  }}
-                />
-                <p className="ip-pl-hint">Tap a day to show that week here, with the day's movements on the right.</p>
-              </Modal>
-            </>
-          }
-          list={
-            <>
-              {session && inProgress && (
-                <div className="ip-wk-resume">
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <b>In progress: {stripDayPrefix(session.dayName)}</b>
-                    {inProgress.done} of {inProgress.total} sets done
+                <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
+              </div>
+            )}
+            {routineDays.length === 0 && (
+              <div className="ip-wk-empty">
+                <b style={{ color: "var(--ink)" }}>No training days yet</b>
+                <span>Build your week on the Plan page, or start a freestyle session.</span>
+              </div>
+            )}
+            {orderedDays.map((day) => {
+              const t = tallyDay(day);
+              const when = whenOf(day);
+              const top = Object.entries(t.primary).sort((a, b) => b[1] - a[1]).slice(0, 4);
+              return (
+                <button key={day.id} type="button" className="ip-wk-day" aria-haspopup="dialog" aria-pressed={pickedId === day.id ? "true" : "false"} onClick={() => { setPreviewDayId(day.id); setPreviewOpen(true); }}>
+                  <span className="ip-wk-day-k">{dayKey(day)}</span>
+                  <span style={{ minWidth: 0 }}>
+                    {when.text && <span className={cx("ip-wk-when", when.tone && `is-${when.tone}`)}>{when.text}</span>}
+                    <b>{stripDayPrefix(day.dayName)}</b>
+                    <span className="ip-wk-meta">{day.exercises.length} movements · {daySets(day)} sets · ~{dayMinutes(day)} min</span>
+                    {top.length > 0 && <span className="ip-wk-tags">{top.map(([m]) => <span key={m}>{formatMuscleName(m)}</span>)}</span>}
                   </span>
-                  <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
-                </div>
-              )}
-              {routineDays.length === 0 && (
-                <div className="ip-wk-empty">
-                  <b style={{ color: "var(--ink)" }}>No training days yet</b>
-                  <span>Build your week on the Plan page, or start a freestyle session.</span>
-                </div>
-              )}
-              {orderedDays.map((day) => {
-                const t = tallyDay(day);
-                const when = whenOf(day);
-                const top = Object.entries(t.primary).sort((a, b) => b[1] - a[1]).slice(0, 4);
-                return (
-                  <button key={day.id} type="button" className="ip-wk-day" aria-pressed={pickedId === day.id ? "true" : "false"} onClick={() => { setPreviewDayId(day.id); if (phone) setPhoneSheet("preview"); }}>
-                    <span className="ip-wk-day-k">{dayKey(day)}</span>
-                    <span style={{ minWidth: 0 }}>
-                      {when.text && <span className={cx("ip-wk-when", when.tone && `is-${when.tone}`)}>{when.text}</span>}
-                      <b>{stripDayPrefix(day.dayName)}</b>
-                      <span className="ip-wk-meta">{day.exercises.length} movements · {daySets(day)} sets · ~{dayMinutes(day)} min</span>
-                      {top.length > 0 && <span className="ip-wk-tags">{top.map(([m]) => <span key={m}>{formatMuscleName(m)}</span>)}</span>}
-                    </span>
-                    <span className="ip-wk-day-side">
-                      {day.id === upNextId && !otherWeek && <Tag tone="volt">Up next</Tag>}
-                      <Tag tone={recoveryOf(day)} dot>{RECOVERY_LABEL[recoveryOf(day)]}</Tag>
-                      <span>{lastDone(day)}</span>
-                    </span>
-                  </button>
-                );
-              })}
-              {!otherWeek && (
-              <button type="button" className="ip-wk-day ip-wk-day-free" aria-pressed={pickedId === "free" ? "true" : "false"} onClick={() => { setPreviewDayId("free"); if (phone) setPhoneSheet("preview"); }}>
+                  <span className="ip-wk-day-side">
+                    {day.id === upNextId && !otherWeek && <Tag tone="volt">Up next</Tag>}
+                    <Tag tone={recoveryOf(day)} dot>{RECOVERY_LABEL[recoveryOf(day)]}</Tag>
+                    <span>{lastDone(day)}</span>
+                  </span>
+                </button>
+              );
+            })}
+            {!otherWeek && (
+              <button type="button" className="ip-wk-day ip-wk-day-free" aria-haspopup="dialog" aria-pressed={pickedId === "free" ? "true" : "false"} onClick={() => { setPreviewDayId("free"); setPreviewOpen(true); }}>
                 <span className="ip-wk-day-k"><Plus aria-hidden /></span>
                 <span><b>Freestyle</b><span className="ip-wk-meta">Choose movements as you go</span></span>
               </button>
-              )}
-            </>
-          }
-          sheet={
-            <ToolSheet
-              open={sheet === "discard" || sheet === "replace"}
-              title={sheet === "replace" ? `${pickedLabel} instead?` : "Discard this session?"}
-              onClose={closeSheet}
-            >
-              {sheet === "replace" ? (
-                <>
-                  <p>
-                    Your session in progress ({inProgress?.done ?? 0} of {inProgress?.total ?? 0} sets done) will be discarded
-                    and {pickedDay ? stripDayPrefix(pickedDay.dayName) : "an empty freestyle session"} starts in its place.
-                  </p>
-                  <div className="ip-wk-row">
-                    <Button variant="primary" icon={Play} onClick={startPicked}>{pickedLabel}</Button>
-                    <Button variant="ghost" onClick={closeSheet}>Keep current session</Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p>The sets you logged in this session will be lost. Your plan is not changed.</p>
-                  <div className="ip-wk-row">
-                    <Button variant="danger" icon={Trash2} onClick={() => { handleDiscardSession(); closeSheet(); }}>Discard session</Button>
-                    <Button variant="ghost" onClick={closeSheet}>Keep it</Button>
-                  </div>
-                </>
-              )}
-            </ToolSheet>
-          }
-          bar={
-            session ? (
+            )}
+          </div>
+          <Modal open={sheet === "discard" || sheet === "replace"} onClose={closeSheet}
+            title={sheet === "replace" ? `${pickedLabel} instead?` : "Discard this session?"}>
+            {sheet === "replace" ? (
               <>
-                <Button variant="danger-ghost" icon={Trash2} onClick={() => { setPanelOpen(true); toggleSheet("discard"); }} aria-pressed={sheet === "discard" ? "true" : "false"}>Discard</Button>
-                <span className="ip-wk-grow" />
-                {startButton}
+                <p>
+                  Your session in progress ({inProgress?.done ?? 0} of {inProgress?.total ?? 0} sets done) will be discarded
+                  and {pickedDay ? stripDayPrefix(pickedDay.dayName) : "an empty freestyle session"} starts in its place.
+                </p>
+                <div className="ip-wk-row">
+                  <Button variant="primary" icon={Play} onClick={startPicked}>{pickedLabel}</Button>
+                  <Button variant="ghost" onClick={closeSheet}>Keep current session</Button>
+                </div>
               </>
             ) : (
               <>
+                <p>The sets you logged in this session will be lost. Your plan is not changed.</p>
+                <div className="ip-wk-row">
+                  <Button variant="danger" icon={Trash2} onClick={() => { handleDiscardSession(); closeSheet(); }}>Discard session</Button>
+                  <Button variant="ghost" onClick={closeSheet}>Keep it</Button>
+                </div>
+              </>
+            )}
+          </Modal>
+          <footer className="ip-wk-pin">
+            <div className="ip-wk-bar">
+              {session ? (
+                <Button variant="danger-ghost" icon={Trash2} onClick={() => setSheet("discard")} aria-haspopup="dialog">Discard</Button>
+              ) : (
                 <span className="ip-wk-sum">
                   {pickedDay ? `${pickedDay.exercises.length} movements · ~${dayMinutes(pickedDay)} min` : "Empty session, add as you go"}
                 </span>
-                {startButton}
-              </>
-            )
-          }
-          previewFooter
-          rightKey={pickedId}
-          phoneSheetOpen={phoneSheet === "preview"}
-          onPhoneSheetClose={closePhoneSheet}
-          phoneSheetFoot={<>{pickedDay && dayActions}<span className="ip-wk-grow" />{startButton}</>}
-          right={(
-            <>
-              <DayPreviewPanel
-                day={pickedDay}
-                dayKey={pickedDay ? dayKey(pickedDay) : "+"}
-                minutes={pickedDay ? dayMinutes(pickedDay) : 0}
-                history={profile.workoutHistory}
-                exerciseMap={exerciseMap}
-                unit={profile.unit}
-                setsDelta={activePhase.setsDelta}
-                alternatives={readyAlternatives}
-                getLast={getLastLoggedForExercise}
-                health={profile.health}
-                when={pickedDay ? whenOf(pickedDay).text || undefined : undefined}
-                weekPlan={weekPlan}
-                pickedAt={pickedDay && typeof schedule[pickedDay.id] === "number" ? (schedule[pickedDay.id] as number) : undefined}
-                otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
-                actions={phone ? undefined : dayActions}
-              />
-              <MoveSessionModal
-                open={moveOpen}
-                onClose={() => setMoveOpen(false)}
-                days={routineDays}
-                schedule={schedule}
-                dayId={pickedDay?.id ?? null}
-                today={today}
-                doneIds={doneIds}
-                onApply={applyMove}
-                onShorter={pickedDay && !pickedDay.exercises.some((e) => e.testId) ? () => {
-                  setMoveOpen(false);
-                  const main = pickedDay.exercises.filter((e) => (e.section ?? "main") === "main").slice(0, 4);
-                  handleStartDay({ ...pickedDay, exercises: (main.length ? main : pickedDay.exercises.slice(0, 4)).map((e) => ({ ...e, targetSets: Math.max(2, e.targetSets - 1) })) });
-                } : undefined}
-              />
-            </>
-          )}
-        />
+              )}
+              {session && <span className="ip-wk-grow" />}
+              {startButton}
+            </div>
+          </footer>
+          <Modal open={previewOpen} onClose={closePreview} size="lg" className="ip-wk-preview"
+            eyebrow={pickedDay ? [`Week ${shownWeek}`, whenOf(pickedDay).text].filter(Boolean).join(" · ") : "Freestyle"}
+            title={pickedDay ? `${dayKey(pickedDay)} · ${stripDayPrefix(pickedDay.dayName)}` : "Choose as you go"}
+            footer={<>{phone && dayActions}{startButton}</>}>
+            <DayPreviewPanel
+              day={pickedDay}
+              dayKey={pickedDay ? dayKey(pickedDay) : "+"}
+              minutes={pickedDay ? dayMinutes(pickedDay) : 0}
+              history={profile.workoutHistory}
+              exerciseMap={exerciseMap}
+              unit={profile.unit}
+              setsDelta={activePhase.setsDelta}
+              alternatives={readyAlternatives}
+              getLast={getLastLoggedForExercise}
+              health={profile.health}
+              weekPlan={weekPlan}
+              pickedAt={pickedDay && typeof schedule[pickedDay.id] === "number" ? (schedule[pickedDay.id] as number) : undefined}
+              otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
+              actions={phone ? undefined : dayActions}
+            />
+          </Modal>
+          <MoveSessionModal
+            open={moveOpen}
+            onClose={() => setMoveOpen(false)}
+            days={routineDays}
+            schedule={schedule}
+            dayId={pickedDay?.id ?? null}
+            today={today}
+            doneIds={doneIds}
+            onApply={applyMove}
+            onShorter={pickedDay && !pickedDay.exercises.some((e) => e.testId) ? () => {
+              setMoveOpen(false);
+              closePreview();
+              const main = pickedDay.exercises.filter((e) => (e.section ?? "main") === "main").slice(0, 4);
+              handleStartDay({ ...pickedDay, exercises: (main.length ? main : pickedDay.exercises.slice(0, 4)).map((e) => ({ ...e, targetSets: Math.max(2, e.targetSets - 1) })) });
+            } : undefined}
+          />
+        </div>
       </>
     );
   }
@@ -1091,19 +1059,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       </PageInfo>
 
       <WorkoutSplit
-        panelOpen={panelOpen}
-        rail={
-          <PanelRail label="Workout" panel="workout-controls" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}>
-            {session.exercises.map((ex, i) => (
-              <button key={ex.uid} type="button" title={ex.exerciseName} aria-label={ex.exerciseName}
-                aria-current={i === safeIdx} onClick={() => { goTo(i); setLogOpen(true); setPanelOpen(true); }}>
-                {i + 1}
-              </button>
-            ))}
-            <button type="button" title="Add movement" aria-label="Add movement" onClick={() => setPickerOpen(true)}><Plus size={19} /></button>
-            <button type="button" title="Back to days" aria-label="Back to days" onClick={() => { closeSheet(); setShowDays(true); }}><ChevronLeft size={19} /></button>
-          </PanelRail>
-        }
         head={
           <>
             <span className="ip-label">In session · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {elapsed}</span>
@@ -1112,9 +1067,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               {phone && currentEx && <Button size="sm" icon={PlayCircle} onClick={() => setPhoneSheet("form")}>Form</Button>}
             </div>
             <div className="ip-wk-live">
-              <div><span className="ip-label">Sets</span><b>{completedSetsCount}/{totalSetsCount}</b></div>
-              <div><span className="ip-label">Volume</span><b>{currentVolume.toLocaleString()}<small> {profile.unit}</small></b></div>
-              <div><span className="ip-label">Effort</span><b>{avgRpe ? `RPE ${avgRpe}` : "–"}</b></div>
+              <StatTile label="Sets" value={`${completedSetsCount}/${totalSetsCount}`} />
+              <StatTile label="Volume" value={currentVolume.toLocaleString()} unit={profile.unit} />
+              <StatTile label="Effort" value={avgRpe ? `RPE ${avgRpe}` : "–"} />
             </div>
           </>
         }
@@ -1277,13 +1232,13 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               yourForm={currentTest ? undefined : <YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
               headAction={
                 <>
-                  {!phone && !panelOpen && (
-                    <Button size="sm" variant="primary" icon={Check} onClick={() => { setLogOpen(true); setPanelOpen(true); }}>
+                  {!phone && !logOpen && (
+                    <Button size="sm" variant="primary" icon={Check} onClick={() => setLogOpen(true)}>
                       {currentTest ? "Log result" : "Log sets"}
                     </Button>
                   )}
                   {!currentTest && (
-                    <Button size="sm" variant={phone || panelOpen ? "primary" : "secondary"} icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>
+                    <Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>
                   )}
                 </>
               }

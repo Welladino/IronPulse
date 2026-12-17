@@ -4,7 +4,7 @@ import { useIsPhone } from "../../lib/useIsPhone";
 import { ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Pause, Play, Video, X } from "lucide-react";
 import { ExerciseDBItem } from "../../types";
 import { formatMuscleName, getExerciseImageFallbackUrl, getExerciseImageUrl } from "../../lib/exerciseDb";
-import { BottomSheet, IconButton, MuscleLegend, MuscleMap, SegmentedControl, cx } from "../ui";
+import { BottomSheet, IconButton, MuscleLegend, MuscleMap, SegmentedControl, StatTile, cx } from "../ui";
 
 export { useIsPhone };
 
@@ -14,8 +14,6 @@ export { useIsPhone };
  * and the tool sheet and bottom bar stay pinned above the dock.
  */
 export function WorkoutSplit({
-  rail,
-  panelOpen,
   head,
   list,
   log,
@@ -24,16 +22,12 @@ export function WorkoutSplit({
   bar,
   right,
   rightKey,
-  previewFooter = false,
   phoneSheetOpen = false,
   onPhoneSheetClose,
-  phoneSheetFoot,
   phoneLogFirst,
   phoneListLabel,
   phoneSticky,
 }: {
-  rail: React.ReactNode;
-  panelOpen: boolean;
   head: React.ReactNode;
   list: React.ReactNode;
   log?: React.ReactNode;
@@ -45,11 +39,7 @@ export function WorkoutSplit({
   rightKey?: string;
   /** Phone: show the right panel as a bottom sheet. */
   phoneSheetOpen?: boolean;
-  /** Pin the day picker actions below the desktop preview. */
-  previewFooter?: boolean;
   onPhoneSheetClose?: () => void;
-  /** Phone: buttons pinned to the bottom of that sheet. */
-  phoneSheetFoot?: React.ReactNode;
   /** Phone: show the logger first and the list under it, instead of sliding between them. */
   phoneLogFirst?: boolean;
   /** Phone: label above the list when it follows the logger. */
@@ -83,7 +73,7 @@ export function WorkoutSplit({
             <div className="ip-wk-bar">{bar}</div>
           </div>
         </section>
-        <BottomSheet open={phoneSheetOpen} onClose={() => onPhoneSheetClose?.()} foot={phoneSheetFoot} resetKey={rightKey}>
+        <BottomSheet open={phoneSheetOpen} onClose={() => onPhoneSheetClose?.()} resetKey={rightKey}>
           {right}
         </BottomSheet>
       </div>
@@ -92,22 +82,22 @@ export function WorkoutSplit({
 
   return (
     <div className="ip-wk">
-      {!panelOpen && rail}
       <section id="workout-controls" className="ip-wk-pane ip-wk-left" aria-label="Workout">
-        <div className="ip-wk-head">{panelOpen && rail}{head}</div>
+        <div className="ip-wk-head">{head}</div>
         <div className="ip-wk-stage">
           <div className={cx("ip-wk-track", logOpen && "is-log")}>
             <div className="ip-wk-view ip-wk-view-list" aria-hidden={logOpen || undefined}>{list}</div>
             <div className="ip-wk-view ip-wk-view-log" aria-hidden={!logOpen || undefined}>{log}</div>
           </div>
         </div>
-        {sheet ?? <ToolSheet open={false} />}
-        {!previewFooter && <div className="ip-wk-bar">{bar}</div>}
       </section>
-      <section ref={rightRef} className={cx("ip-wk-pane ip-wk-right", previewFooter && "has-preview-footer")} aria-label="Visual">
+      <section ref={rightRef} className="ip-wk-pane ip-wk-right" aria-label="Visual">
         {right}
-        {previewFooter && <footer className="ip-wk-bar ip-wk-preview-footer">{bar}</footer>}
       </section>
+      <footer className="ip-wk-pin">
+        {sheet ?? <ToolSheet open={false} />}
+        <div className="ip-wk-bar">{bar}</div>
+      </footer>
     </div>
   );
 }
@@ -290,7 +280,7 @@ export function FormDemoPanel({
           </div>
           {facts.length > 0 && (
             <div className="ip-wk-facts">
-              {facts.map(([k, v]) => <div key={k}><span className="ip-label">{k}</span><span>{v}</span></div>)}
+              {facts.map(([k, v]) => <StatTile key={k} label={k} value={v} />)}
             </div>
           )}
         </div>

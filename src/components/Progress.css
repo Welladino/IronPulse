@@ -1,0 +1,35 @@
+.ip-progress, .ip-progress-trends, .ip-progress-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+.ip-progress > [hidden] { display: none; }
+.ip-progress-card {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  padding: 22px;
+  gap: 16px;
+}
+.ip-progress-card h2 { font-size: 18px; font-weight: 750; margin: 0; }
+.ip-progress-card header p { margin: 3px 0 0; color: var(--ink-muted); font-size: 13px; }
+.ip-progress .ip-db-exsel { width: 100%; grid-template-columns: minmax(0, 1fr); }
+.ip-progress .ip-db-exsel .ip-select { min-width: 0; }
+.ip-progress-line { height: 232px; min-width: 0; }
+.ip-volume-list { display: grid; align-content: start; gap: 15px; margin: 0; padding: 0; }
+.ip-volume-list li { display: grid; grid-template-columns: minmax(0, 30%) 1fr minmax(6ch, auto); gap: 12px; align-items: center; font-size: 13px; }
+.ip-volume-list b { text-align: right; font: 700 13px var(--font-mono); }
+.ip-volume-track, .ip-volume-track span { display: block; height: 10px; border-radius: 8px; background: var(--surface-2); }
+.ip-volume-track span { background: var(--volt-ink); }
+@media (min-width: 960px) {
+  .ip-progress-trends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .ip-progress, .ip-progress-trends { gap: 14px; }
+  .ip-progress-card { padding: 16px; }
+  .ip-volume-list li { gap: 8px; font-size: 12px; }
+}
+.ip-progress-card > .ip-seg button { padding-inline: 4px; }

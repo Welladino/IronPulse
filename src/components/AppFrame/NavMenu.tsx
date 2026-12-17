@@ -9,7 +9,7 @@ import { NAV, PLAN_SUBS, initials } from "./nav";
 export function NavOverlay({
   active, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onSignOut, signOutLabel = "Sign out",
 }: {
-  active: TabId; planSub: PlanSubTab; onSelect: (t: TabId) => void; onSelectPlanSub: (s: PlanSubTab) => void; profileName: string; profileMeta: string;
+  active: TabId; planSub: PlanSubTab | null; onSelect: (t: TabId) => void; onSelectPlanSub: (s: PlanSubTab) => void; profileName: string; profileMeta: string;
   onSignOut: () => void; signOutLabel?: string;
 }) {
   const link = (n: (typeof NAV)[number], i: number) => (

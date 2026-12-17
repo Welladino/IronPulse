@@ -1,25 +1,30 @@
-/* --- StatTile: every number sits on its own raised tile --- */
+/* --- StatTile: compact inset metrics by default --- */
 .ip-stat { display: grid; gap: 6px; container-type: inline-size; align-content: start; min-width: 0; background: var(--surface-1); border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-raised); }
 .ip-stat-bare { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
 .ip-stat-inset { box-shadow: var(--shadow-inset); background: var(--surface-2); }
-.ip-stat-head { display: flex; align-items: center; gap: var(--space-2); }
-.ip-stat-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 30px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.ip-stat-head { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: var(--space-2); }
+.ip-stat-value { overflow-wrap: anywhere; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 30px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
 .ip-stat-value small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--ink-faint); margin-left: 4px; }
 @container (max-width: 150px) {
   .ip-stat-value { font-size: 24px; line-height: 28px; }
 }
-.ip-stat-sm .ip-stat-value { font-size: 22px; line-height: 26px; }
+.ip-stat-sm .ip-stat-value { font-size: clamp(16px, 18cqi, 22px); line-height: 1.2; }
 .ip-stat-xl .ip-stat-value { font-size: 52px; line-height: 52px; letter-spacing: -0.03em; }
 .ip-stat-delta { font-size: 12px; font-weight: 600; }
 .ip-stat-delta.up { color: var(--success); }
 .ip-stat-delta.down { color: var(--danger); }
 .ip-stat-delta.flat { color: var(--ink-faint); }
-.ip-tiles { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.ip-tiles { display: grid; gap: var(--space-3); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ip-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 767px) {
-  .ip-app--auto .ip-tiles { gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ip-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* The big tile's number shrinks with its tile instead of spilling out */
 .ip-stat-xl .ip-stat-value { font-size: clamp(30px, 22cqi, 52px); line-height: 1; }
-.ip-tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+@media (max-width: 767px) { .ip-stat-sm { padding: 14px; } }
+[data-theme="night"] .ip-stat-inset {
+  background: #2b3038;
+  box-shadow: inset 0 0 0 1px #ffffff0c;
+  --ink-faint: #b9c1cd;
+}

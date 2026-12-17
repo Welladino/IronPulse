@@ -171,7 +171,8 @@ export function StepRoutine(p: Props) {
         <div className="ip-pl-daytabs" role="tablist" aria-label="Routine days">
           {days.map((d, n) => (
             <button key={d.id} type="button" role="tab" aria-selected={n === i} onClick={() => p.onDayIdx(n)}>
-              {key(n)}<span>{WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? `${d.exercises.length}`}</span>
+              <span>{key(n)} · {WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? "Unscheduled"}</span>
+              <b>{d.dayName}</b>
             </button>
           ))}
           <button type="button" className="ip-pl-daytab-add" onClick={p.onAddDay} aria-label="Add a day"><Plus /></button>

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Activity, HeartPulse, Moon, Trash2, Upload, Watch } from "lucide-react";
 import { LoggedWorkout, UserProfile } from "../../types";
 import { KEEP_DAYS, matchWatchWorkout, readHealthExport, recentAvg, watchReadiness } from "../../lib/health";
-import { Button, IconButton, Tag, TermText, useToast } from "../ui";
+import { Button, IconButton, StatTile, Tag, TermText, useToast } from "../ui";
 import { useIsPhone } from "../../lib/useIsPhone";
 
 const fmtSleep = (m?: number) => (m === undefined ? "—" : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
@@ -56,9 +56,9 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
 
   if (!health) {
     return (
-      <section className="ip-hl" aria-labelledby="ip-hl-t">
+      <section className="ip-hl" aria-label="Apple Watch data">
         {fileInput}
-        <div className="ip-hl-h"><Watch aria-hidden /><h2 id="ip-hl-t">Apple Watch</h2><span>Not connected</span></div>
+        <h2>Not connected</h2>
         <div className="ip-hl-empty">
           <p>Bring in your workouts, sleep, resting heart rate and HRV. IronPulse uses them to show heart rate for each session and to warn you on the Workout page when you're under-recovered.</p>
           <ol className="ip-hl-steps">
@@ -86,22 +86,21 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
   const last30 = health.workouts.filter((w) => (Date.now() - Date.parse(w.start)) / 86400000 <= 30);
 
   return (
-    <section className="ip-hl" aria-labelledby="ip-hl-t">
+    <section className="ip-hl" aria-label="Apple Watch data">
       {fileInput}
       <div className="ip-hl-h">
-        <Watch aria-hidden />
-        <h2 id="ip-hl-t">Apple Watch</h2>
         <span>Up to {fmtDay(to)}{ageDays > 1 ? ` · ${ageDays} days old` : ""}</span>
-        <span className="ip-hl-grow" />
-        {phone
+        <div className="ip-hl-actions">
+          {phone
           ? <IconButton size="sm" variant="primary" icon={Upload} label={busy !== null ? "Reading…" : "Import a new export"} disabled={busy !== null} onClick={pick} />
           : <Button size="sm" variant="primary" icon={Upload} disabled={busy !== null} onClick={pick}>{busy !== null ? "Reading…" : "Import new"}</Button>}
-        <IconButton size="sm" variant="danger-ghost" icon={Trash2} label="Remove Apple Watch data" onClick={remove} />
+          <IconButton size="sm" variant="danger-ghost" icon={Trash2} label="Remove Apple Watch data" onClick={remove} />
+        </div>
       </div>
       <Status busy={busy} error={error} />
       {ageDays > 2 && <p className="ip-hl-stale">This export is {ageDays} days old, so the Workout page's readiness uses old numbers. Import a fresh one for today's.</p>}
 
-      <div className="ip-hl-stats">
+      <div className="ip-tiles">
         <Stat icon={Moon} label="Sleep · 7-day avg" value={fmtSleep(sleep7)} note={sleep7 !== undefined && sleep30 !== undefined ? `${sleep7 - sleep30 >= 0 ? "+" : "−"}${fmtSleep(Math.abs(sleep7 - sleep30))} vs 30-day` : undefined} />
         <Stat icon={HeartPulse} label="Resting HR · 7-day avg" value={rhr7 !== undefined ? `${rhr7} bpm` : "—"} note={vs(rhr7, rhr30)} />
         <Stat icon={Activity} label="HRV · 7-day avg" value={hrv7 !== undefined ? `${hrv7} ms` : "—"} note={vs(hrv7, hrv30, " ms")} />
@@ -116,6 +115,8 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
       )}
 
       {health.workouts.length > 0 && (
+        <>
+        <h2>Recent Watch workouts</h2>
         <div className="ip-hl-list" role="list" aria-label="Recent watch workouts">
           {health.workouts.slice(0, 8).map((w) => {
             const m = matched.get(w.id);
@@ -124,11 +125,12 @@ export function HealthCard({ profile, onUpdateProfile }: { profile: UserProfile;
                 <span className="ip-hl-when"><b>{fmtWhen(w.start)}</b>{fmtTime(w.start)}</span>
                 <span className="ip-hl-main"><b>{w.type}</b><span>{w.minutes} min{w.kcal ? ` · ${w.kcal} kcal` : ""}</span></span>
                 <span className="ip-hl-hr">{w.avgHr ? <><b>{w.avgHr}</b> avg · {w.maxHr ?? "—"} max bpm</> : <span className="ip-hl-fine">No heart rate</span>}</span>
-                {m ? <Tag size="sm" tone="volt">{m.dayName.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "")}</Tag> : <span />}
+                {m ? <Tag size="sm" tone="volt">{m.dayName.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "")}</Tag> : null}
               </div>
             );
           })}
         </div>
+        </>
       )}
       <p className="ip-hl-fine">From {health.fileName}, imported {fmtWhen(health.importedAt)}. Read on this device; nothing was uploaded.</p>
     </section>
@@ -149,11 +151,7 @@ function Status({ busy, error }: { busy: number | null; error: string | null }) 
 
 function Stat({ icon: Icon, label, value, note }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; note?: string }) {
   return (
-    <div className="ip-hl-stat">
-      <span><Icon className="ip-hl-ic" /><span className="ip-hl-stat-t"><TermText text={label} /></span></span>
-      <b>{value}</b>
-      {note && <small>{note}</small>}
-    </div>
+    <StatTile label={<span className="ip-hl-label"><Icon className="ip-hl-ic" /><span><TermText text={label} /></span></span>}
+      value={value} note={note} />
   );
 }
-
