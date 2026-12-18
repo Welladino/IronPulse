@@ -1,4 +1,4 @@
-# Security headers for every page, read by both Netlify and Cloudflare Pages (Vite copies public/ into dist/).
+# Security headers for every page, read by Cloudflare (Vite copies public/ into dist/). Worker replies under /api set their own.
 # The page may only run its own code (plus the theme script in index.html, allowed by its hash) and only talk to
 # the hosts IronPulse uses: users' own Apps Scripts, the exercise and yoga catalogues, and Google Fonts.
 # Add a host here if the app starts loading from somewhere new.

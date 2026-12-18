@@ -1,0 +1,49 @@
+# Implementation Note
+
+## Topic
+- move-to-cloudflare
+
+## Context
+- Netlify's free plan ran out of monthly credits on 18 Dec after a day of deploys, so pushes stopped reaching the live site.
+- A first step kept Netlify and added Cloudflare as a fallback ([Coach plan, licence and phone fixes](2026-12-18_coach-plan-licence-mobile_note.md), last follow-up).
+- The user then chose to move to Cloudflare for good. They also chose to keep feedback in a Cloudflare D1 database rather than an email form service or GitHub issues.
+- This note replaces the "fallback host" plan in that note.
+
+## Decision
+- **Hosting:**
+  - A Cloudflare Worker with static files, built from `main`: `npm test && npm run build`, then `npx wrangler deploy`.
+  - Address: `https://ironpulse.ironpulse-b51.workers.dev`. There's no custom domain for now.
+  - Cloudflare's dashboard made a Worker rather than a Pages project. It works the same for a static site and allows the feedback endpoint.
+- **`wrangler.jsonc`:**
+  - Serves `dist/`, with unknown paths getting `index.html`.
+  - Runs `worker/index.ts` only for `/api/*`.
+  - Binds the `FEEDBACK` D1 database (`ironpulse-feedback`).
+- **`netlify.toml` removed.** Security headers stay in `public/_headers`. The `.netlify/` ignore line and the hidden Netlify form in `index.html` are gone too.
+- **Feedback (`worker/index.ts`):** `POST /api/feedback` with JSON `{ message, email, website }`. It:
+  - accepts only the site's own Origin;
+  - takes a body up to 12 KB, a message of 1–4,000 characters and an email up to 200;
+  - quietly drops anything that fills the `website` honeypot;
+  - adds a row to `feedback` (`id`, `created_at`, `message`, `email`), making the table on first use;
+  - lets every other path fall through to the static files.
+- **Reading feedback:** messages are read in the D1 console. There are no email alerts.
+- **Script:** `APP_ORIGIN` in `Code.gs` is now the Cloudflare address. The user had already changed their own copy. It needs no bridge version change: an older script still works if its owner adds the address to `ALLOWED_ORIGIN`.
+- **Docs and blog:**
+  - The README, CLAUDE.md and runbook (deploy, how it works, security, troubleshooting, code map, script updates) name Cloudflare.
+  - The blog posts (no-server, testing, your-sheet) say Cloudflare. The look-alike example is now `…workers.dev.evil.com`.
+
+## Impact
+- New:
+  - `worker/index.ts`
+  - feedback tests for the worker's checks: 5 tests in all, replacing the Netlify form test
+- Changed:
+  - `wrangler.jsonc`, `src/lib/feedback.ts`, `index.html`
+  - `Code.gs` and its security test
+  - the docs and posts above
+- Removed: `netlify.toml`.
+- Typecheck, build and `npm test` pass (223). `wrangler deploy --dry-run` lists the `FEEDBACK` D1 and `ASSETS` bindings.
+- D1 database ID filled in: 7f59f659-c4a4-41c0-b3bd-1d0605c3ae49.
+
+## Follow-Ups
+- Done: the user created `ironpulse-feedback` in D1, and its ID is in `wrangler.jsonc`.
+- **Delete the Netlify site** in Netlify's dashboard when ready. The old address keeps serving the last Netlify build until then.
+- **Rate limiting feedback:** none beyond the origin check and honeypot. Add one if spam appears.

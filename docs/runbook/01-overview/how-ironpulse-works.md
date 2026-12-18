@@ -14,7 +14,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 ```
  ┌──────────────────────────────┐        ┌───────────────────────────────────┐        ┌──────────┐
  │ Browser: IronPulse website   │  HTTPS │ The user's Apps Script            │  HTTPS │  Gemini  │
- │ (static files from Netlify)  │ ─────► │ (inside their Google Sheet)       │ ─────► │   API    │
+ │ (static files, Cloudflare)   │ ─────► │ (inside their Google Sheet)       │ ─────► │   API    │
  │                              │        │ · checks the session              │        └──────────┘
  │ · all screens and logic      │        │ · reads and writes the sheet      │
  │ · builds every AI prompt     │        │ · holds GEMINI_API_KEY            │
@@ -30,7 +30,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 
 - **The browser does almost everything.** It draws every page, builds the plan, runs the workout, writes every AI prompt and checks every AI answer.
 - **The script is a thin bridge.** It only does what needs a secret or the sheet: checking who's signed in, saving and loading data, and calling Gemini with the key.
-- **Netlify only serves files.** No code runs there, and it holds no data or keys.
+- **Cloudflare only serves files.** The one piece of code there stores Settings feedback (what the person types, nothing else). It holds no user data or keys.
 
 ## Where data lives
 

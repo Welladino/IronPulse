@@ -25,4 +25,6 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 | Seconds column on the Sets tab | Timed sets (planks, carries, stretches, cardio) show how long they lasted | 3 (unchanged; older scripts leave the column out, and the app's data is the same) |
 | `provider` on AI requests and `providers` in `ping` (each key set or not, and its model) | Settings → AI provider picks Google AI Studio or OpenRouter when both keys are set | 4 (the app works with 3: requests ignore the choice, and Settings says to update) |
 
+| `APP_ORIGIN` is `https://ironpulse.ironpulse-b51.workers.dev` (was the Netlify address) | The site moved to Cloudflare; sign-in only returns to this address | 4 (unchanged; an older script still sends sessions to the Netlify address, so update it or add the new address to `ALLOWED_ORIGIN`) |
+
 Add a row here whenever `Code.gs` changes.

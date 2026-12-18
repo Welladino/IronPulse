@@ -8,7 +8,7 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 2. Google runs the script **as the owner**, and the script asks Google who's looking (`visitor_` in `Code.gs`). The viewer must be the account the script runs as, and, once it is saved, the `OWNER_EMAIL` account. Otherwise it refuses, says what Google saw (no account, or the viewer's own address, never the owner's), and logs it in the Access tab.
    - `OWNER_EMAIL` is saved by `setup` or on the first sign-in. It matters if the deployment is ever switched to "Execute as: User accessing the web app": then Google reports every visitor as both users, and without the pin anyone could sign in.
    - Google only tells a consumer script the viewer's address when the viewer is the owner. With several accounts in one browser, the script sees the default (first) account, so the owner must be the default, or alone in a private window.
-3. The return address must start with the IronPulse address (`APP_ORIGIN` in `Code.gs`) or one in the `ALLOWED_ORIGIN` script property. Anything else, including look-alikes like `…netlify.app.evil.com`, is refused.
+3. The return address must start with the IronPulse address (`APP_ORIGIN` in `Code.gs`) or one in the `ALLOWED_ORIGIN` script property. Anything else, including look-alikes like `…workers.dev.evil.com`, is refused.
 4. The script makes a session: the expiry time (12 hours), signed with HMAC-SHA256 using `SESSION_SECRET`.
 5. It sends the user back to the app with the session in the URL fragment (`#ip_session=…`), which browsers don't send to servers. The app takes it out of the URL and keeps it in `sessionStorage`, for that tab only.
 
@@ -30,18 +30,18 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 
 ## The website
 
-Security headers are set in `public/_headers` (read by Netlify and Cloudflare Pages):
+Security headers are set in `public/_headers`, which Cloudflare applies to every file:
 
 - **Content Security Policy:** scripts only from the site itself, plus the one inline theme script allowed by its exact hash. No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, the exercise and yoga catalogues, and fonts. No frames, no plugins, and the site can't be framed.
 - HSTS, `nosniff`, a strict referrer policy, and camera, microphone, location and payment turned off.
 
 If the app needs a new host, add it to the right CSP directive. `tests/security/app.test.ts` checks the hosts the code fetches from are allowed, and that the theme script's hash matches.
 
-A console message about an `about:srcdoc` script being blocked comes from Netlify's injected "Powered by Netlify" badge (or a browser extension); the policy is doing its job.
+A console message about an `about:srcdoc` script being blocked comes from a browser extension; the policy is doing its job.
 
 ## Feedback
 
-The Settings feedback page sends only what the person types (message and an optional email) to Netlify Forms on this site. No sheet data, profile or key is attached. `tests/unit/feedback.test.ts` checks the fields sent.
+The Settings feedback page sends only what the person types (message and an optional email) to this site's `/api/feedback` (`worker/index.ts`), which stores it in a Cloudflare D1 database. No sheet data, profile or key is attached. The worker only accepts a POST from the site's own origin, caps the message (4,000 characters) and email (200), and quietly drops anything that fills the hidden `website` honeypot. `tests/unit/feedback.test.ts` checks the fields sent and the worker's checks.
 
 ## Text from outside
 

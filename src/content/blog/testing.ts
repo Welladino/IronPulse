@@ -21,8 +21,8 @@ const post: BlogPost = {
         ["AI", "After changing a prompt, the model or the script", "Real calls to Gemini: builds a routine for a test profile, or gets one coach reply, and reports time, tokens and whether the app could use the answer."],
       ],
     },
-    { type: "p", text: "The first two run before **every deploy**: Netlify runs the tests, and only builds the site if they all pass. A failing test means the old version stays live." },
-    { type: "code", text: "npm test && npm run build", caption: "Netlify's build command. If `npm test` fails, nothing is published." },
+    { type: "p", text: "The first two run before **every deploy**: Cloudflare runs the tests, and only builds the site if they all pass. A failing test means the old version stays live." },
+    { type: "code", text: "npm test && npm run build", caption: "The build command on Cloudflare. If `npm test` fails, nothing is published." },
 
     { type: "h", text: "Running Google's half on our machine" },
     {
@@ -41,7 +41,7 @@ const post: BlogPost = {
       head: ["Test", "Expected"],
       rows: [
         ["A stranger opens the sign-in page", "Refused, and logged in Access"],
-        ["Return address is `…netlify.app.evil.com`", "Refused"],
+        ["Return address is `…workers.dev.evil.com`", "Refused"],
         ["A pass with an edited expiry", "Refused: signature doesn't match"],
         ["A pass from another person's script", "Refused: wrong secret"],
         ["An expired pass", "Refused: expired"],

@@ -18,7 +18,7 @@ const post: BlogPost = {
     {
       type: "flow",
       nodes: [
-        { title: "This website", body: "Draws every screen, builds your plan, runs your session. Static files from Netlify; stores nothing on a server.", tone: "app" },
+        { title: "This website", body: "Draws every screen, builds your plan, runs your session. Static files from Cloudflare; stores nothing on a server.", tone: "app" },
         { title: "Your Google Sheet + script", body: "Holds your profiles, plan, every set and your coach chat. Its script holds your Gemini key.", tone: "mine" },
         { title: "Gemini", body: "Google's AI. Only your script calls it, with your own key, when you ask for something.", tone: "ext" },
       ],
@@ -97,10 +97,10 @@ const post: BlogPost = {
       tabs: TABS,
       columns: ["At", "Event", "Details"],
       rows: [
-        ["2026-12-12 07:41", "Signed in", "to https://welladino-ironpulse.netlify.app"],
+        ["2026-12-12 07:41", "Signed in", "to https://ironpulse.ironpulse-b51.workers.dev"],
         ["2026-12-11 22:03", "Request refused", "expired session · sync"],
-        ["2026-12-10 18:15", "Sign-in refused: not the owner", "to https://welladino-ironpulse.netlify.app"],
-        ["2026-12-09 06:58", "Signed in", "to https://welladino-ironpulse.netlify.app"],
+        ["2026-12-10 18:15", "Sign-in refused: not the owner", "to https://ironpulse.ironpulse-b51.workers.dev"],
+        ["2026-12-09 06:58", "Signed in", "to https://ironpulse.ironpulse-b51.workers.dev"],
       ],
       caption: "The **Access** tab, newest first. Refused requests are logged too, at most 60 an hour so the sheet can't be flooded.",
     },

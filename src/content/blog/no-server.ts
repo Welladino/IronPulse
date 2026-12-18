@@ -9,7 +9,7 @@ const post: BlogPost = {
   title: "A gym app with no server",
   summary: "IronPulse is a static website plus a script each person runs in their own Google Sheet. How the pieces fit, how sign-in works with no backend, and what stops a stranger who finds your script's address.",
   blocks: [
-    { type: "p", text: "Most apps are a website in front of a company server and a database. IronPulse skips the middle. The website is **static files** on Netlify: HTML, JavaScript and CSS, with no code running on Netlify's side. Each person's data and AI key sit behind an **Apps Script** in their own Google Sheet. There are as many \"backends\" as there are users, and we run none of them." },
+    { type: "p", text: "Most apps are a website in front of a company server and a database. IronPulse skips the middle. The website is **static files** on Cloudflare: HTML, JavaScript and CSS. The only code on Cloudflare's side files away messages from the feedback page. Each person's data and AI key sit behind an **Apps Script** in their own Google Sheet. There are as many \"backends\" as there are users, and we run none of them." },
 
     { type: "h", text: "What runs where" },
     {
@@ -43,7 +43,7 @@ const post: BlogPost = {
         { lane: 1, text: "Opens your script's sign-in page", note: "With the address to come back to" },
         { lane: 2, text: "Runs the script as its owner, and says who is viewing" },
         { lane: 3, text: "Is the viewer the sheet's owner?", note: "No: refused, and logged in Access", tone: "ok" },
-        { lane: 3, text: "Is the return address IronPulse?", note: "Look-alikes like …netlify.app.evil.com are refused", tone: "ok" },
+        { lane: 3, text: "Is the return address IronPulse?", note: "Look-alikes like …workers.dev.evil.com are refused", tone: "ok" },
         { lane: 3, text: "Signs a pass: an expiry time, HMAC-SHA256 with a secret only the script knows" },
         { lane: 1, text: "Receives the pass after the # in the address", note: "Browsers never send that part to a server" },
         { lane: 1, text: "Moves it into this tab's session storage, and clears it from the address" },
@@ -68,7 +68,7 @@ const post: BlogPost = {
     { type: "callout", tone: "ok", title: "Sign out everywhere", text: "Change `SESSION_SECRET` in Script Properties and every pass ever issued stops working at once, on every device." },
 
     { type: "h", text: "The website's own armour" },
-    { type: "p", text: "A static site still needs protecting, mostly from injected scripts. Netlify sends these headers with every page:" },
+    { type: "p", text: "A static site still needs protecting, mostly from injected scripts. Cloudflare sends these headers with every page:" },
     {
       type: "table",
       head: ["Header", "What it does here"],
@@ -86,7 +86,7 @@ const post: BlogPost = {
     { type: "stats", items: [
       { value: "0", label: "servers we run" },
       { value: "0", label: "databases we run" },
-      { value: "1", label: "static site on Netlify" },
+      { value: "1", label: "static site on Cloudflare" },
       { value: "1 per user", label: "Apps Script, in their own Google account" },
     ] },
     { type: "p", text: "The trade-off is setup: about ten minutes, once, to copy the sheet, add a key and deploy the script. In return there's no account to create, nothing to breach centrally, and nothing to lose if IronPulse disappears. How we make sure the script behaves: [How we test an app that runs in your sheet](post:testing)." },

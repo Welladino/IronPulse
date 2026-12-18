@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { loadScript } from "../helpers/appsScript";
 
-const APP = "https://welladino-ironpulse.netlify.app";
+const APP = "https://ironpulse.ironpulse-b51.workers.dev";
 const PROTECTED = ["whoami", "pull", "push", "ai"];
 
 describe("requests need a valid session", () => {
@@ -137,8 +137,8 @@ describe("sign-in page", () => {
       "https://evil.example/",
       `${APP}.evil.example/`, // looks like the app, is another site
       `${APP}@evil.example/`,
-      `http://welladino-ironpulse.netlify.app/`,
-      "javascript:alert(1)//https://welladino-ironpulse.netlify.app/",
+      `http://ironpulse.ironpulse-b51.workers.dev/`,
+      "javascript:alert(1)//https://ironpulse.ironpulse-b51.workers.dev/",
       "",
     ]) {
       assert.ok(!s.signIn(ret).includes("ip_session"), `no session for ${ret}`);

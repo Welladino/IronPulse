@@ -12,17 +12,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Sets the theme before the page paints. If you change it, update its hash in netlify.toml (the build checks). -->
+    <!-- Sets the theme before the page paints. If you change it, update its hash in public/_headers (the build checks). -->
     <script>(function(){try{var s=localStorage.getItem("ironpulse-theme");document.documentElement.setAttribute("data-theme",s==="sun"||s==="night"?s:matchMedia("(prefers-color-scheme: dark)").matches?"night":"sun")}catch(e){}})()</script>
   </head>
   <body class="antialiased">
     <div id="root"></div>
-    <!-- For Netlify Forms: lets Netlify find the feedback form at deploy time. The app posts to it from Settings (src/lib/feedback.ts). -->
-    <form name="feedback" data-netlify="true" netlify-honeypot="bot-field" hidden>
-      <textarea name="message"></textarea>
-      <input type="email" name="email" />
-      <input name="bot-field" />
-    </form>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

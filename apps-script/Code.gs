@@ -28,7 +28,7 @@
 
 var BRIDGE_VERSION = 4;
 /** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
-var APP_ORIGIN = 'https://welladino-ironpulse.netlify.app';
+var APP_ORIGIN = 'https://ironpulse.ironpulse-b51.workers.dev';
 var SESSION_HOURS = 12;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.8-flash';

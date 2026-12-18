@@ -48,11 +48,11 @@ npm run dev
 
 Opens on <http://localhost:3000>. In development you can skip sign-in ("Development: continue without a sheet"); AI features need a signed-in sheet. To sign in locally, add the script property `ALLOWED_ORIGIN` = `http://localhost:3000` to your sheet's script.
 
-## Deploying (Netlify)
+## Deploying (Cloudflare)
 
-1. Set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address, e.g. `https://welladino-ironpulse.netlify.app`.
+1. Set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address, e.g. `https://ironpulse.ironpulse-b51.workers.dev`.
 2. Optional: make a template Google Sheet containing the script, share it as "Anyone with the link can view", and put its `/copy` link in `TEMPLATE_SHEET_COPY_URL` in `src/config.ts`.
-3. In Netlify, add the repository. `netlify.toml` sets the build (`npm run build`, publish `dist`) and the single-page redirect; `public/_headers` sets the security headers (Cloudflare Pages reads the same file, see `docs/runbook/07-operations/deploy.md`). The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching.
+3. In Cloudflare, import the repository as a Worker (build command `npm test && npm run build`, deploy command `npx wrangler deploy`). `wrangler.jsonc` serves `dist/` as a one-page app and runs `worker/index.ts` for `/api/*`, which stores feedback in a D1 database; `public/_headers` sets the security headers. The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching. Full steps: `docs/runbook/07-operations/deploy.md`.
 
 No environment variables are needed.
 

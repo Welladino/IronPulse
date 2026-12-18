@@ -1,13 +1,23 @@
-// Cloudflare Workers: serves the built site (dist/) as static files, as a fallback host to Netlify.
-// No Worker code: every request is a file, and any unknown path gets index.html (a one-page app).
-// The security headers come from public/_headers, copied into dist/ by the build.
-// Cloudflare's Git build runs `npm test && npm run build`, then `npx wrangler deploy`, which reads this file.
-// See docs/runbook/07-operations/deploy.md.
+// Cloudflare Workers: hosts IronPulse. Cloudflare's Git build runs `npm test && npm run build`, then
+// `npx wrangler deploy`, which reads this file. See docs/runbook/07-operations/deploy.md.
+// - Static files: dist/, with any unknown path getting index.html (a one-page app). Security headers come from
+//   public/_headers, copied into dist/ by the build.
+// - worker/index.ts runs only for /api/* (run_worker_first): it stores Settings feedback in the FEEDBACK D1 database.
 {
   "name": "ironpulse",
+  "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "FEEDBACK",
+      "database_name": "ironpulse-feedback",
+      "database_id": "7f59f659-c4a4-41c0-b3bd-1d0605c3ae49"
+    }
+  ]
 }
