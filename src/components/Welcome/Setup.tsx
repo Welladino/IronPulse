@@ -7,7 +7,7 @@ import type React from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, ExternalLink, Link2, Loader2, LogIn } from "lucide-react";
 import { GEMINI_KEY_URL, TEMPLATE_SHEET_COPY_URL } from "../../config";
 import { BRIDGE_VERSION, PingReply, normalizeScriptUrl } from "../../lib/bridge";
-import { Button, IconButton, SegmentedControl, Tag, TextField } from "../ui";
+import { Button, Callout, IconButton, SegmentedControl, Tag, TextField } from "../ui";
 import { ConnectVisual, DeployVisual, KeyVisual, SheetVisual, SignInVisual, UnverifiedVisual } from "./SetupVisuals";
 
 /** The tabs the IronPulse sheet keeps (apps-script/Code.gs). */
@@ -72,6 +72,7 @@ export function SetupPage(props: {
       body: TEMPLATE_SHEET_COPY_URL ? (
         <>
           <p className="ip-su-lede">Everything you log is saved in this sheet, in your own Google Drive. Its script comes with it.</p>
+          <Callout tone="caution"><b>Use one Google account for all of this.</b> Do setup in a browser window signed in to only the Google account you want the sheet in. Come back to that same window, or a browser profile with only that account, whenever you sign in to IronPulse. With several accounts signed in, Google may use the wrong one.</Callout>
           <ol className="ip-su-do">
             <Do n={1}>Press <b>Make a copy</b> below. Google opens in a new tab.</Do>
             <Do n={2}>Google asks to copy the document. Press <b>Make a copy</b> there too.</Do>
@@ -86,6 +87,7 @@ export function SetupPage(props: {
       ) : (
         <>
           <p className="ip-su-lede">Everything you log is saved in this sheet, in your own Google Drive.</p>
+          <Callout tone="caution"><b>Use one Google account for all of this.</b> Do setup in a browser window signed in to only the Google account you want the sheet in. Come back to that same window, or a browser profile with only that account, whenever you sign in to IronPulse. With several accounts signed in, Google may use the wrong one.</Callout>
           <ol className="ip-su-do">
             <Do n={1}>Make a blank sheet at <a href="https://sheets.new" target="_blank" rel="noreferrer noopener">sheets.new</a> and name it "IronPulse".</Do>
             <Do n={2}>Open <b>Extensions → Apps Script</b>.</Do>
@@ -213,7 +215,7 @@ export function SetupPage(props: {
             <Button variant="primary" icon={LogIn} disabled={!check && !hasSaved} onClick={onSignIn}>Sign in</Button>
             {!check && !hasSaved && <span className="ip-su-fine">Connect your script in step 4 first.</span>}
           </div>
-          <p className="ip-su-fine">Signed in to several Google accounts? Use a private window, or a browser profile with only the owner's account. Otherwise Google may pick the wrong one.</p>
+          <p className="ip-su-fine">Your script checks the account for you. If Google picked one that doesn't own the sheet, you'll see a page saying so instead of being signed in. Then use a private window, or a browser profile with only the owner's account, and try again.</p>
         </>
       ),
     },

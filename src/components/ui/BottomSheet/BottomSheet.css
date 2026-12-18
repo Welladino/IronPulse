@@ -9,7 +9,8 @@
 .ip-psheet-grab > span { position: absolute; left: 50%; top: 9px; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); opacity: .5; transform: translateX(-50%); }
 .ip-psheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--space-4); }
 .ip-psheet-body > .ip-wk-fade > .ip-wk-vhead:first-child { padding-top: 0; }
-.ip-psheet-foot { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-4) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+/* Wraps when the buttons don't fit, instead of running off the screen's left edge. */
+.ip-psheet-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); padding: 10px var(--space-4) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
 .ip-psheet-foot > .ip-btn-primary { flex: 1 1 auto; max-width: 60%; }
 @media (prefers-reduced-motion: reduce) {
   .ip-psheet-card, .ip-psheet-scrim { transition: none; }

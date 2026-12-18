@@ -19,6 +19,8 @@ export interface CoachInput {
     recentWorkouts?: LoggedWorkout[];
     /** Build, appetite, body measurements and limited movement. */
     athleteNotes?: string[];
+    /** The built plan: today, this week's sessions by day and date, and all 12 weeks (ai/coachPlan.ts). */
+    planText?: string;
   };
 }
 
@@ -35,6 +37,7 @@ export function coachPrompt({ message, history, context }: CoachInput): AiReques
     currentRoutine = [],
     recentWorkouts = [],
     athleteNotes = [],
+    planText = "",
   } = context;
 
   const activeInjuries = injuries.filter((i) => i.active);
@@ -59,7 +62,10 @@ ATHLETE PROFILE:
       : "Not configured"
   }
 
-CURRENT ROUTINE:
+${planText ? `THE PLAN THEY'RE ON (use it to answer about their sessions, days, weeks and exercises):
+${planText.slice(0, 15_000)}
+
+` : ""}BASE ROUTINE (the days the plan was built from):
 ${
   currentRoutine.length
     ? currentRoutine
@@ -90,7 +96,7 @@ ${
   return {
     system,
     contents: [
-      ...history.slice(-12).map((m) => ({ role: m.role === "model" ? ("model" as const) : ("user" as const), parts: [{ text: String(m.text ?? "") }] })),
+      ...history.slice(-10).map((m) => ({ role: m.role === "model" ? ("model" as const) : ("user" as const), parts: [{ text: String(m.text ?? "") }] })),
       { role: "user" as const, parts: [{ text: message.slice(0, 4000) }] },
     ],
   };

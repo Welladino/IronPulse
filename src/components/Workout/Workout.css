@@ -219,7 +219,8 @@
   .ip-wk-view { padding: var(--space-3); }
   .ip-wk-day { grid-template-columns: 40px minmax(0, 1fr); padding: 14px; }
   .ip-wk-day-side { display: none; }
-  .ip-wk-set { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 52px 40px 24px; gap: 6px; }
+  /* The last two columns match the tick (44px on phones) and delete (30px) buttons, so they stay inside the row and its green band. */
+  .ip-wk-set { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 48px 44px 30px; gap: 6px; }
   .ip-wk-targets { grid-template-columns: 1fr; }
   .ip-wk-tool .ip-wk-tool-label { display: none; }
   .ip-wk-phead { position: static; }
@@ -292,6 +293,7 @@
 .is-phone .ip-wk-head:has(+ .ip-wk-slim) .ip-wk-live { display: none; }
 .is-phone .ip-wk-set { min-height: 44px; }
 .is-phone .ip-wk-set input, .is-phone .ip-wk-tick { min-height: 44px; }
+.is-phone .ip-wk-tick { width: 44px; height: 44px; }
 /* The set to do now */
 /* The set to do now: a green band behind the row, the same green as the Training days graph on Progress
  * (the shadow carries it past the row's edges). */

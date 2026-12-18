@@ -58,4 +58,10 @@ No environment variables are needed.
 
 ## Setting up as a user
 
-The app's landing page walks through it: make the sheet, add `GEMINI_API_KEY` in Script Properties, deploy the script as a web app (Execute as: Me, Who has access: Anyone), paste its URL, and sign in.
+The app's landing page walks through it: make the sheet, add an AI key in Script Properties (`GEMINI_API_KEY` for Google AI Studio, or `OPENROUTER_API_KEY` for OpenRouter), deploy the script as a web app (Execute as: Me, Who has access: Anyone), paste its URL, and sign in.
+
+## License
+
+IronPulse is open source under the [MIT License](LICENSE).
+
+The exercise library and its pictures come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain (the Unlicense). They are loaded from that project, not copied into this repo.

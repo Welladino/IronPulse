@@ -28,6 +28,7 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `lib/exerciseTags.ts` | Tags for every movement (family, staple or not, joints, reps or time, role), from rules and hand-picked lists. `npm run tags:report` writes them all to a CSV. |
 | `lib/routinePick.ts` | The filtered list of movements offered to the routine AI (equipment, level, injuries, a set number per family). |
 | `lib/rotation.ts` | The weekly rotation: slots, and which movement fills each slot in each week. |
+| `ai/coachPlan.ts` | The built plan as text for the coach: this week by day and date, and all 12 weeks. |
 | `components/AiProviderSection.tsx` | Settings → AI provider: Google AI Studio or OpenRouter, greyed out without a key. |
 | `lib/timedSets.ts` | Timed movements: reading "45s" or "10 min" targets, and showing a set as "45s" or "60 kg × 8". |
 | `lib/health.ts`, `lib/readiness.ts`, `lib/bodyMap.ts` | Apple Health import, recovery and weekly sets, the muscle map. |

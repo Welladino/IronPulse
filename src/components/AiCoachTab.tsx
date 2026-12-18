@@ -1,4 +1,5 @@
 import { aiCoachChat } from "../ai/client";
+import { coachPlanText } from "../ai/coachPlan";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, Loader2, Trash2, AlertCircle, Sparkles } from "lucide-react";
 import { AiSkillsModal } from "./AiSkills";
@@ -78,6 +79,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           currentRoutine: profile.routineDays,
           recentWorkouts: profile.workoutHistory.slice(0, 10),
           athleteNotes: athleteNotes(profile),
+          planText: coachPlanText(profile),
         },
       });
 
@@ -122,7 +124,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
         </InfoSection>
         <InfoSection label="What this page is for">
           <p>Ask about your training, form, recovery or nutrition. The coach answers with your plan, goals, injuries and gear in mind.</p>
-          <p>This is one running chat, saved with your profile. The coach reads your last 10 messages. Use Clear to start over.</p>
+          <p>This is one running chat, saved with your profile. The coach sees your profile, your whole 12-week plan with this week's days, your last 10 workouts and your last 10 messages. Use Clear to start over.</p>
         </InfoSection>
       </PageInfo>
 

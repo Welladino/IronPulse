@@ -26,7 +26,7 @@
   .ip-modal-head { padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); }
   .ip-modal-title { font-size: 24px; }
   .ip-modal-body { padding: var(--space-4) var(--space-5) var(--space-8); }
-  .ip-modal-foot { padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  .ip-modal-foot { flex-wrap: wrap; padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom)); }
 }
 /* Most dialogs mount already open, so a transition alone would skip the entrance. */
 @keyframes ip-modal-rise { from { transform: translateY(105%); } to { transform: none; } }

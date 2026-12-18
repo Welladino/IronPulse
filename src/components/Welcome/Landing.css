@@ -85,10 +85,10 @@
 .ip-lp-tabs-in, .ip-lp-tablist { display: inline-flex; gap: 4px; align-items: center; }
 .ip-lp-tabs-in { padding: 5px; border-radius: 999px; }
 /* Open demo sits at the end of the pill, set apart by a thin line. */
-.ip-lp-tab.ip-lp-tab-demo { margin-left: 6px; position: relative; background: var(--volt); color: var(--volt-ink); box-shadow: var(--shadow-raised-sm); }
+.ip-lp-tab.ip-lp-tab-demo { margin-left: 6px; position: relative; background: var(--volt); color: var(--on-volt); box-shadow: var(--shadow-raised-sm); }
 .ip-lp-tab-demo::before { content: ""; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 1px; background: var(--line-strong); }
 .ip-lp-tab.ip-lp-tab-demo:active { box-shadow: inset 2px 2px 5px #00000033; }
-.ip-lp-tab { border: 0; cursor: pointer; padding: 9px 18px; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 700; color: var(--ink-muted); display: inline-flex; gap: 8px; align-items: center; }
+.ip-lp-tab { white-space: nowrap; border: 0; cursor: pointer; padding: 9px 18px; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 700; color: var(--ink-muted); display: inline-flex; gap: 8px; align-items: center; }
 .ip-lp-tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 .ip-lp-win { border-radius: 26px; overflow: hidden; }
 .ip-lp-winbar { height: 42px; display: flex; align-items: center; gap: 7px; padding: 0 18px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
@@ -182,11 +182,19 @@
 }
 @media (max-width: 760px) {
   .ip-lp-links button:not(.ip-lp-gl), .ip-lp-hide-sm { display: none !important; }
-  .ip-lp-navpill { gap: 2px; }
+  /* Only Blog is left of the links, so it sits beside the logo instead of floating in the middle. */
+  .ip-lp-navpill { display: flex; gap: 2px; }
+  .ip-lp-links { margin-right: auto; }
   .ip-lp-guide { width: calc(100% - 24px); }
   .ip-lp-cards { grid-template-columns: 1fr 1fr; }
   .ip-lp-tab { padding: 8px 12px; }
   .ip-lp-tab svg { display: none; }
+  /* The four tabs fill the pill's width; Open demo gets its own row under them, so nothing runs off the screen. */
+  .ip-lp-tabs-in { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; border-radius: 28px; }
+  .ip-lp-tablist { width: 100%; justify-content: space-between; }
+  .ip-lp-tab.ip-lp-tab-demo { margin: 4px 0 0; flex: 1 1 100%; justify-content: center; }
+  .ip-lp-tab-demo::before { display: none; }
+  .ip-lp-tab-demo svg { display: inline-block; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ip-lp-cue i, .ip-lp-pane { animation: none; }

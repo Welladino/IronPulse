@@ -1,12 +1,16 @@
 /* Ask the coach a question the way the AI coach page does, and report how the reply is formatted.
  * Run: npm run test:ai:coach -- --message "Hello"
+ * --profile demo uses the demo profile, which has a built 12-week plan and logged workouts.
  * Flags Markdown (**bold**, "* " bullets, # headings) because the coach page shows replies as plain text. */
 import { arg, calls, describeCall, requireKey, save } from "./harness"; // first: sets up the browser shims
 import { aiCoachChat } from "../../src/ai/client";
 import { PROFILES } from "./fixtures/profiles";
+import { buildDemoStore } from "../../src/demo/profile";
+import { coachPlanText } from "../../src/ai/coachPlan";
 
 requireKey();
-const profile = PROFILES[arg("profile", "big")]?.() ?? PROFILES.big();
+const which = arg("profile", "big");
+const profile = which === "demo" ? buildDemoStore().profiles[0] : PROFILES[which]?.() ?? PROFILES.big();
 const message = arg("message", "Hello");
 
 let reply = "";
@@ -25,7 +29,8 @@ try {
       injuries: profile.injuries,
       quarterPlan: profile.quarterPlan,
       currentRoutine: profile.routineDays,
-      recentWorkouts: [],
+      recentWorkouts: profile.workoutHistory.slice(0, 10),
+      planText: coachPlanText(profile),
     },
   });
   reply = r.reply;

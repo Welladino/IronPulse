@@ -258,7 +258,8 @@
 .ip-track-week, .ip-pl-trow, .ip-pl-rollopt, .ip-pl-prow, .ip-pl-inj {
   background: var(--row-surface);
 }
-.ip-pl-rows, .ip-pl-pc-b.is-flush { overflow: hidden; border-radius: var(--radius-lg); }
+/* clip, not hidden: inside a scrolling pop-up, a hidden-overflow item may shrink and cut off its last rows. */
+.ip-pl-rows, .ip-pl-pc-b.is-flush { overflow: clip; border-radius: var(--radius-lg); }
 .ip-pl-trow + .ip-pl-trow, .ip-pl-prow + .ip-pl-prow, .ip-pl-inj + .ip-pl-inj {
   border-color: color-mix(in srgb,var(--ink) 16%,transparent);
 }
@@ -280,7 +281,7 @@
 .ip-track-week:first-of-type::before { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
 .ip-track-week:last-of-type::before { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
 .ip-track-week .ip-pl-dgrid-lbl { overflow-wrap: anywhere; }
-.ip-track-list { border-radius: inherit; overflow: hidden; }
+.ip-track-list { border-radius: inherit; overflow: clip; }
 /* No border on the block: the picked option's outline is its edge, and the end rows share the block's
    rounded corners, so the outline follows them instead of being cut off. */
 .ip-pl-pgrid { display: grid; grid-template-columns: minmax(0,1fr); border-radius: var(--radius-lg); overflow: hidden; }

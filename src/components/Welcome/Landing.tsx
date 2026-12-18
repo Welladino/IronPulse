@@ -47,13 +47,13 @@ const NEEDS: { icon: LucideIcon; text: string }[] = [
 
 /** Questions people ask, setup snags first. */
 const FAQ: [string, React.ReactNode][] = [
-  ["Is it really free?", <>Yes. The app is free, the sheet lives in your own Google Drive, and a Gemini key on a Google project without billing is free and can't cost you money.</>],
+  ["Is it really free?", <>Yes. The app is free, the sheet lives in your own Google Drive, and you bring your own AI key: a Google AI Studio key on a project without billing is free and can't cost you money. OpenRouter works too if you'd rather use credits.</>],
   ["Can I use it on my phone?", <>Yes, the app works in your phone's browser. Do the setup on a computer, though: Google's script editor is hard to use on a small screen.</>],
   ["Google says the app isn't verified", <>That's your own script, not someone else's app. Choose <b>Advanced</b>, then <b>Go to IronPulse</b>, then <b>Allow</b>. Google shows this for every personal script.</>],
   ["Sign-in says the sheet is set up for another account", <>Your browser is signed in to more than one Google account, and Google picked the wrong one. Open a private window (or a browser profile) signed in to <b>only</b> the account that owns the sheet, and sign in there.</>],
   ["Is \"Who has access: Anyone\" safe?", <>Yes. It only lets the IronPulse website reach your script. Every request still needs your sign-in, and the script only lets in the account that owns the sheet. Each sign-in is listed on the sheet's <b>Access</b> tab.</>],
-  ["Can I use OpenRouter instead of a Gemini key?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script: copy it again and redeploy.</>],
-  ["The AI says there's no Gemini key", <>Check the script property is named exactly <code>GEMINI_API_KEY</code>, with no spaces, and the key is pasted in full. Press <b>Check</b> on the setup page again: it says whether the key is found.</>],
+  ["Can I use OpenRouter instead of Google AI Studio?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script: copy it again and redeploy.</>],
+  ["The AI says there's no AI key", <>Check the script property is named exactly <code>GEMINI_API_KEY</code> (or <code>OPENROUTER_API_KEY</code>), with no spaces, and the key is pasted in full. Press <b>Check</b> on the setup page again: it says whether the key is found.</>],
   ["I can't find the Web app URL", <>In the script editor, choose <b>Deploy → Manage deployments</b>. The URL ends in <code>/exec</code>. Copy that whole line.</>],
   ["I changed or updated the script", <>Choose <b>Deploy → Manage deployments</b>, edit the web app, set the version to <b>New version</b> and deploy. The URL stays the same, so there's nothing to change in IronPulse.</>],
 ];
@@ -197,9 +197,9 @@ export function Landing({
           <div className="ip-lp-flow">
             <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Monitor aria-hidden /></span><h3>This website</h3><p>Shows the app. Stores nothing and never sees your key.</p></div>
             <ArrowRight className="ip-lp-arrow" aria-hidden />
-            <div className="ip-lp-node ip-lp-glass ip-lp-mine"><span className="ip-lp-ic"><Sheet aria-hidden /></span><h3>Your Google Sheet</h3><p>Holds your data and your Gemini key. Only you can sign in.</p></div>
+            <div className="ip-lp-node ip-lp-glass ip-lp-mine"><span className="ip-lp-ic"><Sheet aria-hidden /></span><h3>Your Google Sheet</h3><p>Holds your data and your AI key. Only you can sign in.</p></div>
             <ArrowRight className="ip-lp-arrow" aria-hidden />
-            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Sparkles aria-hidden /></span><h3>Gemini</h3><p>Called by your script, with your own free key.</p></div>
+            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Sparkles aria-hidden /></span><h3>Your AI</h3><p>Google AI Studio or OpenRouter, called by your script with your own key.</p></div>
           </div>
           <div className="ip-lp-facts">
             {["Every set is a row you can read", "An Access tab lists every sign-in", "Apple Watch data stays on your device"].map((f) => (
