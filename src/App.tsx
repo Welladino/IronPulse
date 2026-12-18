@@ -28,6 +28,7 @@ import {
   saveStore,
   uid,
 } from "./lib/storage";
+import { clearTraining } from "./lib/plan";
 import { NAV, TopBar } from "./components/AppFrame";
 import { Button, GuideNavProvider, GuideTarget, PageInfoProvider, Spinner, ToastProvider } from "./components/ui";
 import type { AppLink } from "./lib/guidePlan";
@@ -203,7 +204,7 @@ export default function App() {
   const handleClearWorkouts = (id: string) => {
     changeStore((prev) => ({
       ...prev,
-      profiles: prev.profiles.map((p) => (p.id === id ? { ...p, workoutHistory: [], activeSession: null, testDays: [] } : p)),
+      profiles: prev.profiles.map((p) => (p.id === id ? clearTraining(p) : p)),
     }));
   };
 

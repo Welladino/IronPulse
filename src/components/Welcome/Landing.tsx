@@ -31,7 +31,7 @@ const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
 /** The five setup steps. The setup page (Welcome.tsx) has the full detail and links. */
 const STEPS: [string, string][] = [
   ["Make your sheet", "Copy the IronPulse sheet to your Google Drive."],
-  ["Add your Gemini key", "Get a free key from Google AI Studio and paste it into the sheet's script."],
+  ["Add your AI key", "Get a free key from Google AI Studio, or use OpenRouter credits, and paste it into the sheet's script."],
   ["Deploy the script", "Publish it as a web app, so IronPulse can reach it."],
   ["Connect it", "Paste its address on the setup page and press Check."],
   ["Sign in", "With the Google account that owns the sheet."],

@@ -47,11 +47,12 @@ export function SheetVisual({ template }: { template: boolean }) {
   );
 }
 
-export function KeyVisual() {
+export function KeyVisual({ provider = "gemini" }: { provider?: "gemini" | "openrouter" }) {
+  const or = provider === "openrouter";
   return (
     <>
-      <Win url="aistudio.google.com/apikey" className="is-small">
-        <div className="ip-mk-row"><b className="ip-mk-h">API keys</b><span className="ip-mk-btn is-main is-hit"><KeyRound />Create API key<Pin n={1} /></span></div>
+      <Win url={or ? "openrouter.ai/settings/keys" : "aistudio.google.com/apikey"} className="is-small">
+        <div className="ip-mk-row"><b className="ip-mk-h">{or ? "API Keys" : "API keys"}</b><span className="ip-mk-btn is-main is-hit"><KeyRound />{or ? "Create Key" : "Create API key"}<Pin n={1} /></span></div>
         <Lines n={2} />
       </Win>
       <Win url="script.google.com/…/settings">
@@ -66,8 +67,8 @@ export function KeyVisual() {
             <Lines n={2} />
             <b className="ip-mk-h2">Script properties</b>
             <div className="ip-mk-props is-hit">
-              <span><small>Property</small><code>GEMINI_API_KEY</code></span>
-              <span><small>Value</small><code>AIza••••••••••</code></span>
+              <span><small>Property</small><code>{or ? "OPENROUTER_API_KEY" : "GEMINI_API_KEY"}</code></span>
+              <span><small>Value</small><code>{or ? "sk-or-v1-••••••" : "AIza••••••••••"}</code></span>
               <Pin n={3} />
             </div>
             <div className="ip-mk-btns is-left"><span className="ip-mk-btn">Add script property</span><span className="ip-mk-btn is-main">Save script properties</span></div>

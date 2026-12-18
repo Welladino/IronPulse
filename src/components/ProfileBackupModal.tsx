@@ -17,6 +17,7 @@ import {
   LogOut,
   RefreshCw,
 } from "lucide-react";
+import { cx } from "./ui/utils";
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
 import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../lib/trainingFile";
 import type { SyncState } from "../lib/useSheetSync";
@@ -444,37 +445,38 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         const target = profiles.find((p) => p.id === (wipeId ?? activeProfile.id)) ?? activeProfile;
         const n = target.workoutHistory.length;
         const tests = target.testDays?.length ?? 0;
+        const built = n > 0 || tests > 0 || !!target.activeSession || target.routineDays.length > 0 || !!target.quarterPlan.startDate;
         return (
           <section className="ip-modal-sec ip-modal-divide">
-            <h3 className="ip-modal-h">Start your training log again</h3>
-            <p className="ip-modal-lede">Clears a profile's logged workouts, any session in progress and test day results. Its plan, profile, chat and Apple Watch data stay. Download a backup first if you might want them back.</p>
-            {profiles.length > 1 && (
-              <Select<string>
-                block
-                label="Profile"
-                value={target.id}
-                options={profiles.map((p) => ({ value: p.id, label: p.name, hint: `${p.workoutHistory.length} workouts` }))}
-                onChange={(v) => { setWipeId(v); setWipeAsk(false); setWiped(null); }}
-              />
-            )}
-            {wiped === target.id ? (
-              <p className="ip-set-note">Cleared. {target.name} starts with an empty training log.</p>
-            ) : (
-              <div className="ip-set-two">
-                {wipeAsk ? (
+            <h3 className="ip-modal-h">Start your training again</h3>
+            <p className="ip-modal-lede">Clears a profile's routine, calendar, logged workouts, any session in progress and test day results. Its Profile answers and tracks stay, so you can build a new routine straight away. Chat and Apple Watch data stay too. Download a backup first if you might want any of it back.</p>
+            <div className={cx("ip-set-wipe", profiles.length < 2 && "is-solo")}>
+              {profiles.length > 1 && (
+                <Select<string>
+                  block
+                  label="Profile"
+                  value={target.id}
+                  options={profiles.map((p) => ({ value: p.id, label: p.name, hint: `${p.routineDays.length} routine days · ${p.workoutHistory.length} workouts` }))}
+                  onChange={(v) => { setWipeId(v); setWipeAsk(false); setWiped(null); }}
+                />
+              )}
+              <div className="ip-set-wipe-act">
+                {wiped === target.id ? (
+                  <Button variant="ghost" icon={Check} disabled>Cleared</Button>
+                ) : wipeAsk ? (
                   <>
-                    <Button variant="danger" icon={Trash2} onClick={() => { onClearWorkouts(target.id); setWipeAsk(false); setWiped(target.id); }}>
-                      Yes, clear {n} workout{n === 1 ? "" : "s"}{tests ? ` and ${tests} test day${tests === 1 ? "" : "s"}` : ""}
-                    </Button>
                     <Button variant="ghost" onClick={() => setWipeAsk(false)}>Cancel</Button>
+                    <Button variant="danger" icon={Trash2} onClick={() => { onClearWorkouts(target.id); setWipeAsk(false); setWiped(target.id); }}>
+                      Yes, clear the routine{n ? ` and ${n} workout${n === 1 ? "" : "s"}` : ""}
+                    </Button>
                   </>
                 ) : (
-                  <Button variant="danger-ghost" className="ip-btn-danger-soft" icon={Trash2} disabled={!n && !tests && !target.activeSession} onClick={() => setWipeAsk(true)}>
-                    {n || tests || target.activeSession ? `Clear ${target.name}'s workouts` : "No workouts to clear"}
+                  <Button variant="danger-ghost" className="ip-btn-danger-soft" icon={Trash2} disabled={!built} onClick={() => setWipeAsk(true)}>
+                    {built ? `Clear ${target.name}'s training` : "Nothing to clear"}
                   </Button>
                 )}
               </div>
-            )}
+            </div>
           </section>
         );
       })()}

@@ -7,10 +7,13 @@ import type React from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, ExternalLink, Link2, Loader2, LogIn } from "lucide-react";
 import { GEMINI_KEY_URL, TEMPLATE_SHEET_COPY_URL } from "../../config";
 import { BRIDGE_VERSION, PingReply, normalizeScriptUrl } from "../../lib/bridge";
-import { Button, IconButton, Tag, TextField } from "../ui";
+import { Button, IconButton, SegmentedControl, Tag, TextField } from "../ui";
 import { ConnectVisual, DeployVisual, KeyVisual, SheetVisual, SignInVisual, UnverifiedVisual } from "./SetupVisuals";
 
 /** The tabs the IronPulse sheet keeps (apps-script/Code.gs). */
+const OPENROUTER_KEY_URL = "https://openrouter.ai/settings/keys";
+type AiChoice = "gemini" | "openrouter";
+
 const SHEET_TABS = ["Profiles", "Workouts", "Sets", "Routine", "Injuries", "Chat", "Access"];
 
 /** A value to type somewhere else, with a copy button. */
@@ -56,6 +59,7 @@ export function SetupPage(props: {
 }) {
   const { url, onUrl, check, busy, error, copied, oldUrl, onOldUrl, oldDone, hasSaved, onConnect, onSignIn, onCopyScript, onImportOld, onBack } = props;
   const [at, setAt] = useState(0);
+  const [ai, setAi] = useState<AiChoice>("gemini");
   const [seen, setSeen] = useState(0);
   const go = (i: number) => { setAt(i); setSeen((s) => Math.max(s, i)); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
@@ -94,31 +98,48 @@ export function SetupPage(props: {
       ),
     },
     {
-      title: "Add your Gemini key",
-      short: "Free, for the AI coach",
+      title: "Add your AI key",
+      short: "Google AI Studio (free) or OpenRouter",
       time: "3 min",
-      visual: <KeyVisual />,
+      visual: <KeyVisual provider={ai} />,
       body: (
         <>
-          <p className="ip-su-lede">The AI runs on your own key. A key on a project without billing is free and can't cost you money.</p>
+          <p className="ip-su-lede">The AI runs on your own key, kept in your script and never in the browser. Pick where it comes from.</p>
+          <SegmentedControl<AiChoice>
+            label="AI provider"
+            value={ai}
+            onChange={setAi}
+            options={[{ value: "gemini", label: "Google AI Studio" }, { value: "openrouter", label: "OpenRouter" }]}
+          />
+          {ai === "gemini" ? (
+            <p className="ip-su-fine">Free. A key on a project without billing can't cost you money, but it's limited and can be slow when Google is busy.</p>
+          ) : (
+            <p className="ip-su-fine">Paid with OpenRouter credits. Faster and more reliable, and you can pick the model.</p>
+          )}
           <ol className="ip-su-do">
-            <Do n={1}>Open <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a> and press <b>Create API key</b>. Copy the key.</Do>
+            {ai === "gemini" ? (
+              <Do n={1}>Open <a href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener">Google AI Studio</a> and press <b>Create API key</b>. Copy the key.</Do>
+            ) : (
+              <Do n={1}>Open <a href={OPENROUTER_KEY_URL} target="_blank" rel="noreferrer noopener">OpenRouter's keys page</a>, sign in, and press <b>Create Key</b>. Copy the key. Add credits on the same site if you have none.</Do>
+            )}
             <Do n={2}>In your sheet, open <b>Extensions → Apps Script</b>, then <b>Project Settings</b> (the gear on the left).</Do>
             <Do n={3}>Scroll to <b>Script properties</b> and press <b>Add script property</b>. Fill in:
-              <span className="ip-su-pair"><CopyValue label="Property" value="GEMINI_API_KEY" /><span className="ip-su-copy"><span className="ip-su-copy-k">Value</span><code>your key</code></span></span>
+              <span className="ip-su-pair"><CopyValue label="Property" value={ai === "gemini" ? "GEMINI_API_KEY" : "OPENROUTER_API_KEY"} /><span className="ip-su-copy"><span className="ip-su-copy-k">Value</span><code>your key</code></span></span>
+              {ai === "openrouter" && (
+                <>
+                  To pick a model, add one more (optional; without it the script uses Gemini 3.8 Flash):
+                  <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_MODEL" /><CopyValue label="Value" value="google/gemini-3.8-flash" /></span>
+                </>
+              )}
               Then press <b>Save script properties</b>.
             </Do>
           </ol>
           <div className="ip-su-acts">
-            <a className="ip-btn" href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Open Google AI Studio</a>
+            {ai === "gemini"
+              ? <a className="ip-btn" href={GEMINI_KEY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Open Google AI Studio</a>
+              : <a className="ip-btn" href={OPENROUTER_KEY_URL} target="_blank" rel="noreferrer noopener"><ExternalLink className="ip-icon" aria-hidden />Open OpenRouter</a>}
           </div>
-          <details className="ip-su-alt">
-            <summary>Have OpenRouter credits? Use those instead</summary>
-            <p>The free Gemini key is limited and can be slow when Google is busy. With an <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer noopener">OpenRouter key</a>, add these two script properties instead of <code>GEMINI_API_KEY</code>. The model is optional: leave it out to use Gemini 3.8 Flash.</p>
-            <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_API_KEY" /><span className="ip-su-copy"><span className="ip-su-copy-k">Value</span><code>your key</code></span></span>
-            <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_MODEL" /><CopyValue label="Value" value="google/gemini-3.8-flash" /></span>
-            <p>When an OpenRouter key is set, the script uses it. Delete it to go back to Gemini.</p>
-          </details>
+          <p className="ip-su-fine">You can add both keys. With both, OpenRouter is used until you choose in <b>Settings → AI provider</b>.</p>
         </>
       ),
     },
@@ -161,9 +182,13 @@ export function SetupPage(props: {
           {check && (
             <div className="ip-wl-check" role="status">
               <Tag size="sm" tone="ready" dot>Connected</Tag>
-              {check.hasKey
-                ? <Tag size="sm" tone="ready" dot>{check.ai === "openrouter" ? "OpenRouter" : "Gemini"} key added</Tag>
-                : <Tag size="sm" tone="tired" dot>No AI key yet: see step 2</Tag>}
+              {!check.hasKey
+                ? <Tag size="sm" tone="tired" dot>No AI key yet: see step 2</Tag>
+                : check.providers
+                ? (["gemini", "openrouter"] as const).filter((k) => check.providers![k].hasKey).map((k) => (
+                  <Tag key={k} size="sm" tone="ready" dot>{k === "openrouter" ? "OpenRouter" : "Google AI Studio"} key added</Tag>
+                ))
+                : <Tag size="sm" tone="ready" dot>{check.ai === "openrouter" ? "OpenRouter" : "Google AI Studio"} key added</Tag>}
               {check.version < BRIDGE_VERSION && <Tag size="sm" tone="recover" dot>Script out of date: copy it again and redeploy</Tag>}
             </div>
           )}

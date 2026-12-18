@@ -72,10 +72,6 @@
 .ip-su-visual { margin: 0; display: grid; gap: 16px; padding: clamp(16px, 2vw, 28px); border-radius: var(--radius-xl); background: var(--surface-1); border: 1px solid var(--line); animation: ip-su-in .35s ease; }
 @keyframes ip-su-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-.ip-su-alt { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 16px; display: grid; gap: 10px; font-size: 14px; }
-.ip-su-alt summary { cursor: pointer; font-weight: 700; }
-.ip-su-alt p { color: var(--ink-muted); line-height: 1.5; }
-.ip-su-alt .ip-su-pair { margin: 0; }
 
 /* ---------- The drawings (./SetupVisuals.tsx) ---------- */
 .ip-mk-win { --mk-hit: var(--volt-edge); background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: visible; box-shadow: 0 10px 30px #0000001a; font-size: 13px; color: var(--ink); }

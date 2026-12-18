@@ -51,3 +51,28 @@
 
 ## Follow-Ups
 - Users need to update the script (version 4) to choose a provider.
+
+## Follow-up: clearing also removes the built plan
+
+- After using it, the user wanted clearing to remove the routine that was built, not only the logs.
+- `clearTraining` in `lib/plan.ts` clears:
+  - the logs: workouts, the session in progress and test day results;
+  - what was built: routine days, each phase's and week's days, the rotation, the start date, the calendar step, moves and planned test days.
+- It keeps the Profile answers, tracks, progression and phases. The Plan page then shows the routine step, ready to build again.
+- Settings section renamed **Start your training again**. The profile picker and button share a row, with the button on the right (stacked on phones). The confirm button reads "Yes, clear the routine and N workouts"; once cleared, the button turns into a disabled "Cleared" with a tick instead of a note below it.
+- Test added. Typecheck, build and `npm test` pass (217). Not checked in the browser.
+
+## Follow-up: OpenRouter on the setup page, and status chips in Settings
+
+- **Setup step 2:**
+  - It's now **Add your AI key**, with a Google AI Studio / OpenRouter switch.
+  - Each side has its own numbered steps, the key's property name to copy, and a link.
+  - OpenRouter also shows the optional `OPENROUTER_MODEL`.
+  - `KeyVisual` draws the matching keys page and property.
+  - A line at the end says both keys can be added and chosen in Settings → AI provider.
+  - This replaces the folded "Have OpenRouter credits?" box.
+- **Setup step 4's check** shows a tag for each key the script has (script version 4; older scripts show the one in use).
+- **Landing page:** the "how it works" step is now "Add your AI key".
+- **Settings → AI provider:** status lines (Demo, Not connected, Checking, Update script, Can't reach script) are now a chip plus normal text. They used to be the small mono note.
+- **Settings → Start your training again:** the profile picker and the button share a row, and the button turns into "Cleared" when done.
+- Typecheck, build and `npm test` pass. Not checked in the browser.

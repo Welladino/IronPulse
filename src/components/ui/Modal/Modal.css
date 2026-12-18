@@ -87,10 +87,15 @@
 .ip-set-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .ip-set-head > div { display: grid; gap: 4px; }
 .ip-set-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+/* Settings → Start your training again: the profile picker, with its button on the right. */
+.ip-set-wipe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); }
+.ip-set-wipe.is-solo { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+.ip-set-wipe-act { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+.ip-set-status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; font-size: 14px; color: var(--ink-muted); }
 .ip-set-note { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
 @media (max-width: 767px) {
   /* One column on phones: a long button label (e.g. "Sign out and clear this device") can't push the sheet wider than the screen. */
-  .ip-set-new, .ip-set-two { grid-template-columns: minmax(0, 1fr); }
+  .ip-set-new, .ip-set-two, .ip-set-wipe { grid-template-columns: minmax(0, 1fr); }
   .ip-modal-card { padding: var(--space-4); }
 }
 .ip-opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2); }

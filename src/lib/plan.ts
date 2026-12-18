@@ -309,6 +309,26 @@ export function doneInWeek(history: { dayName: string; weekNumber?: number; date
   return history.some((h) => h.weekNumber === week && h.dayName === dayName && (!since || h.date.slice(0, 10) >= since));
 }
 
+/** Start from scratch: the logged workouts, session in progress, test day results and everything built from the
+ *  tracks (routine days, each phase's and week's days, rotation, calendar, moves, planned test days) go. The
+ *  Profile answers, tracks, progression and phases stay, so the routine can be built again straight away. */
+export function clearTraining(p: UserProfile): UserProfile {
+  const { summary: _s, startDate: _d, startedAt: _a, dayWeekdays: _w, weekRoutines: _r, phaseRoutines: _p, weekMoves: _m, rotation: _o, ...qp } = p.quarterPlan;
+  return {
+    ...p,
+    workoutHistory: [],
+    activeSession: null,
+    testDays: [],
+    routineDays: [],
+    quarterPlan: {
+      ...qp,
+      currentWeek: 1,
+      setup: { ...qp.setup, calendar: false, routineStale: false },
+      testing: qp.testing ? { ...qp.testing, days: undefined } : undefined,
+    },
+  };
+}
+
 /** Start the 12 weeks again at week 1, from the latest day the weeks start on (the old start date's weekday, so a
  *  Friday-to-Thursday plan stays one). One-week moves and own-week routines belong to the old round, so they go;
  *  the routine, tracks, phases and workout history stay. */

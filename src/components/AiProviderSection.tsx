@@ -5,13 +5,18 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { AiProvider, PingReply, getAiProvider, getScriptUrl, pingScript, setAiProvider } from "../lib/bridge";
 import { isDemo } from "../demo/mode";
-import { Tag } from "./ui";
+import { Tag, type TagTone } from "./ui";
 import { cx } from "./ui/utils";
 
 const OPTIONS: { id: AiProvider; name: string; key: string }[] = [
   { id: "gemini", name: "Google AI Studio", key: "GEMINI_API_KEY" },
   { id: "openrouter", name: "OpenRouter", key: "OPENROUTER_API_KEY" },
 ];
+
+/** A chip saying where things stand, with a line of plain text beside it. */
+function Status({ tag, tone = "neutral", children }: { tag: string; tone?: TagTone; children: React.ReactNode }) {
+  return <p className="ip-set-status"><Tag tone={tone} size="sm">{tag}</Tag><span>{children}</span></p>;
+}
 
 export function AiProviderSection() {
   const [ping, setPing] = useState<PingReply | null>(null);
@@ -36,17 +41,17 @@ export function AiProviderSection() {
       <h3 className="ip-modal-h">AI provider</h3>
       <p className="ip-modal-lede">Where this device sends AI requests. Keys live in your script's Script Properties; a provider without a key is greyed out.</p>
       {isDemo() ? (
-        <p className="ip-set-note">The demo's AI answers are pre-written.</p>
+        <Status tag="Demo" tone="info">AI answers in the demo are pre-written.</Status>
       ) : !url ? (
-        <p className="ip-set-note">Connect your script to choose.</p>
+        <Status tag="Not connected">Connect your script to choose.</Status>
       ) : error ? (
-        <p className="ip-set-note">{error}</p>
+        <Status tag="Can't reach script" tone="tired">{error}</Status>
       ) : !ping ? (
-        <p className="ip-set-note">Checking your script…</p>
+        <Status tag="Checking">Checking your script…</Status>
       ) : !providers ? (
-        <p className="ip-set-note">
+        <Status tag="Update script" tone="recover">
           Using {ping.ai === "openrouter" ? "OpenRouter" : "Google AI Studio"}{ping.model ? ` (${ping.model})` : ""}. Update your script from the setup page to choose.
-        </p>
+        </Status>
       ) : (
         <div className="ip-set-list" role="radiogroup" aria-label="AI provider">
           {OPTIONS.map((o) => {

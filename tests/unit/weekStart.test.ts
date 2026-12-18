@@ -40,3 +40,27 @@ test("starting again keeps a Friday-to-Thursday plan on Fridays", () => {
   const p = restartQuarter({ ...blank, quarterPlan: { ...blank.quarterPlan, startDate: FRI } }, new Date(2027, 2, 16));
   assert.equal(p.quarterPlan.startDate, "2027-03-12", "the latest Friday on or before Tuesday 16 March");
 });
+
+test("clearing training removes what was built and logged, and keeps the Profile answers and tracks", async () => {
+  const { clearTraining } = await import("../../src/lib/plan");
+  const blank = createBlankProfile("Me", 30, ["Strength"]);
+  const day = { id: "d", dayName: "Push", exercises: [] } as never;
+  const p = clearTraining({
+    ...blank,
+    equipment: ["Barbell"] as never,
+    routineDays: [day],
+    workoutHistory: [{ id: "w" }] as never,
+    testDays: [{}] as never,
+    quarterPlan: { ...blank.quarterPlan, startDate: FRI, currentWeek: 5, weekRoutines: { "2": [day] }, phaseRoutines: { a: [day] }, weekMoves: { "3": { d: "skip" } }, setup: { you: true, tracks: true, calendar: true } },
+  });
+  assert.equal(p.routineDays.length, 0);
+  assert.equal(p.workoutHistory.length, 0);
+  assert.equal(p.testDays?.length, 0);
+  assert.equal(p.quarterPlan.startDate, undefined);
+  assert.equal(p.quarterPlan.weekRoutines, undefined);
+  assert.equal(p.quarterPlan.phaseRoutines, undefined);
+  assert.equal(p.quarterPlan.currentWeek, 1);
+  assert.deepEqual(p.quarterPlan.setup, { you: true, tracks: true, calendar: false, routineStale: false });
+  assert.deepEqual(p.equipment, ["Barbell"]);
+  assert.equal(p.quarterPlan.tracks?.length, blank.quarterPlan.tracks?.length);
+});
