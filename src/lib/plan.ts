@@ -21,7 +21,9 @@ import {
   TrainingTrackType,
   UserProfile,
 } from "../types";
-import { classifyExerciseBlock, getCandidateExercisesForAI, getDefaultRestForBlock } from "./exerciseDb";
+import { classifyExerciseBlock, getDefaultRestForBlock, toCandidate } from "./exerciseDb";
+import { pickForRoutine } from "./routinePick";
+import { applyRotation, withSlots } from "./rotation";
 import { uid } from "./storage";
 import { athleteNotes, isTestDay, withTestDay } from "./testDay";
 
@@ -282,13 +284,14 @@ export const shortSplit = (split: string) =>
 
 /* ---------- Routine data ---------- */
 
-/** The routine for a week: a week's own version, else its phase's days, else the base days. */
+/** The routine for a week: a week's own version, else its phase's days with that week's rotation (lib/rotation.ts),
+ *  else the base days. */
 export function routineForWeek(qp: QuarterPlanConfig, base: RoutineDay[], week: number): RoutineDay[] {
   const own = qp.weekRoutines?.[String(week)];
   if (own && own.length) return own;
   const phase = qp.phases.find((p) => week >= p.startWeek && week <= p.endWeek);
   const byPhase = phase ? qp.phaseRoutines?.[phase.id] : undefined;
-  return byPhase && byPhase.length ? byPhase : base;
+  return byPhase && byPhase.length ? applyRotation(qp.rotation, byPhase, week) : base;
 }
 
 /** Sessions are numbered across the quarter: 3 days a week gives D1–D3 in week 1 and D34–D36 in week 12.
@@ -388,6 +391,16 @@ function trackBrief(tracks: TrainingTrack[]) {
   }));
 }
 
+/**
+ * True when even the fullest phase has under half the training days, or under 2 movements a day: the model gave up
+ * part way (seen with DeepSeek on 18 Dec 2026: one day with one movement per phase), so it shouldn't be saved.
+ */
+export function looksCutShort(phaseDays: RoutineDay[][], trainingDays: number): boolean {
+  const best = phaseDays.reduce((a, d) => (d.length > a.length ? d : a), [] as RoutineDay[]);
+  const moves = best.reduce((n, d) => n + d.exercises.length, 0);
+  return best.length < Math.ceil(Math.max(1, trainingDays) / 2) || moves < 2 * best.length;
+}
+
 /** Ask the AI (through the user's script) for days for every phase. Throws with a readable message. */
 export async function requestRoutine(
   p: UserProfile,
@@ -395,7 +408,17 @@ export async function requestRoutine(
   exerciseMap: Map<string, ExerciseDBItem>,
   opts: { targetPhaseSplit?: string; extraInstructions?: string } = {},
 ): Promise<BuiltRoutine> {
-  const candidateExercises = getCandidateExercisesForAI(exercises, p.equipment);
+  // Their equipment, level and injuries, a set number per movement family, staples first (lib/routinePick.ts).
+  const since = new Date(Date.now() - 84 * 86400000).toISOString().slice(0, 10);
+  const recentIds = [...new Set((p.workoutHistory ?? []).filter((w) => w.date.slice(0, 10) >= since).flatMap((w) => w.exercises.map((e) => e.exerciseId)))];
+  const candidateExercises = pickForRoutine(exercises, {
+    equipment: p.equipment,
+    experienceLevel: p.experienceLevel,
+    goals: p.goals,
+    injuries: p.injuries,
+    recentIds,
+    seed: `${p.id}:${p.quarterPlan.startDate ?? ""}`,
+  }).map(toCandidate);
   if (candidateExercises.length === 0) throw new Error("The movement list hasn't loaded yet. Try again in a moment.");
   const tracks = p.quarterPlan.tracks ?? [];
   const phases = p.quarterPlan.phases;
@@ -447,9 +470,11 @@ export async function requestRoutine(
   }));
 
   const rawPhases = data.phases as unknown as RawPhase[];
-  let phaseDays = rawPhases.map((ph) => toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []));
-  if (!phaseDays.some((d) => d.length) && data.days.length) phaseDays = [toDays(data.days as unknown as RawDay[])];
+  // Each movement the AI picked becomes a slot, so the weekly rotation can change it (lib/rotation.ts).
+  let phaseDays = rawPhases.map((ph) => withSlots(toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []), exerciseMap));
+  if (!phaseDays.some((d) => d.length) && data.days.length) phaseDays = [withSlots(toDays(data.days as unknown as RawDay[]), exerciseMap)];
   if (!phaseDays.some((d) => d.length)) throw new Error("The AI sent back an empty routine.");
+  if (looksCutShort(phaseDays, weekdays.length)) throw new Error("The AI's answer stopped part way through. Try again.");
   // One entry per phase: a phase the AI left empty borrows the one before it.
   const filled = phases.map((_, i) => {
     const own = phaseDays[i];

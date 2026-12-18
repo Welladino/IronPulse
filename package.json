@@ -15,7 +15,8 @@
     "test:ai:routine": "tsx tests/integration/routine.ts",
     "test:ai:coach": "tsx tests/integration/coach.ts",
     "test:ai:testdays": "tsx tests/integration/testDays.ts",
-    "test:skills": "tsx tests/integration/skills.ts"
+    "test:skills": "tsx tests/integration/skills.ts",
+    "tags:report": "tsx tests/integration/tagsReport.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

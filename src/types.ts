@@ -127,6 +127,35 @@ export interface PlannedExercise {
   /** Where it sits in the session, and which track it comes from. */
   section?: "warmup" | "main" | "finisher";
   track?: string;
+  /** What this place in the session trains, so the weekly rotation can put a different movement here each week
+   *  (lib/rotation.ts). Set on movements the AI picks; none on ones added by hand or test-day movements. */
+  slot?: ExerciseSlot;
+}
+
+export interface ExerciseSlot {
+  /** Movement family from lib/exerciseTags.ts, e.g. "squat" or "isolation". */
+  family: string;
+  muscle: string;
+  /** A session's lead lift: rotates on the main-lift rules, not the accessory ones. */
+  main?: boolean;
+}
+
+/** The weekly rotation: which movement fills each slot in each week (lib/rotation.ts). Compact: ids and names are
+ *  listed once and weeks point into them. */
+export interface Rotation {
+  /** What it was built from; a change rebuilds it. */
+  sig: string;
+  /** The plan's startDate it was built for. */
+  start?: string;
+  ids: string[];
+  names: string[];
+  /** Week number → exercise uid → index into ids and names. */
+  weeks: Record<string, Record<string, number>>;
+  /** "week:uid" for slots that had to repeat a movement sooner than the rules allow. */
+  repeats?: string[];
+  /** "week:uid" for slots with no movement the user may do (e.g. a squat slot after a severe knee injury): they keep
+   *  the planned movement, and the routine needs rebuilding. */
+  blocked?: string[];
 }
 
 export interface RoutineDay {
@@ -177,6 +206,8 @@ export interface QuarterPlanConfig {
   weekMoves?: Record<string, Record<string, number | "skip">>;
   /** Test days, set on the Tracks page. Off unless turned on. */
   testing?: TestingPlan;
+  /** A different movement in each slot each week, built from the phase days (lib/rotation.ts). */
+  rotation?: Rotation;
 }
 
 /** Test days in the plan: when, whether they take a session's place, and what the AI planned for each. */

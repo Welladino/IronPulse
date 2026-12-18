@@ -2,7 +2,7 @@
  * Answers are checked before the app uses them: anything that doesn't match the expected shape is rejected. */
 import { BridgeError, callBridge } from "../lib/bridge";
 import { AiRequest, CandidateExercise } from "./types";
-import { routinePrompt, RoutineInput } from "./prompts/routine";
+import { routineCatalogue, routinePrompt, RoutineInput } from "./prompts/routine";
 import { progressionPrompt, ProgressionInput } from "./prompts/progression";
 import { swapPrompt, SwapInput } from "./prompts/swap";
 import { parseLogPrompt, ParseLogInput } from "./prompts/parseLog";
@@ -47,9 +47,24 @@ type RawExercise = { exerciseId?: string; exerciseName?: string } & Record<strin
 type RawDay = { exercises?: RawExercise[] } & Record<string, unknown>;
 type RawPhase = { days?: RawDay[] } & Record<string, unknown>;
 
+/** Like known(), but the routine's AI answers with catalogue numbers ("203" or "#203"); ids and names still work. */
+export function knownByNumber(catalogue: CandidateExercise[]) {
+  const byIdOrName = known(catalogue);
+  return (id: unknown, name: unknown): CandidateExercise | null => {
+    const m = typeof id === "number" ? String(id) : typeof id === "string" ? id.trim().replace(/^#/, "") : "";
+    if (/^\d+$/.test(m)) {
+      const hit = catalogue[Number(m) - 1];
+      // A number and a name that disagree: trust the name when it is a real movement, as numbers are easier to slip on.
+      const byName = typeof name === "string" ? byIdOrName(null, name) : null;
+      if (hit) return byName && byName.id !== hit.id ? byName : hit;
+    }
+    return byIdOrName(id, name);
+  };
+}
+
 export async function aiGenerateRoutine(input: RoutineInput) {
   const data = await askJson<{ quarterTitle?: string; routineSummary?: string; phases?: RawPhase[]; days?: RawDay[] }>(routinePrompt(input));
-  const find = known(input.candidateExercises);
+  const find = knownByNumber(routineCatalogue(input.candidateExercises));
   const cleanDay = (d: RawDay) => ({
     ...d,
     exercises: arr<RawExercise>(d.exercises).flatMap((ex) => {

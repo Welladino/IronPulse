@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { LogIn, RefreshCw, WifiOff } from "lucide-react";
 import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeSessionFromUrl } from "./lib/bridge";
 import { forgetSynced } from "./lib/sync";
+import { rotationOutOfDate, withRotation } from "./lib/rotation";
 import { buildDemoStore } from "./demo/profile";
 import { setDemo } from "./demo/mode";
 import { useSheetSync } from "./lib/useSheetSync";
@@ -94,6 +95,15 @@ export default function App() {
     exercises.forEach((ex) => map.set(ex.id, ex));
     return map;
   }, [exercises]);
+
+  // Keep each plan's weekly rotation in step with its phase days, equipment, level and injuries (lib/rotation.ts).
+  useEffect(() => {
+    if (!exercises.length || !store.profiles.some(rotationOutOfDate)) return;
+    changeStore((prev) => {
+      const profiles = prev.profiles.map((p) => withRotation(p, exercises));
+      return profiles.some((p, i) => p !== prev.profiles[i]) ? { ...prev, profiles } : prev;
+    });
+  }, [store.profiles, exercises, changeStore]);
 
   const activeProfile = useMemo(() => {
     return (

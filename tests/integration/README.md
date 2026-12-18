@@ -18,6 +18,7 @@ Copy `.env.example` to `.env` in the project root and add a Gemini key. `GEMINI_
 npm run test:ai:routine -- --profile big      # the large plan that failed; --profile small to compare; --runs 3 to repeat
 npm run test:ai:coach -- --message "Hello"     # one coach reply, with a count of Markdown in it
 npm run test:skills                             # no key needed: checks each AI skill's example file with the app's importer
+npm run tags:report                             # no key needed: every movement's tags as a CSV in output/, for checking by eye
 ```
 
 Each run prints the HTTP status, time, `finishReason`, token counts and whether the app could use the answer. The full reply is saved to `tests/integration/output/` (git-ignored).

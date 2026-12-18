@@ -1,5 +1,5 @@
 /* Build the 12-week routine: separate days for each planned phase. */
-import { AiRequest, CandidateExercise, InjuryInput, S, catalogLines } from "../types";
+import { AiRequest, CandidateExercise, InjuryInput, S } from "../types";
 
 interface RoutineTrack {
   name: string;
@@ -41,16 +41,63 @@ export interface RoutineInput {
 
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/** Most movements the routine's catalogue lists: the whole library for a full gym fits under this. */
+export const ROUTINE_CATALOGUE_MAX = 1200;
+
+/** Catalogue sections in order, each with the block its movements usually go in. */
+const FAMILIES: [string, string, string][] = [
+  ["mobility", "Mobility drills", "Rehab & Mobility"], ["smr", "Foam rolling", "Rehab & Mobility"],
+  ["squat", "Squat", "Compound"], ["lunge", "Lunge and single leg", "Compound"], ["hinge", "Hinge", "Compound"],
+  ["h-push", "Horizontal push", "Compound"], ["v-push", "Vertical push", "Compound"], ["h-pull", "Horizontal pull", "Compound"],
+  ["v-pull", "Vertical pull", "Compound"], ["olympic", "Olympic lifts", "Compound"], ["isolation", "Isolation", "Targeted Isolation"],
+  ["core", "Core", "Core"], ["carry", "Carries", "Stamina & Cardio"], ["plyo", "Plyometrics and power", "Stamina & Cardio"],
+  ["cardio", "Cardio", "Stamina & Cardio"], ["stretch", "Stretches", "Flexibility"], ["yoga", "Yoga poses", "Yoga"],
+];
+const familyRank = (f?: string) => {
+  const i = FAMILIES.findIndex(([k]) => k === f);
+  return i < 0 ? FAMILIES.length : i;
+};
+
+/**
+ * The catalogue in the order the AI sees it, numbered from 1: grouped by movement family, staples first, then by
+ * main muscle and name. The AI answers with these numbers, and the client maps them back with the same order.
+ */
+export function routineCatalogue(list: CandidateExercise[]): CandidateExercise[] {
+  return list.slice(0, ROUTINE_CATALOGUE_MAX).sort(
+    (a, b) =>
+      familyRank(a.family) - familyRank(b.family) ||
+      Number(b.tier === "staple") - Number(a.tier === "staple") ||
+      (a.primaryMuscles[0] ?? "").localeCompare(b.primaryMuscles[0] ?? "") ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+/** "## Family (block)" headings, then "number | name | muscles | equipment | notes" lines. */
+function catalogueText(list: CandidateExercise[]): string {
+  let family: string | undefined = "\u0000";
+  const lines: string[] = [];
+  list.forEach((ex, i) => {
+    if (ex.family !== family) {
+      family = ex.family;
+      const f = FAMILIES.find(([k]) => k === family);
+      lines.push(f ? `## ${f[1]} (block: ${f[2]})` : `## Other`);
+    }
+    const marks = [ex.tier === "staple" ? "staple" : "", ex.measure === "time" ? "timed" : ""].filter(Boolean).join(", ");
+    lines.push(`${i + 1} | ${ex.name} | ${ex.primaryMuscles.join(",")} | ${ex.equipment ?? "body only"}${marks ? ` | ${marks}` : ""}`);
+  });
+  return lines.join("\n");
+}
+
 const exercise = S.obj(
   {
-    exerciseId: S.str(),
-    exerciseName: S.str(),
+    exerciseId: S.str("The exercise's number in the catalog, e.g. \"203\""),
+    exerciseName: S.str("The exercise's name, exactly as in the catalog"),
     block: S.str("One of: Rehab & Mobility, Compound, Targeted Isolation, Core, Stamina & Cardio, Flexibility, Yoga"),
     targetSets: S.int(),
     targetReps: S.str(),
     restSeconds: S.int(),
     transitionRestSeconds: S.int(),
-    notes: S.str(),
+    notes: S.str("Optional. At most 15 words, about the slot (tempo, effort, a cue), not this exact movement."),
     section: S.str("warmup, main or finisher"),
     track: S.str("Name of the track this exercise serves"),
   },
@@ -115,6 +162,7 @@ export function routinePrompt(input: RoutineInput): AiRequest {
     includeFlexibility = true,
   } = input;
 
+  const catalogue = routineCatalogue(candidateExercises);
   const activeInjuries = injuries.filter((i) => i.active);
   const enabledTracks = tracks.filter((t) => t?.enabled);
   const totalTrackDays = enabledTracks.filter((t) => t.scheduleMode === "dedicated_days").reduce((acc, t) => acc + (Number(t.daysPerWeek) || 1), 0);
@@ -176,7 +224,7 @@ ${m.includes("hiit") ? "- HIIT & Zone 2 Cardio: Include Stamina & Cardio interva
 PROGRAM STRUCTURE REQUIREMENTS:
 1. ${plannedPhases.length ? `Return exactly ${plannedPhases.length} phases, one per planned phase above and in the same order, each with its own "days".` : `Define 4 sequential phases covering Weeks 1 through 12 (startWeek/endWeek contiguous 1..12, e.g. 1-3, 4-7, 8-10, 11-12 deload). Include "splitName" for each phase and its own "days" showing how the split evolves.`}
 2. Allocate the ${effectiveDaysFinal} weekly days cleanly across the dedicated-day tracks (and weave daily_addon tracks into warm-ups or finishers). Name each day clearly with its track focus (e.g., "Day 1: Upper Strength & Prehab", "Day 4: Yoga & PNF Mobility", "Day 5: Stamina & Core").
-3. Pick EVERY exercise strictly from the Exercise Catalog below using its EXACT "id" and "name". Never invent exercises or modify IDs.
+3. Pick EVERY exercise from the Exercise Catalog below. Put its number in "exerciseId" and its exact name in "exerciseName". Never invent exercises. The catalog is already filtered for this athlete's equipment, level and injuries, and grouped by movement pattern. Build each session mostly from "staple" movements, and use the others for variety. Use each section's block for "block". For movements marked "timed", give "targetReps" as a time, e.g. "45s" or "10 min", never a rep count.
 4. Order exercises in each day logically using "block":
    ${includeRehabWarmup ? "- Start with 1 Rehab & Mobility drill (especially for active injuries or age-appropriate joint prep)." : ""}
    - Mark each exercise's "section": "warmup" for warm-up/mobility drills (including every-session warm-up tracks), "finisher" for end-of-session work (including every-session finisher tracks), "main" for everything else. Set "track" to the name of the track the exercise serves.
@@ -186,12 +234,16 @@ PROGRAM STRUCTURE REQUIREMENTS:
 5. Set TWO distinct rest intervals in seconds for every exercise:
    - restSeconds: rest between sets of this exercise (e.g. 120-180s for heavy Compound, 60-90s for Targeted Isolation, 20-45s for Core/Stamina/Flexibility/Yoga).
    - transitionRestSeconds: rest after finishing the last set before transitioning to the NEXT exercise.
+6. WEEKLY ROTATION: every exercise you place is a slot. The app swaps in a different movement of the same pattern (and the same muscle for isolation work and stretches) each week, so the athlete never repeats the same session two weeks running. So:
+   - Choose each phase's exercises as its FIRST week. Don't vary exercises between days to create variety yourself; the rotation does that.
+   - Put each day's main lifts first in its "main" section. The first two big compound lifts of a day become its main lifts.
+   - Keep "notes" short (at most 15 words) and about the slot (tempo, effort, a cue), since the exact movement changes. Leave notes out when there is nothing to add.
 
-EXERCISE CATALOG (format: id | name | block | primaryMuscles | equipment):
-${catalogLines(candidateExercises, 380)}`;
+EXERCISE CATALOG (${catalogue.length} movements; format: number | name | primaryMuscles | equipment | staple and/or timed, under a heading per movement pattern):
+${catalogueText(catalogue)}`;
 
   return {
-    system: "You are an expert strength, conditioning, yoga, PNF mobility, and sports rehabilitation coach. Return valid structured JSON matching the schema using exact exercise IDs and names from the catalog.",
+    system: "You are an expert strength, conditioning, yoga, PNF mobility, and sports rehabilitation coach. Return valid structured JSON matching the schema, using the catalog number and exact name for every exercise.",
     contents: prompt,
     schema,
   };

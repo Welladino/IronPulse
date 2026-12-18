@@ -28,6 +28,10 @@ export interface CandidateExercise {
   category?: string;
   mechanic?: string | null;
   block?: string;
+  /** From lib/exerciseTags.ts. */
+  family?: string;
+  tier?: string;
+  measure?: string;
 }
 
 export interface InjuryInput {

@@ -2,7 +2,7 @@
 import "../helpers/browser";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PROGRESSIONS, hasOwnDays, keepHandEdits, routineForWeek, syncPhases, trackDays, withTrackDays } from "../../src/lib/plan";
+import { PROGRESSIONS, hasOwnDays, keepHandEdits, looksCutShort, routineForWeek, syncPhases, trackDays, withTrackDays } from "../../src/lib/plan";
 import { createBlankProfile, getPhaseForWeek } from "../../src/lib/storage";
 import type { RoutineDay } from "../../src/types";
 import { PROFILES } from "../integration/fixtures/profiles";
@@ -66,5 +66,19 @@ describe("routine for a week", () => {
     assert.deepEqual(keepHandEdits(before, after)[0].exercises.map((e) => e.exerciseId), ["ai1", "ai2", "mine"]);
     // Not doubled when the AI picked it too.
     assert.equal(keepHandEdits(before, [day("d", ["mine"])])[0].exercises.length, 1);
+  });
+});
+
+describe("cut-short routines", () => {
+  const day = (n: number): RoutineDay => ({ id: `d${n}`, dayName: `Day ${n}`, focus: "", exercises: Array.from({ length: n }, (_, i) => ({ uid: `x${i}`, exerciseId: `e${i}`, exerciseName: `E${i}`, block: "Compound", targetSets: 3, targetReps: "8", restSeconds: 60, transitionRestSeconds: 60 })) });
+  it("flags one day with one movement when six days were planned", () => {
+    assert.equal(looksCutShort([[day(1)], [day(1)]], 6), true);
+  });
+  it("accepts full phases, and a short phase when another is full", () => {
+    assert.equal(looksCutShort([[day(5), day(6), day(4)]], 3), false);
+    assert.equal(looksCutShort([[day(5), day(6), day(4)], [day(1)]], 3), false);
+  });
+  it("flags days with almost nothing in them", () => {
+    assert.equal(looksCutShort([[day(1), day(1), day(1)]], 3), true);
   });
 });

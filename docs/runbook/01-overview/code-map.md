@@ -25,6 +25,7 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `lib/bridge.ts` | Talking to the user's script: address, session, sign-in, `callBridge()`. |
 | `lib/sync.ts`, `lib/useSheetSync.ts` | Keeping the device and the sheet in step. |
 | `lib/exerciseDb.ts` | Loading and caching the exercise library and yoga poses, and choosing candidates for the AI. |
+| `lib/exerciseTags.ts` | Tags for every movement (family, staple or not, joints, reps or time, role), from rules and hand-picked lists. `npm run tags:report` writes them all to a CSV. |
 | `lib/health.ts`, `lib/readiness.ts`, `lib/bodyMap.ts` | Apple Health import, recovery and weekly sets, the muscle map. |
 | `lib/glossary.ts`, `lib/guideArticles.ts`, `lib/guidePlan.ts` | Glossary terms, the article list, and the "In your plan" blocks. |
 | `ai/client.ts` | One function per AI feature. Builds the request, sends it, checks the answer. |

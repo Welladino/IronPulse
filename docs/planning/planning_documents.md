@@ -28,6 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
+| 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: steps 1–4 built (whole list, tags, filtered list, weekly rotation); step 5 to do |
 | 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
 | 2026-12-17 | [Owner check at sign-in](research/2026-12-17_owner-check-signin_research.md) | Fix built (clearer refusal page, `OWNER_EMAIL` pin) |
 
@@ -36,7 +37,12 @@ Where we record what we look into and what we decide while building IronPulse.
 | Date | Note | Topic |
 |---|---|---|
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
+| 2026-12-18 | [Weekly rotation](notes/2026-12-18_weekly-rotation_note.md) | weekly-rotation |
+| 2026-12-18 | [Filtered exercise list for the routine](notes/2026-12-18_routine-pick_note.md) | routine-pick |
+| 2026-12-18 | [Exercise tags](notes/2026-12-18_exercise-tags_note.md) | exercise-tags |
+| 2026-12-18 | [Whole exercise list for the AI](notes/2026-12-18_exercise-catalogue-spread_note.md) | exercise-catalogue-spread |
 | 2026-12-18 | [OpenRouter as a second AI provider](notes/2026-12-18_openrouter-provider_note.md) | openrouter-provider |
+| 2026-12-18 | [Page stuck without scrolling](notes/2026-12-18_scroll-lock_note.md) | scroll-lock |
 | 2026-12-17 | [New round and training days](notes/2026-12-17_new-round-and-training-days_note.md) | new-round-and-training-days |
 | 2026-12-17 | [Code clean-up](notes/2026-12-17_code-cleanup_note.md) | code-cleanup |
 | 2026-12-12 | [Landing page and demo mode](notes/2026-12-12_landing-page-and-demo.md) | landing-page-and-demo |

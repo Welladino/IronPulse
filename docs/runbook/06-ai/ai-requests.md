@@ -26,6 +26,8 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 
 JSON answers use Gemini's `responseSchema`. Through OpenRouter, the script turns the same schema into standard JSON Schema (`jsonSchema_`) and sets `provider.require_parameters`, so only providers that can follow it are used. Either way, the app still checks the answers: unknown exercise ids are dropped (`known()` in `client.ts`) and routines are matched to the library (`reconcileRoutineWithDb`).
 
+The routine prompt lists the movements chosen by `pickForRoutine` (`lib/routinePick.ts`). It keeps the user's equipment, drops skipped movements and those above their level, and removes movements that load a severely injured joint. A moderately injured joint keeps only staples. Each movement family gets a set number of places, more for the user's goals, and all staples and recently done movements are always kept. The list is numbered from 1 and grouped by movement family, staples first, with lines marked "staple" and "timed" (`routineCatalogue` in `prompts/routine.ts`). The AI answers with the numbers, and `knownByNumber` in `client.ts` maps them back. A real name wins when it disagrees with the number. The AI's picks are each phase's first week: they become slots, and the weekly rotation (`lib/rotation.ts`) changes them week by week, so the prompt asks for short notes about the slot, not the exact movement. A routine whose fullest phase has under half the training days, or under 2 movements a day, is rejected as cut short (`looksCutShort` in `lib/plan.ts`). Swaps and log parsing take a shorter list, cut from an even mix of movement kinds and muscles (`getCandidateExercisesForAI` in `lib/exerciseDb.ts`), never in alphabetical order.
+
 ## Limits (`apps-script/Code.gs`)
 
 | Setting | Value | Why |
@@ -36,7 +38,7 @@ JSON answers use Gemini's `responseSchema`. Through OpenRouter, the script turns
 | `MAX_OUTPUT_TOKENS` | 100,000 | Answer **and** thinking count towards it. A whole routine used up to about 40k in tests; the old 32,768 cut off about 1 in 3. |
 | `MAX_REQUEST_CHARS` | 400,000 | Refuses oversized requests before calling Gemini. |
 | `AI_PER_HOUR` (property) | 60 | Requests per hour per sheet. |
-| Time | none in our code | Apps Script stops any run after 6 minutes. A whole routine took 1–2 minutes on `gemini-4-hydrogen` and about 3.5 minutes on `gemini-3.8-flash` (17 Dec 2026, big test profile). |
+| Time | none in our code | Apps Script stops any run after 6 minutes. A whole routine took 1–2 minutes on `gemini-4-hydrogen` and about 3.5 minutes on `gemini-3.8-flash` (17 Dec 2026, big test profile). With the full 887-movement catalogue, `deepseek/deepseek-v4.1-flash-1214` through OpenRouter took about 5 minutes. With the filtered list it took 2–2.5 minutes, and with slots and short notes 1.7–2.1 minutes (answer about 81k characters, down from 120–145k) (18 Dec 2026, big test profile). |
 
 If Gemini stops because of the token limit (`finishReason: MAX_TOKENS`, or `finish_reason: length` on OpenRouter), the script returns `ai-cut-off` with a plain message instead of half an answer. A busy model (HTTP 503, or 502 on OpenRouter) returns `ai-busy`. OpenRouter out of credits (402) returns `no-credits`.
 
