@@ -106,6 +106,7 @@ export function SetupPage(props: {
         <>
           <p className="ip-su-lede">The AI runs on your own key, kept in your script and never in the browser. Pick where it comes from.</p>
           <SegmentedControl<AiChoice>
+            block
             label="AI provider"
             value={ai}
             onChange={setAi}
