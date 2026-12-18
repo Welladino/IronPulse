@@ -1,6 +1,6 @@
 import { aiSwapExercise } from "../ai/client";
 import React, { useState } from "react";
-import { RefreshCw, Loader2, Info, ArrowRightLeft, AlertCircle } from "lucide-react";
+import { RefreshCw, Loader2, Info, ArrowRightLeft, AlertCircle, Library } from "lucide-react";
 import {
   EquipmentOption,
   ExerciseDBItem,
@@ -26,6 +26,10 @@ interface SwapExerciseModalProps {
   onClose: () => void;
   onOpenDemo: (ex: ExerciseDBItem) => void;
   onConfirmSwap: (newExercise: ExerciseDBItem, excludeEquipmentToken?: string) => void;
+  /** Pick the replacement yourself from the Library instead. */
+  onPickFromLibrary?: () => void;
+  /** "plan": swapping in the routine, not during a session (no "skip this gear today", other reasons). */
+  context?: "session" | "plan";
 }
 
 const SWAP_REASONS = [
@@ -33,6 +37,12 @@ const SWAP_REASONS = [
   "Machine taken",
   "No squat rack",
   "Causes pain today",
+];
+const PLAN_REASONS = [
+  "Want something different",
+  "Don't have the gear",
+  "Causes pain",
+  "Too hard for now",
 ];
 
 export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
@@ -48,8 +58,12 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
   onClose,
   onOpenDemo,
   onConfirmSwap,
+  onPickFromLibrary,
+  context = "session",
 }) => {
-  const [reason, setReason] = useState<string>("No bench free");
+  const plan = context === "plan";
+  const reasons = plan ? PLAN_REASONS : SWAP_REASONS;
+  const [reason, setReason] = useState<string>(reasons[0]);
   const [customReason, setCustomReason] = useState("");
   const [excludeForRestOfDay, setExcludeForRestOfDay] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -131,7 +145,7 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
       <section className="ip-modal-sec">
         <span className="ip-label">Why swap?</span>
         <div className="ip-chiprow">
-          {SWAP_REASONS.map((r) => (
+          {reasons.map((r) => (
             <Chip key={r} selected={reason === r && !customReason} onClick={() => { setReason(r); setCustomReason(""); }}>
               {r}
             </Chip>
@@ -142,13 +156,15 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
           className="ip-modal-input"
           value={customReason}
           onChange={(e) => setCustomReason(e.target.value)}
-          placeholder="Or type your own reason, e.g. cable tower busy"
+          placeholder={plan ? "Or type your own reason, e.g. hurts my wrist" : "Or type your own reason, e.g. cable tower busy"}
           aria-label="Your own reason"
         />
-        <label className="ip-checkbox">
-          <input name="swap-exclude-today" type="checkbox" checked={excludeForRestOfDay} onChange={(e) => setExcludeForRestOfDay(e.target.checked)} />
-          Skip this gear for the rest of today&apos;s session
-        </label>
+        {!plan && (
+          <label className="ip-checkbox">
+            <input name="swap-exclude-today" type="checkbox" checked={excludeForRestOfDay} onChange={(e) => setExcludeForRestOfDay(e.target.checked)} />
+            Skip this gear for the rest of today&apos;s session
+          </label>
+        )}
       </section>
 
       <Button
@@ -160,6 +176,9 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
       >
         {loading ? "Finding 3 safe swaps…" : substitutes.length ? "Refresh suggestions" : "Find 3 safe swaps"}
       </Button>
+      {onPickFromLibrary && (
+        <Button variant="ghost" block icon={Library} onClick={onPickFromLibrary}>Choose from the Library instead</Button>
+      )}
 
       {error && (
         <div className="ip-modal-error" role="alert">
@@ -217,7 +236,7 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
                       }
                     }}
                   >
-                    Swap into workout
+                    {plan ? "Swap in" : "Swap into workout"}
                   </Button>
                 </div>
               </div>

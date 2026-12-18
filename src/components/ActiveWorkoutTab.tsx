@@ -31,11 +31,13 @@ import { stripDayPrefix, weekView } from "./Workout/weekView";
 import {
   addSet, freestyleSession, lastLogged, newSessionExercise, removeExercise, removeSet, sessionFromDay, setTestResult, setValue,
   swapExercise, toggleExcluded, toggleSet, withPrehab,
+  type SetField,
 } from "./Workout/sessionEdits";
 import { TestLogger } from "./Workout/testDay";
 import { FormCheckModal, YourFormSection } from "./Workout/formCheck";
 import { hasResult, recordFromSession, testById, testVideoUrl, withWeighIn } from "../lib/testDay";
 import { LEGEND, PlanCalendarGrid } from "./Plan/PlanCalendar";
+import { setText } from "../lib/timedSets";
 
 interface ActiveWorkoutTabProps {
   profile: UserProfile;
@@ -95,6 +97,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
 
   // Modals
   const [swapTarget, setSwapTarget] = useState<SessionExercise | null>(null);
+  /** A movement being swapped by picking from the Library. */
+  const [librarySwap, setLibrarySwap] = useState<SessionExercise | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [jointComfort, setJointComfort] = useState<JointComfort>("Pain-Free");
 
@@ -175,7 +179,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     if (next) rest.start(next.seconds, next.label);
   };
 
-  const handleUpdateSetValue = (exUid: string, setId: string, field: "weight" | "reps" | "rpe", val: string) =>
+  const handleUpdateSetValue = (exUid: string, setId: string, field: SetField, val: string) =>
     updateSession((sess) => setValue(sess, exUid, setId, field, val));
 
   const handleUpdateTest = (exUid: string, patch: Partial<TestResult>) => updateSession((sess) => setTestResult(sess, exUid, patch));
@@ -600,7 +604,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               index={safeIdx}
               total={session.exercises.length}
               unit={profile.unit}
-              lastTime={last ? `${last.weight} × ${last.reps}` : null}
+              lastTime={last ? setText(last) : null}
               gearWarning={gearWarning}
               nextName={session.exercises[safeIdx + 1]?.exerciseName}
               rest={
@@ -766,6 +770,21 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         onClose={() => setSwapTarget(null)}
         onOpenDemo={onOpenDemo}
         onConfirmSwap={handleConfirmSwap}
+        onPickFromLibrary={() => { setLibrarySwap(swapTarget); setSwapTarget(null); }}
+      />
+
+      <ExercisePickerModal
+        isOpen={!!librarySwap}
+        exercises={exercises}
+        userEquipment={profile.equipment}
+        onClose={() => setLibrarySwap(null)}
+        onSelect={(item) => {
+          if (librarySwap) updateSession((sess) => swapExercise(sess, librarySwap, item, profile.goals));
+          setLibrarySwap(null);
+        }}
+        title="Swap movement"
+        verb="Swapped in"
+        onOpenDemo={onOpenDemo}
       />
 
       <ExercisePickerModal

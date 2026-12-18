@@ -262,6 +262,8 @@ interface LoggedSet {
   weight: number;
   reps: number;
   rpe?: number;
+  /** A timed set: how long it lasted. Its reps are 0. */
+  seconds?: number;
   completed: boolean;
   /** An AI form check pasted back for this set. */
   form?: FormCheck;
@@ -288,6 +290,8 @@ export interface SessionExercise {
   restSeconds: number;
   transitionRestSeconds: number;
   notes?: string;
+  /** Logged in seconds rather than reps (planks, carries, stretches, cardio). */
+  timed?: boolean;
   sets: LoggedSet[];
   /** On a test day: which test, and the result recorded instead of sets. */
   testId?: string;

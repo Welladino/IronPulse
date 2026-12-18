@@ -328,7 +328,7 @@ export const csvUnsafe = (val: string) => val.replace(/^'(?=[=+\-@\t\r])/, "");
 
 export function exportProfileToCSV(profile: UserProfile): string {
   const rows: string[] = [
-    ["Date", "Week", "Workout", "JointComfort", "Exercise", "Block", "PrimaryMuscles", "SetNumber", "Weight", "Unit", "Reps", "RPE", "Completed"].join(","),
+    ["Date", "Week", "Workout", "JointComfort", "Exercise", "Block", "PrimaryMuscles", "SetNumber", "Weight", "Unit", "Reps", "RPE", "Completed", "Seconds"].join(","),
   ];
 
   for (const w of profile.workoutHistory) {
@@ -351,6 +351,7 @@ export function exportProfileToCSV(profile: UserProfile): string {
             String(set.reps),
             String(set.rpe ?? ""),
             set.completed ? "TRUE" : "FALSE",
+            String(set.seconds ?? ""),
           ].join(",")
         );
       });
@@ -476,8 +477,10 @@ export function parseCSVToWorkouts(
       weight: Number(weightStr) || 0,
       reps: Number(repsStr) || 0,
       rpe: rpeStr ? Number(rpeStr) : undefined,
+      ...(isNewFormat && Number(cols[13]) > 0 ? { seconds: Number(cols[13]) } : {}),
       completed: completedStr ? completedStr.toUpperCase() !== "FALSE" : true,
     });
+    if (isNewFormat && Number(cols[13]) > 0) exEntry.timed = true;
   }
 
   const workouts = Array.from(grouped.values()).map((w) => ({

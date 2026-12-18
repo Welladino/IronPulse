@@ -3,7 +3,7 @@ import { DEFAULT_TESTING } from "../../lib/testDay";
 import { useEffect, useMemo, useState } from "react";
 import { PlanHero, PlanTile } from "./PlanHome";
 import { ArrowLeft, ArrowRight, Check, Library, Wand2 } from "lucide-react";
-import { ExerciseDBItem, PlanSubTab, RoutineDay, UserProfile } from "../../types";
+import { ExerciseDBItem, PlanSubTab, RoutineDay, SessionExercise, UserProfile } from "../../types";
 import { uid, getPhaseForWeek, createDefaultTrainingTracks } from "../../lib/storage";
 import {
   STEP_ORDER, StepId, StepState, blankDays, hasRoutine, keepHandEdits, nextMonday, patchSetup, planSetup,
@@ -12,6 +12,8 @@ import {
 import { requestTestPlan, withTestPlan } from "../../lib/testPlan";
 import { Button, InfoFacts, InfoSection, PageInfo, Tag, useToast } from "../ui";
 import { ExercisePickerModal } from "../ExercisePickerModal";
+import { SwapExerciseModal } from "../SwapExerciseModal";
+import { applyRotation } from "../../lib/rotation";
 import { StepYou } from "./StepYou";
 import { StepTracks } from "./StepTracks";
 import { StepRoutine } from "./StepRoutine";
@@ -45,9 +47,11 @@ type Props = {
   onUpdateProfile: (fn: (p: UserProfile) => UserProfile) => void;
   onOpenDemo: (ex: ExerciseDBItem) => void;
   onStartDayWorkout: (day: RoutineDay) => void;
+  /** After the last step is saved: go to the Workout page. */
+  onPlanSet?: () => void;
 };
 
-export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onUpdateProfile, onOpenDemo, onStartDayWorkout }: Props) {
+export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onUpdateProfile, onOpenDemo, onStartDayWorkout, onPlanSet }: Props) {
   const toast = useToast();
   const qp = profile.quarterPlan;
   const states = stepStates(profile);
@@ -79,6 +83,31 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
     ? routineForWeek(qp, profile.routineDays, editWeek)
     : phaseId ? qp.phaseRoutines![phaseId] : profile.routineDays;
   const weekdayOf = useMemo(() => weekdaysFor(qp, days), [qp, days]);
+
+  // The week shown on Routine: movements change week to week (lib/rotation.ts). Picked from the 12 weeks,
+  // else this week when it's in the phase, else the phase's first week. Edits still go to the phase's days.
+  const [viewWeek, setViewWeek] = useState<number | null>(null);
+  const phase = phaseId ? qp.phases.find((ph) => ph.id === phaseId) : undefined;
+  const inPhase = (w: number | null) => !!phase && w !== null && w >= phase.startWeek && w <= phase.endWeek;
+  const shownWeek = phase ? (inPhase(viewWeek) ? viewWeek! : inPhase(qp.currentWeek) ? qp.currentWeek : phase.startWeek) : null;
+  const shownDays = useMemo(
+    () => (editWeek === null && shownWeek !== null ? applyRotation(qp.rotation, days, shownWeek) : days),
+    [editWeek, shownWeek, qp.rotation, days],
+  );
+  const pickWeek = (w: number) => {
+    if (ownWeeks.includes(w)) { setEditWeek(w); return; }
+    const ph = getPhaseForWeek(qp, w);
+    if (ph && phaseIds.includes(ph.id) && ph.id !== phaseId) { setPickedPhase(ph.id); setDayIdx(0); }
+    setViewWeek(w);
+  };
+  const [aiSwap, setAiSwap] = useState<{ dayIdx: number; exUid: string } | null>(null);
+  /** The movement being swapped with the AI's help, shaped like a session movement for the swap pop-up. */
+  const aiSwapTarget = useMemo((): SessionExercise | null => {
+    const e = aiSwap ? shownDays[aiSwap.dayIdx]?.exercises.find((x) => x.uid === aiSwap.exUid) : undefined;
+    if (!e) return null;
+    const db = exerciseMap.get(e.exerciseId);
+    return { uid: e.uid, exerciseId: e.exerciseId, exerciseName: e.exerciseName, block: e.block ?? "Compound", primaryMuscles: db?.primaryMuscles ?? ["other"], equipment: db?.equipment ?? null, restSeconds: e.restSeconds, transitionRestSeconds: e.transitionRestSeconds, sets: [] };
+  }, [aiSwap, shownDays, exerciseMap]);
   const startDate = qp.startDate ?? nextMonday();
 
   /** Change the profile; changes that shape the routine mark a built routine out of date. */
@@ -235,9 +264,21 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
     toast({ title: `Deleted D${i + 1}`, action: { label: "Undo", onClick: () => restore(snap) } });
   };
   const pickerTarget = picker?.dayIdx ?? Math.min(dayIdx, Math.max(0, days.length - 1));
+  /** Put a movement in place of another. In a later week of a phase, only that week changes: it gets its own version. */
+  const swapTo = (dayAt: number, exUid: string, ex: ExerciseDBItem) => {
+    const swapIn = (list: RoutineDay[]) => list.map((d, n) => (n === dayAt ? { ...d, exercises: d.exercises.map((e) => (e.uid === exUid ? { ...plannedFromExercise(ex, profile.goals), uid: e.uid, section: e.section, track: e.track, targetSets: e.targetSets, restSeconds: e.restSeconds } : e)) } : d));
+    if (editWeek === null && phase && shownWeek !== null && shownWeek !== phase.startWeek) {
+      const w = shownWeek;
+      onUpdateProfile((prev) => ({ ...prev, quarterPlan: { ...prev.quarterPlan, weekRoutines: { ...prev.quarterPlan.weekRoutines, [String(w)]: swapIn(shownDays) } } }));
+      setEditWeek(w);
+      toast({ title: `Swapped in week ${w} only`, body: `Week ${w} now has its own version. The other weeks keep changing as before.`, tone: "info" });
+      return;
+    }
+    setDays(swapIn);
+  };
   const onPick = (ex: ExerciseDBItem) => {
     if (picker?.kind === "swap") {
-      setDays((list) => list.map((d, n) => (n === picker.dayIdx ? { ...d, exercises: d.exercises.map((e) => (e.uid === picker.exUid ? { ...plannedFromExercise(ex, profile.goals), targetSets: e.targetSets, restSeconds: e.restSeconds } : e)) } : d)));
+      swapTo(picker.dayIdx, picker.exUid, ex);
       return;
     }
     const planned = plannedFromExercise(ex, profile.goals);
@@ -259,7 +300,8 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
     if (current === "tracks") onUpdateProfile((p) => patchSetup(p, { tracks: true }));
     if (current === "calendar") {
       onUpdateProfile((p) => patchSetup({ ...p, quarterPlan: { ...p.quarterPlan, startDate } }, { calendar: true }));
-      toast({ title: "Your plan is set", body: "The Workout page now follows it." });
+      toast({ title: "Your plan is set", body: "Here's your Workout page. It follows the plan from now on." });
+      onPlanSet?.();
       return;
     }
     if (nextStep) onStep(nextStep);
@@ -361,7 +403,9 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
             {current === "routine" && (
               <StepRoutine
                 profile={profile}
-                days={days}
+                days={shownDays}
+                week={editWeek === null ? shownWeek : null}
+                onWeek={pickWeek}
                 dayIdx={dayIdx}
                 onDayIdx={setDayIdx}
                 editWeek={editWeek}
@@ -373,7 +417,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
                 weekdayOf={weekdayOf}
                 phases={phaseIds.length ? qp.phases : []}
                 phaseId={phaseId}
-                onPhase={(id) => { setPickedPhase(id); setDayIdx(0); }}
+                onPhase={(id) => { setPickedPhase(id); setViewWeek(null); setDayIdx(0); }}
                 onBuildAI={() => runAI(null)}
                 onBuildByHand={buildByHand}
                 onRebuildDay={(i) => runAI({ scope: "day", dayIdx: i, week: qp.currentWeek, month: 0, keep: true, notes: "" })}
@@ -382,6 +426,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
                 onSetDays={setDays}
                 onAdd={(i) => setPicker({ kind: "add", dayIdx: i })}
                 onSwap={(i, exUid) => setPicker({ kind: "swap", dayIdx: i, exUid })}
+                onSuggestSwap={(i, exUid) => setAiSwap({ dayIdx: i, exUid })}
                 onRemove={removeMove}
                 onAddDay={addDay}
                 onRemoveDay={removeDay}
@@ -389,7 +434,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
                 onStartDay={onStartDayWorkout}
               />
             )}
-            {current === "calendar" && <StepCalendar profile={profile} startDate={startDate} onUpdate={onUpdateProfile} onGoTracks={() => onStep("tracks")} />}
+            {current === "calendar" && <StepCalendar profile={profile} startDate={startDate} onUpdate={onUpdateProfile} onGoTracks={() => onStep("tracks")} exerciseMap={exerciseMap} />}
           </div>
           {tools}
           <footer className="ip-pl-foot">
@@ -409,6 +454,23 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         dayIdx={Math.min(dayIdx, Math.max(0, days.length - 1))}
         currentWeek={qp.currentWeek}
         onRun={(r) => { setRebuildOpen(false); runAI(r); }}
+      />
+
+      <SwapExerciseModal
+        targetExercise={aiSwapTarget}
+        context="plan"
+        age={profile.age}
+        goals={profile.goals}
+        injuries={profile.injuries}
+        equipment={profile.equipment}
+        excludedEquipmentToday={[]}
+        completedExerciseNames={aiSwap ? (shownDays[aiSwap.dayIdx]?.exercises ?? []).map((e) => e.exerciseName) : []}
+        exercises={exercises}
+        exerciseMap={exerciseMap}
+        onClose={() => setAiSwap(null)}
+        onOpenDemo={onOpenDemo}
+        onConfirmSwap={(ex) => { if (aiSwap) swapTo(aiSwap.dayIdx, aiSwap.exUid, ex); setAiSwap(null); }}
+        onPickFromLibrary={() => { if (aiSwap) setPicker({ kind: "swap", ...aiSwap }); setAiSwap(null); }}
       />
 
       <ExercisePickerModal

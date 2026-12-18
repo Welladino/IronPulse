@@ -65,12 +65,15 @@
 .ip-wk-empty { padding: var(--space-6) var(--space-4); text-align: center; display: grid; gap: var(--space-2); justify-items: center; color: var(--ink-muted); font-size: 14px; }
 
 /* Session list rows */
-.ip-wk-ex { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius-lg); cursor: pointer; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto 18px; gap: 12px; align-items: center; padding: 10px 12px; font: inherit; color: inherit; transition: border-color 200ms; }
-.ip-wk-ex:hover { border-color: var(--line-strong); }
+/* One card, rows split by lines (like the day preview's plan). */
+.ip-wk-stack { display: grid; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
+.ip-wk-ex { width: 100%; border: 0; border-top: 1px solid var(--line); background: var(--card); cursor: pointer; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto 18px; gap: 12px; align-items: center; padding: 10px 14px; font: inherit; color: inherit; transition: background 200ms; }
+.ip-wk-ex:first-child { border-top: 0; }
+.ip-wk-ex:hover { background: var(--surface-1); }
 .ip-wk-ex b { display: block; font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-wk-prog { font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--ink-muted); }
 .ip-wk-ex.is-done .ip-wk-prog { color: var(--success); }
-.ip-wk-ex[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ip-wk-ex[aria-current="true"] { background: var(--surface-1); box-shadow: inset 4px 0 0 var(--ink); }
 .ip-wk-ex > svg { width: 16px; height: 16px; color: var(--ink-faint); }
 .ip-wk-dots { display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
 .ip-wk-dots i { width: 14px; height: 4px; border-radius: 2px; background: var(--surface-2); }

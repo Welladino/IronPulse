@@ -63,7 +63,7 @@ var COLS = {
     ['workoutId', 't'], ['profileId', 't'], ['json', 't']],
   Chat: [['At', 'd'], ['Profile', 't'], ['Role', 't'], ['Text', 't'], ['Deleted', 'b'], ['messageId', 't'], ['profileId', 't'], ['timestamp', 't']],
   Sets: [['Date', 'd'], ['Profile', 't'], ['Workout', 't'], ['Week', 'n'], ['#', 'n'], ['Exercise', 't'], ['Block', 't'], ['Set', 'n'],
-    ['Weight', 'n'], ['Unit', 't'], ['Reps', 'n'], ['RPE', 'n'], ['Done', 'b'], ['workoutId', 't']],
+    ['Weight', 'n'], ['Unit', 't'], ['Reps', 'n'], ['Seconds', 'n'], ['RPE', 'n'], ['Done', 'b'], ['workoutId', 't']],
   Routine: [['Profile', 't'], ['Phase', 't'], ['Weeks', 't'], ['Day', 't'], ['Weekday', 't'], ['#', 'n'], ['Section', 't'], ['Exercise', 't'],
     ['Block', 't'], ['Sets', 'n'], ['Reps', 't'], ['Rest (s)', 'n'], ['Track', 't'], ['Notes', 't']],
   Injuries: [['Profile', 't'], ['Area', 't'], ['Severity', 't'], ['Active', 'b'], ['Notes', 't'], ['Details', 't']],
@@ -596,7 +596,7 @@ function save_(d, rebuildSets) {
         (Array.isArray(e.sets) ? e.sets : []).forEach(function (s, k) {
           if (!s) return;
           sets.push([date_(w.date), names[r.profileId], str_(w.dayName, 100), num_(w.weekNumber), i + 1, str_(e.exerciseName, 120), str_(e.block, 40), k + 1,
-            num_(s.weight), units[r.profileId], num_(s.reps), num_(s.rpe), !!s.completed, r.id]);
+            num_(s.weight), units[r.profileId], num_(s.reps), num_(s.seconds), num_(s.rpe), !!s.completed, r.id]);
         });
       });
     });

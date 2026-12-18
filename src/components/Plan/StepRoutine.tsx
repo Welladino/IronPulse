@@ -43,6 +43,11 @@ type Props = {
   onSetDays: (fn: (days: RoutineDay[]) => RoutineDay[]) => void;
   onAdd: (i: number) => void;
   onSwap: (i: number, exUid: string) => void;
+  /** Ask the AI for swaps that suit the movement, your gear and injuries. */
+  onSuggestSwap: (i: number, exUid: string) => void;
+  /** The week whose movements are shown (they change week to week), and picking another. */
+  week: number | null;
+  onWeek: (w: number) => void;
   onRemove: (i: number, exUid: string) => void;
   onAddDay: () => void;
   onRemoveDay: (i: number) => void;
@@ -137,15 +142,27 @@ export function StepRoutine(p: Props) {
       {p.phases.length > 0 && p.phaseId && p.editWeek === null && (
         <>
           <div className="ip-pl-field">
-            <div className="ip-pl-field-h"><span className="ip-label">Your 12 weeks</span><span className="ip-pl-hint">You're in week {profile.quarterPlan.currentWeek}</span></div>
-            <div className="ip-pl-glance" aria-hidden>
+            <div className="ip-pl-field-h"><span className="ip-label">Your 12 weeks</span><span className="ip-pl-hint">You're in week {profile.quarterPlan.currentWeek}{p.week ? ` · showing week ${p.week}` : ""}</span></div>
+            <div className="ip-pl-glance" role="group" aria-label="Pick a week">
               {Array.from({ length: 12 }, (_, w) => {
                 const n = p.phases.findIndex((ph) => w + 1 >= ph.startWeek && w + 1 <= ph.endWeek);
                 const ph = p.phases[n];
-                return <span key={w} className={cx(ph ? phaseClass(n, ph.setsDelta < 0) : "ip-pl-phX", w + 1 === profile.quarterPlan.currentWeek && "is-now")}>{ph ? (ph.setsDelta < 0 ? "L" : shortSplit(ph.splitName ?? "")) : ""}</span>;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    aria-label={`Week ${w + 1}${p.ownWeeks.includes(w + 1) ? ", its own version" : ""}`}
+                    aria-pressed={w + 1 === p.week}
+                    className={cx(ph ? phaseClass(n, ph.setsDelta < 0) : "ip-pl-phX", w + 1 === profile.quarterPlan.currentWeek && "is-now", w + 1 === p.week && "is-sel")}
+                    onClick={() => p.onWeek(w + 1)}
+                  >
+                    {ph ? (ph.setsDelta < 0 ? "L" : shortSplit(ph.splitName ?? "")) : ""}
+                  </button>
+                );
               })}
             </div>
             <div className="ip-pl-glance-lbl" aria-hidden>{Array.from({ length: 12 }, (_, w) => <span key={w}>{w + 1}</span>)}</div>
+            <p className="ip-pl-hint" style={{ marginTop: 6 }}>Tap a week to see its movements. They change each week. Sets, reps and rest apply to every week of the phase.</p>
           </div>
           <div className="ip-pl-phtabs" role="tablist" aria-label="Phases" style={{ gridTemplateColumns: p.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
             {p.phases.map((ph, n) => (
@@ -189,7 +206,7 @@ export function StepRoutine(p: Props) {
       </div>
 
       <PlanCard
-        title={`D${i + 1} · ${day.dayName}`}
+        title={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}D${i + 1} · ${day.dayName}`}
         sub={[day.focus, WEEKDAYS[p.weekdayOf[day.id] ?? -1] ? `lands on ${WEEKDAYS[p.weekdayOf[day.id] ?? 0]}` : ""].filter(Boolean).join(" · ") || "No focus set"}
         aside={<Button size="sm" variant="primary" icon={Pencil} onClick={() => setDayOpen(true)}>Edit day</Button>}
         flush
@@ -249,6 +266,7 @@ export function StepRoutine(p: Props) {
         footer={move && (
           <>
             <Button variant="danger" icon={Trash2} onClick={() => { setMoveUid(null); p.onRemove(i, move.uid); }}>Remove</Button>
+            <Button variant="ghost" icon={Sparkles} onClick={() => { setMoveUid(null); p.onSuggestSwap(i, move.uid); }}>Suggest a swap</Button>
             <Button variant="ghost" icon={Repeat} onClick={() => { setMoveUid(null); p.onSwap(i, move.uid); }}>Swap</Button>
             <span className="ip-pl-grow" />
             <Button variant="primary" onClick={() => setMoveUid(null)}>Done</Button>

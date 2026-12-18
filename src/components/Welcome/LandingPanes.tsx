@@ -12,6 +12,7 @@ import { stripDayPrefix } from "../Workout/weekView";
 import { ActivityGraph } from "../Progress/ActivityGraph";
 import { StatTile, Tiles } from "../ui";
 import "../Progress.css";
+import { setText } from "../../lib/timedSets";
 
 /** The demo athlete, built once per page. */
 export function useDemoAthlete() {
@@ -54,7 +55,7 @@ export function WorkoutPane({ athlete }: { athlete: Athlete }) {
       <div className="ip-lp-wk-log">
         <SetLogger
           exercise={ex} index={idx} total={session.exercises.length} unit={athlete.unit}
-          lastTime={last ? `${last.weight} × ${last.reps}` : null} gearWarning={false} rest={null}
+          lastTime={last ? setText(last) : null} gearWarning={false} rest={null}
           nextName={session.exercises[idx + 1]?.exerciseName}
           onBack={() => setIdx(0)} onPrev={() => setIdx((i) => Math.max(0, i - 1))} onNext={() => setIdx((i) => Math.min(session.exercises.length - 1, i + 1))}
           onToggleSet={(id) => setSession((s) => toggleSet(s, ex.uid, id).session)}

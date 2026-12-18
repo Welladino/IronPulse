@@ -5,6 +5,9 @@ import type { ActiveSession, ExerciseDBItem, LoggedWorkout, QuarterPhase, Routin
 import { classifyExerciseBlock, getDefaultRestForBlock } from "../../lib/exerciseDb";
 import { uid } from "../../lib/storage";
 import { demoIdFor, hasResult, testById } from "../../lib/testDay";
+import { isTimed, parseSeconds } from "../../lib/timedSets";
+
+export type SetField = "weight" | "reps" | "seconds" | "rpe";
 
 type Phase = Pick<QuarterPhase, "name" | "setsDelta" | "restMultiplier">;
 
@@ -18,7 +21,7 @@ export function lastLogged(history: LoggedWorkout[], exerciseId: string, exercis
       const done = match.sets.filter((s) => s.completed);
       if (done.length > 0) {
         const top = done.reduce((a, b) => (b.weight > a.weight ? b : a), done[0]);
-        return { weight: top.weight, reps: top.reps, setsCount: done.length, date: w.date.slice(5, 10) };
+        return { weight: top.weight, reps: top.reps, seconds: top.seconds, setsCount: done.length, date: w.date.slice(5, 10) };
       }
     }
   }
@@ -35,6 +38,8 @@ export function sessionFromDay(day: RoutineDay, { exerciseMap, phase, week, hist
     const defaultReps = parseInt(pe.targetReps, 10) || 10;
     const last = lastLogged(history, pe.exerciseId, pe.exerciseName);
     const block = pe.block ?? classifyExerciseBlock(dbItem);
+    const timed = isTimed(dbItem, pe.targetReps);
+    const seconds = parseSeconds(pe.targetReps) ?? last?.seconds ?? 30;
     // A test records one result, not sets.
     if (pe.testId) {
       return {
@@ -60,10 +65,12 @@ export function sessionFromDay(day: RoutineDay, { exerciseMap, phase, week, hist
       restSeconds: Math.round((pe.restSeconds || 90) * phase.restMultiplier),
       transitionRestSeconds: Math.round((pe.transitionRestSeconds || 90) * phase.restMultiplier),
       notes: pe.notes,
+      ...(timed ? { timed } : {}),
       sets: Array.from({ length: count }).map(() => ({
         id: uid("set"),
         weight: last?.weight ?? 0,
-        reps: defaultReps,
+        reps: timed ? 0 : defaultReps,
+        ...(timed ? { seconds } : {}),
         completed: false,
       })),
     };
@@ -103,7 +110,7 @@ export function toggleExcluded(sess: ActiveSession, token: string): ActiveSessio
 
 /** Prehab drills for your injuries, as two light sets each, at the start of the session. */
 export function withPrehab(sess: ActiveSession, drills: ExerciseDBItem[]): ActiveSession {
-  const items: SessionExercise[] = drills.map((dbItem) => ({
+  const items: SessionExercise[] = drills.map((dbItem) => ({ ...lightSets(dbItem, 2),
     uid: uid("sx"),
     exerciseId: dbItem.id,
     exerciseName: dbItem.name,
@@ -113,13 +120,24 @@ export function withPrehab(sess: ActiveSession, drills: ExerciseDBItem[]): Activ
     restSeconds: 30,
     transitionRestSeconds: 45,
     notes: "Injury prehab warm-up",
-    sets: [
-      { id: uid("set"), weight: 0, reps: 12, completed: false },
-      { id: uid("set"), weight: 0, reps: 12, completed: false },
-    ],
   }));
   return { ...sess, exercises: [...items, ...sess.exercises] };
 }
+
+/** Empty sets for a movement: 12 reps, or 30 seconds when it's timed. */
+function lightSets(dbItem: ExerciseDBItem, n: number, weight = 0): Pick<SessionExercise, "timed" | "sets"> {
+  const timed = isTimed(dbItem);
+  return {
+    ...(timed ? { timed } : {}),
+    sets: Array.from({ length: n }, () => ({ id: uid("set"), weight, reps: timed ? 0 : 12, ...(timed ? { seconds: 30 } : {}), completed: false })),
+  };
+}
+
+/** New sets: reps movements get `reps`; timed ones keep last time's seconds when there are some. */
+const withSets = (base: Pick<SessionExercise, "timed" | "sets">, seconds: number | undefined, reps: number) => ({
+  ...base,
+  sets: base.sets.map((s) => (base.timed ? { ...s, seconds: seconds || s.seconds } : { ...s, reps })),
+});
 
 const mapEx = (sess: ActiveSession, exUid: string, fn: (ex: SessionExercise, i: number) => SessionExercise): ActiveSession => ({
   ...sess,
@@ -142,8 +160,8 @@ export function toggleSet(sess: ActiveSession, exUid: string, setId: string): { 
   return { session, rest };
 }
 
-/** Change a set's weight, reps or RPE (an empty RPE clears it). */
-export function setValue(sess: ActiveSession, exUid: string, setId: string, field: "weight" | "reps" | "rpe", val: string): ActiveSession {
+/** Change a set's weight, reps, seconds or RPE (an empty RPE clears it). */
+export function setValue(sess: ActiveSession, exUid: string, setId: string, field: SetField, val: string): ActiveSession {
   const num = val === "" ? undefined : Number(val);
   return mapEx(sess, exUid, (ex) => ({
     ...ex,
@@ -172,7 +190,7 @@ export function setTestResult(sess: ActiveSession, exUid: string, patch: Partial
 export function addSet(sess: ActiveSession, exUid: string): ActiveSession {
   return mapEx(sess, exUid, (ex) => {
     const last = ex.sets[ex.sets.length - 1];
-    return { ...ex, sets: [...ex.sets, { id: uid("set"), weight: last?.weight ?? 0, reps: last?.reps ?? 10, rpe: last?.rpe, completed: false }] };
+    return { ...ex, sets: [...ex.sets, { id: uid("set"), weight: last?.weight ?? 0, reps: last?.reps ?? (ex.timed ? 0 : 10), ...(last?.seconds ? { seconds: last.seconds } : ex.timed ? { seconds: 30 } : {}), rpe: last?.rpe, completed: false }] };
   });
 }
 
@@ -198,7 +216,16 @@ export function newSessionExercise(dbItem: ExerciseDBItem, goals: UserProfile["g
     equipment: dbItem.equipment,
     restSeconds: restDefaults.restSeconds,
     transitionRestSeconds: restDefaults.transitionRestSeconds,
-    sets: Array.from({ length: 3 }, () => ({ id: uid("set"), weight: last?.weight ?? 0, reps: 10, completed: false })),
+    ...withSets(lightSets(dbItem, 3, last?.weight ?? 0), last?.seconds, 10),
+  };
+}
+
+/** Swapping between a reps movement and a timed one changes how its open sets are counted. */
+function swappedSets(ex: SessionExercise, timed: boolean): Pick<SessionExercise, "timed" | "sets"> {
+  if (!!ex.timed === timed) return { timed: ex.timed, sets: ex.sets };
+  return {
+    timed: timed || undefined,
+    sets: ex.sets.map((s) => (s.completed ? s : timed ? { ...s, reps: 0, seconds: 30 } : { ...s, reps: 10, seconds: undefined })),
   };
 }
 
@@ -222,6 +249,7 @@ export function swapExercise(sess: ActiveSession, target: SessionExercise, newEx
             restSeconds: restDefaults.restSeconds,
             transitionRestSeconds: restDefaults.transitionRestSeconds,
             notes: `Swapped in for ${target.exerciseName}`,
+            ...swappedSets(ex, isTimed(newEx)),
           }
         : ex,
     ),

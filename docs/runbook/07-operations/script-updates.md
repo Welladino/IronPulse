@@ -21,6 +21,7 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 | `MAX_OUTPUT_TOKENS` 32,768 → 100,000, and the `ai-cut-off` error | Large routines no longer get cut off | 2 (unchanged; the app works with either) |
 | Details column on the Injuries tab | The user's injury description is readable in the sheet | 2 |
 | Clearer sign-in refusal, and `OWNER_EMAIL` pinned on first sign-in | The refusal says what Google saw and how to fix it; a deployment switched to "User accessing" can't let others in | 2 |
-
 | OpenRouter as a second AI provider (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`), `ai-busy` and `no-credits` errors, and `ping` reports the provider and model | Use OpenRouter credits when the free Gemini tier is too busy | 3 (the app works with 2; setup shows "out of date") |
+| Seconds column on the Sets tab | Timed sets (planks, carries, stretches, cardio) show how long they lasted | 3 (unchanged; older scripts leave the column out, and the app's data is the same) |
+
 Add a row here whenever `Code.gs` changes.

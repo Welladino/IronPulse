@@ -2,6 +2,7 @@
  * missed, how their joints felt, how the main lifts moved and what changed on test days. Plain lines, kept short. */
 import type { LoggedWorkout, UserProfile } from "../types";
 import { formatResult, hasResult, isTestDay, testById } from "./testDay";
+import { setText } from "./timedSets";
 
 const WEEKS = 12;
 const DAY = 86_400_000;
@@ -49,7 +50,7 @@ export function trainingSummary(p: UserProfile, now = new Date()): string[] {
     const lines = lifts.map(([id, { name, n }]) => {
       const done = recent.filter((w) => topSet(w, id));
       const a = topSet(done[0], id)!, b = topSet(done[done.length - 1], id)!;
-      const fmt = (s: { weight: number; reps: number }) => (s.weight ? `${s.weight} ${p.unit} × ${s.reps}` : `${s.reps} reps`);
+      const fmt = (s: { weight: number; reps: number; seconds?: number }) => setText(s, p.unit);
       return `${name}: ${fmt(a)} → ${fmt(b)} (${n} sessions)`;
     });
     if (lines.length) out.push(`Main lifts, first and latest top set: ${lines.join("; ")}`);

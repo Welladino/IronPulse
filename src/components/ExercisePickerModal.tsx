@@ -90,13 +90,13 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                 onSelect(ex);
                 toast({
                   title: `${verb} ${ex.name}`,
-                  body: targetLabel ? `to ${targetLabel}` : undefined,
+                  body: targetLabel && verb !== "Swapped in" ? `to ${targetLabel}` : undefined,
                   action: onUndo ? { label: "Undo", onClick: onUndo } : undefined,
                 });
                 if (!stayOpen) onClose();
               }}
             >
-              {targetLabel && stayOpen ? `Add to ${targetLabel}` : "Add"}
+              {verb === "Swapped in" ? "Swap in" : targetLabel && stayOpen ? `Add to ${targetLabel}` : "Add"}
             </Button>
           </div>
         ))}

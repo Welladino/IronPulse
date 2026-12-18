@@ -6,6 +6,7 @@ import type { ExerciseDBItem, FormCheck, SessionExercise, UserProfile } from "..
 import { formChecksFor, formGuide, lastFormFix, parseFormReply, type FormEntry, type FormGuide } from "../../lib/formCheck";
 import { formPromptParts } from "../../ai/prompts/formCheck";
 import { Button, Modal, Tag, useToast } from "../ui";
+import { setText } from "../../lib/timedSets";
 
 /** The set a form check is saved to: the last one done, else the first. */
 function formTargetSet(ex: SessionExercise) {
@@ -18,7 +19,7 @@ function useFormPrompt(profile: UserProfile, ex: SessionExercise, db: ExerciseDB
   const guide = formGuide(ex.exerciseId, db ?? { name: ex.exerciseName, category: "strength", equipment: ex.equipment, primaryMuscles: ex.primaryMuscles });
   const target = formTargetSet(ex);
   const s = target?.set;
-  const set = s && (s.weight || s.reps) ? `${s.weight ? `${s.weight} ${profile.unit} × ` : ""}${s.reps} reps${s.rpe ? `, RPE ${s.rpe}` : ""}` : undefined;
+  const set = s && (s.weight || s.reps || s.seconds) ? `${s.seconds ? setText(s, profile.unit) : `${s.weight ? `${s.weight} ${profile.unit} × ` : ""}${s.reps} reps`}${s.rpe ? `, RPE ${s.rpe}` : ""}` : undefined;
   const lastFix = lastFormFix(profile.workoutHistory, session, ex.exerciseId, ex.exerciseName);
   const parts = formPromptParts({ profile, exerciseName: ex.exerciseName, guide, set, lastFix });
   return { guide, target, parts, text: parts.map((p) => p.text).join("") };

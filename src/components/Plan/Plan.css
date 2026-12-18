@@ -347,8 +347,12 @@
 
 /* ---------- Routine by phase ---------- */
 .ip-pl-glance { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
-.ip-pl-glance span { height: 26px; border-radius: 2px; font-size: 10px; font-weight: 800; color: #fff; display: grid; place-items: center; overflow: hidden; }
-.ip-pl-glance span.is-now { box-shadow: 0 0 0 2px var(--volt-edge), 0 0 0 4px var(--card); }
+.ip-pl-glance > * { height: 26px; border-radius: 2px; font-size: 10px; font-weight: 800; color: #fff; display: grid; place-items: center; overflow: hidden; }
+.ip-pl-glance button { border: 0; padding: 0; font-family: inherit; cursor: pointer; transition: transform 150ms, opacity 150ms; }
+.ip-pl-glance button:hover { transform: translateY(-1px); }
+.ip-pl-glance button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ip-pl-glance > .is-now { box-shadow: 0 0 0 2px var(--volt-edge), 0 0 0 4px var(--card); }
+.ip-pl-glance > .is-sel { position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 .ip-pl-glance-lbl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; font-size: 10px; color: var(--ink-faint); text-align: center; font-family: var(--font-mono); margin-top: 4px; }
 .ip-pl-phtabs { display: grid; gap: 4px; }
 .ip-pl-phtab { text-align: left; padding: 10px 12px; border: 1px solid var(--line-strong); border-top-width: 4px; border-radius: var(--radius-sharp); background: var(--card); color: var(--ink); cursor: pointer; display: grid; gap: 2px; min-width: 0; }
@@ -456,7 +460,8 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 /* The day pop-up's list of movements or tests. */
 .ip-pl-calday { display: grid; gap: 6px; }
 .ip-pl-calday ul { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--radius-md, 12px); overflow: hidden; }
-.ip-pl-calday li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: 10px 14px; border-top: 1px solid var(--line); }
+.ip-pl-calday li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: 10px 14px; border-top: 1px solid var(--line); }
+.ip-pl-calday li > b { flex: 1 1 auto; min-width: 0; }
 .ip-pl-calday li:first-child { border-top: 0; }
 .ip-pl-calday li b { font-weight: 700; }
 .ip-pl-calday li small { color: var(--ink-muted); font-size: 13px; text-align: right; }

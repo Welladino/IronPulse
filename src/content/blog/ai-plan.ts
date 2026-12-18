@@ -135,7 +135,7 @@ const post: BlogPost = {
     { type: "h", text: "Other things the AI does" },
     { type: "table", head: ["Feature", "What it does"], rows: [
       ["Suggest phases", "Turns a description like \"build to a heavy squat by March\" into 12 weeks of phases."],
-      ["Swap an exercise", "Suggests replacements that suit your gear and injuries, with a reason for each."],
+      ["Swap an exercise", "Suggests replacements that suit your gear and injuries, with a reason for each. On Plan and in a workout, or pick one from the Library yourself."],
       ["Log in words", "Turns \"3x8 at 60kg, last set hard\" into sets with weight, reps and effort."],
       ["Coach chat", "Answers questions knowing your plan, your week, recent sessions and injuries."],
     ] },

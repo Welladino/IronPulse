@@ -459,6 +459,7 @@ export default function App() {
           onUpdateProfile={updateProfile}
           onOpenDemo={setDemoExercise}
           onStartDayWorkout={handleStartDayWorkout}
+          onPlanSet={() => { setActiveTab("workout"); window.scrollTo({ top: 0 }); }}
         />
       )}
 

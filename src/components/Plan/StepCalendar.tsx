@@ -1,7 +1,7 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
 import { useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
-import { UserProfile } from "../../types";
+import { ExerciseDBItem, UserProfile } from "../../types";
 import { WEEKDAYS, restartQuarter, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../lib/plan";
 import { Button, Modal, Select, Tag, TermText, TextField, useToast } from "../ui";
 import { PlanCard } from "./parts";
@@ -9,8 +9,9 @@ import { LEGEND, PlanCalendar } from "./PlanCalendar";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
+export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exerciseMap }: {
   profile: UserProfile;
+  exerciseMap?: Map<string, ExerciseDBItem>;
   startDate: string;
   onUpdate: (fn: (p: UserProfile) => UserProfile) => void;
   onGoTracks: () => void;
@@ -97,7 +98,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks }: {
         title="Your 12 weeks"
         sub={LEGEND(own.size > 0)}
       >
-        <PlanCalendar profile={profile} />
+        <PlanCalendar profile={profile} exerciseMap={exerciseMap} />
         <p className="ip-pl-hint">Tap a day to see what's on it.</p>
       </PlanCard>
     </>

@@ -5,6 +5,7 @@ import { ArrowRightLeft, Check, ChevronLeft, ChevronRight, Plus, Trash2, X } fro
 import { ExerciseDBItem, SessionExercise } from "../../types";
 import { formatMuscleName } from "../../lib/exerciseDb";
 import { ExerciseThumb } from "../ExerciseThumb";
+import type { SetField } from "./sessionEdits";
 import { Button, IconButton, Term, cx } from "../ui";
 
 export function SessionList({
@@ -31,6 +32,7 @@ export function SessionList({
   }
   return (
     <>
+      <div className="ip-wk-stack">
       {exercises.map((ex, i) => {
         // A test is done once it has a result (see ActiveWorkoutTab's handleUpdateTest).
         const done = ex.testId ? (hasResult(ex.test) ? ex.sets.length : 0) : ex.sets.filter((s) => s.completed).length;
@@ -42,7 +44,7 @@ export function SessionList({
             aria-current={i === activeIdx ? "true" : undefined}
             onClick={() => onOpen(i)}
           >
-            <ExerciseThumb exercise={exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} />
+            <ExerciseThumb exercise={exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-12 h-12" />
             <span style={{ minWidth: 0 }}>
               <b>{ex.exerciseName}</b>
               <span className="ip-wk-meta">
@@ -58,6 +60,7 @@ export function SessionList({
           </button>
         );
       })}
+      </div>
       <Button variant="ghost" icon={Plus} onClick={onAdd} className="ip-wk-add">Add movement</Button>
     </>
   );
@@ -121,7 +124,7 @@ export function SetLogger({
   onPrev: () => void;
   onNext: () => void;
   onToggleSet: (setId: string) => void;
-  onUpdateSet: (setId: string, field: "weight" | "reps" | "rpe", value: string) => void;
+  onUpdateSet: (setId: string, field: SetField, value: string) => void;
   onAddSet: () => void;
   onRemoveSet: (setId: string) => void;
   onSwap: () => void;
@@ -145,7 +148,7 @@ export function SetLogger({
       <div className="ip-wk-title">
         <h2>{ex.exerciseName}</h2>
         <span className="ip-wk-meta">
-          {test ? "Test" : `${ex.sets.length} sets`} · {ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"} · rest {ex.restSeconds} s
+          {test ? "Test" : `${ex.sets.length} sets${ex.timed ? ", timed" : ""}`} · {ex.equipment ? formatMuscleName(ex.equipment) : "Bodyweight"} · rest {ex.restSeconds} s
           {lastTime ? ` · last time ${lastTime}` : ""}
         </span>
       </div>
@@ -155,13 +158,15 @@ export function SetLogger({
 
       {test ?? <div className="ip-wk-sets">
         <div className="ip-wk-set is-head" aria-hidden>
-          <span>Set</span><span>{unit}</span><span>Reps</span><span>RPE</span><span /><span />
+          <span>Set</span><span>{unit}</span><span>{ex.timed ? "Secs" : "Reps"}</span><span>RPE</span><span /><span />
         </div>
         {ex.sets.map((s, si) => (
           <div key={s.id} className={cx("ip-wk-set", s.completed && "is-done", s.id === currentSetId && "is-current")}>
             <span className="ip-wk-set-n">{si + 1}{s.form && <i className="ip-wk-fmark" title="Form check saved">F</i>}</span>
             <input name="set-weight" type="number" inputMode="decimal" min={0} step="0.5" value={s.weight} aria-label={`Set ${si + 1} weight (${unit})`} onChange={(e) => onUpdateSet(s.id, "weight", e.target.value)} />
-            <input name="set-reps" type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`Set ${si + 1} reps`} onChange={(e) => onUpdateSet(s.id, "reps", e.target.value)} />
+            {ex.timed
+              ? <input name="set-seconds" type="number" inputMode="numeric" min={0} step={5} value={s.seconds ?? 0} aria-label={`Set ${si + 1} seconds`} onChange={(e) => onUpdateSet(s.id, "seconds", e.target.value)} />
+              : <input name="set-reps" type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`Set ${si + 1} reps`} onChange={(e) => onUpdateSet(s.id, "reps", e.target.value)} />}
             <input name="set-rpe" type="number" inputMode="decimal" min={1} max={10} step="0.5" value={s.rpe ?? ""} placeholder="–" aria-label={`Set ${si + 1} RPE`} onChange={(e) => onUpdateSet(s.id, "rpe", e.target.value)} />
             <button type="button" className="ip-wk-tick" aria-pressed={s.completed ? "true" : "false"} aria-label={`Set ${si + 1} done`} onClick={() => onToggleSet(s.id)}>
               <Check aria-hidden />
@@ -175,7 +180,7 @@ export function SetLogger({
 
       <div className="ip-wk-row">
         {!test && <Button size="sm" variant="ghost" icon={Plus} onClick={onAddSet}>Add set</Button>}
-        {!test && <Button size="sm" variant="ghost" icon={ArrowRightLeft} onClick={onSwap}>Gear taken? Swap</Button>}
+        {!test && <Button size="sm" variant="ghost" icon={ArrowRightLeft} onClick={onSwap}>Swap</Button>}
         <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={onRemoveExercise}>Remove</Button>
       </div>
 

@@ -28,7 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
-| 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: steps 1–4 built (whole list, tags, filtered list, weekly rotation); step 5 to do |
+| 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |
 | 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
 | 2026-12-17 | [Owner check at sign-in](research/2026-12-17_owner-check-signin_research.md) | Fix built (clearer refusal page, `OWNER_EMAIL` pin) |
 
@@ -37,6 +37,8 @@ Where we record what we look into and what we decide while building IronPulse.
 | Date | Note | Topic |
 |---|---|---|
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
+| 2026-12-18 | [Plan and workout tweaks](notes/2026-12-18_plan-workout-tweaks_note.md) | plan-workout-tweaks |
+| 2026-12-18 | [Timed sets](notes/2026-12-18_timed-sets_note.md) | timed-sets |
 | 2026-12-18 | [Weekly rotation](notes/2026-12-18_weekly-rotation_note.md) | weekly-rotation |
 | 2026-12-18 | [Filtered exercise list for the routine](notes/2026-12-18_routine-pick_note.md) | routine-pick |
 | 2026-12-18 | [Exercise tags](notes/2026-12-18_exercise-tags_note.md) | exercise-tags |

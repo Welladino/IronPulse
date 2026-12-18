@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ChevronRight, Trash2, Edit3, Check } from "lucide-react";
 import { JointComfort, LoggedWorkout, UserProfile } from "../../types";
 import { calculateVolume } from "../../lib/storage";
+import { setText } from "../../lib/timedSets";
 
 const comfortColor = (comfort: string) =>
   comfort === "Pain-Free" ? "text-lime-400" : comfort === "Mild Tightness" ? "text-amber-300" : "text-rose-400";
@@ -243,8 +244,7 @@ export function HistorySection({ profile, onUpdateProfile, hidden }: {
                   key={s.id}
                   className="text-xs font-mono-num text-zinc-400"
                 >
-                  {s.weight}
-                  {profile.unit}×{s.reps}
+                  {s.seconds ? setText(s, profile.unit) : <>{s.weight}{profile.unit}×{s.reps}</>}
                   {idx < ex.sets.length - 1 ? " ·" : ""}
                 </span>
               )

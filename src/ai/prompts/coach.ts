@@ -1,6 +1,7 @@
 /* Coach chat: answers with the athlete's profile, plan and recent sessions in mind. */
 import { ChatMessage, LoggedWorkout, QuarterPlanConfig, RoutineDay } from "../../types";
 import { AiRequest, InjuryInput } from "../types";
+import { setText } from "../../lib/timedSets";
 
 export interface CoachInput {
   message: string;
@@ -77,7 +78,7 @@ ${
             `- ${w.date.slice(0, 10)} (W${w.weekNumber ?? 1}) | ${w.dayName} | Joint: ${w.jointComfort ?? "Pain-Free"} | Vol: ${Math.round(w.totalVolume)}${unit} | ${w.exercises
               .map((ex) => {
                 const done = ex.sets.filter((s) => s.completed);
-                const top = done.length ? `${Math.max(...done.map((s) => s.weight))}${unit}x${done[0].reps}` : "0 sets";
+                const top = done.length ? (done[0].seconds ? setText({ ...done[0], weight: Math.max(...done.map((s) => s.weight)) }, unit) : `${Math.max(...done.map((s) => s.weight))}${unit}x${done[0].reps}`) : "0 sets";
                 return `${ex.exerciseName} (${done.length} sets, top ${top})`;
               })
               .join("; ")}`,

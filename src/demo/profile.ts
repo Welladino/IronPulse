@@ -2,7 +2,7 @@
  * Apple Watch data, a knee note and a short coach chat. Built fresh in memory each time. */
 import { AppStore, ChatMessage, HealthData, LoggedWorkout, PlannedExercise, RoutineDay, SessionExercise, TestDayPlan, UserProfile } from "../types";
 import { calculateVolume, createBlankProfile } from "../lib/storage";
-import { isoDate, nextMonday } from "../lib/plan";
+import { isoDate, nextMonday, syncPhases } from "../lib/plan";
 import { DEFAULT_TESTING, testRoutineDay } from "../lib/testDay";
 import { DEMO_CHAT } from "./coach";
 
@@ -85,7 +85,16 @@ export function buildDemoStore(): AppStore {
     dayWeekdays: Object.fromEntries(DAYS.map((d) => [d.id, d.weekday])),
     // Test days on: weeks 1, 4, 8 and 11, on Tuesday (the first spare day).
     testing: { ...DEFAULT_TESTING, enabled: true, plannedAt: start.toISOString(), days: DEMO_TEST_DAYS },
+    // The same push, pull and legs days all 12 weeks, in four phases (the last two weeks lighter),
+    // so Routine shows the phase tabs and the 12-week strip. No slots, so the demo's lifts don't rotate
+    // and "last time" keeps showing the progression from the history below.
+    progression: { mode: "same" },
   };
+  profile.quarterPlan.tracks = (profile.quarterPlan.tracks ?? []).map((t) => (t.type === "Strength & Conditioning" ? { ...t, splitStyles: ["Push / Pull / Legs"] } : t));
+  profile.quarterPlan = syncPhases(profile.quarterPlan);
+  profile.quarterPlan.phaseRoutines = Object.fromEntries(
+    profile.quarterPlan.phases.map((ph) => [ph.id, profile.routineDays.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e })) }))]),
+  );
   profile.injuries = [{ id: "demo_knee", area: "Left Knee", severity: "Mild", notes: "Achy after deep squats", active: true }];
 
   // Body check and two test days (weeks 1 and 4), so the Profile cards and the Progress card have something to show.

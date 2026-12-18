@@ -26,6 +26,9 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `lib/sync.ts`, `lib/useSheetSync.ts` | Keeping the device and the sheet in step. |
 | `lib/exerciseDb.ts` | Loading and caching the exercise library and yoga poses, and choosing candidates for the AI. |
 | `lib/exerciseTags.ts` | Tags for every movement (family, staple or not, joints, reps or time, role), from rules and hand-picked lists. `npm run tags:report` writes them all to a CSV. |
+| `lib/routinePick.ts` | The filtered list of movements offered to the routine AI (equipment, level, injuries, a set number per family). |
+| `lib/rotation.ts` | The weekly rotation: slots, and which movement fills each slot in each week. |
+| `lib/timedSets.ts` | Timed movements: reading "45s" or "10 min" targets, and showing a set as "45s" or "60 kg × 8". |
 | `lib/health.ts`, `lib/readiness.ts`, `lib/bodyMap.ts` | Apple Health import, recovery and weekly sets, the muscle map. |
 | `lib/glossary.ts`, `lib/guideArticles.ts`, `lib/guidePlan.ts` | Glossary terms, the article list, and the "In your plan" blocks. |
 | `ai/client.ts` | One function per AI feature. Builds the request, sends it, checks the answer. |

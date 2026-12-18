@@ -22,6 +22,7 @@ import {
 } from "../../lib/readiness";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { SectionNav, Tag, TermText, cx } from "../ui";
+import { setText } from "../../lib/timedSets";
 
 /** Muscles too small to be worth a weekly bar of their own. */
 const MINOR = new Set(["forearms", "neck", "abductors", "adductors", "traps"]);
@@ -303,7 +304,7 @@ export function DayPreviewPanel({
               </div>
               {last.best && (
                 <div className="ip-wk-best">
-                  <span>Best set: <b>{last.best.name} {last.best.weight > 0 ? `${last.best.weight} × ${last.best.reps}` : `${last.best.reps} reps`}</b></span>
+                  <span>Best set: <b>{last.best.name} {setText(last.best)}</b></span>
                   {last.isNewBest && <Tag tone="volt">New best</Tag>}
                 </div>
               )}

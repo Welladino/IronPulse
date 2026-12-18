@@ -7,6 +7,7 @@
   - a simple next target for each movement.
 */
 import { ExerciseDBItem, LoggedWorkout, RoutineDay, SessionExercise, WeightUnit } from "../types";
+import { setText } from "./timedSets";
 
 export type Recovery = "ready" | "recover" | "tired";
 
@@ -147,11 +148,13 @@ const topReps = (target: string) => {
  * Next target from the best set last time: reached the top of the rep range, add a small
  * step of weight; otherwise keep the weight and aim for one more rep.
  */
-export function nextTarget(last: { weight: number; reps: number } | null, targetReps: string, unit: WeightUnit) {
+export function nextTarget(last: { weight: number; reps: number; seconds?: number } | null, targetReps: string, unit: WeightUnit) {
   if (!last) return null;
   const top = topReps(targetReps);
   const step = unit === "lbs" ? 5 : 2.5;
-  const was = last.weight > 0 ? `${last.weight} × ${last.reps}` : `${last.reps} reps`;
+  const was = setText(last);
+  // A timed movement: hold the planned time.
+  if (last.seconds) return { was, to: targetReps, change: "Same", hold: true };
   if (top === null) return { was, to: last.weight > 0 ? `${last.weight} × ${targetReps}` : targetReps, change: "Same", hold: true };
   if (last.reps >= top) {
     return last.weight > 0

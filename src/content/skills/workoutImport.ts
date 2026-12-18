@@ -3,12 +3,12 @@
  * in src/lib/storage.ts; change them together. tests/integration/skills.ts checks the example parses. */
 import type { AiSkill } from "./types";
 
-export const EXAMPLE_CSV = `Date,Week,Workout,JointComfort,Exercise,Block,PrimaryMuscles,SetNumber,Weight,Unit,Reps,RPE,Completed
-2026-03-02,1,"Upper A","Pain-Free","Barbell Bench Press - Medium Grip","Compound","chest",1,60,kg,8,7,TRUE
-2026-03-02,1,"Upper A","Pain-Free","Barbell Bench Press - Medium Grip","Compound","chest",2,60,kg,8,8,TRUE
-2026-03-02,1,"Upper A","Pain-Free","Pullups","Compound","lats",1,0,kg,6,,TRUE
-2026-03-04,1,"Lower A","Mild Tightness","Barbell Squat","Compound","quadriceps; glutes",1,80,kg,5,7.5,TRUE
-2026-03-04,1,"Lower A","Mild Tightness","Plank","Core","abdominals",1,0,kg,60,,TRUE`;
+export const EXAMPLE_CSV = `Date,Week,Workout,JointComfort,Exercise,Block,PrimaryMuscles,SetNumber,Weight,Unit,Reps,RPE,Completed,Seconds
+2026-03-02,1,"Upper A","Pain-Free","Barbell Bench Press - Medium Grip","Compound","chest",1,60,kg,8,7,TRUE,
+2026-03-02,1,"Upper A","Pain-Free","Barbell Bench Press - Medium Grip","Compound","chest",2,60,kg,8,8,TRUE,
+2026-03-02,1,"Upper A","Pain-Free","Pullups","Compound","lats",1,0,kg,6,,TRUE,
+2026-03-04,1,"Lower A","Mild Tightness","Barbell Squat","Compound","quadriceps; glutes",1,80,kg,5,7.5,TRUE,
+2026-03-04,1,"Lower A","Mild Tightness","Plank","Core","abdominals",1,0,kg,0,,TRUE,60`;
 
 const BODY = `# IronPulse workout import
 
@@ -21,7 +21,7 @@ Give back a single CSV file named \`ironpulse-import.csv\`, ready to download. I
 The first line is exactly this header:
 
 \`\`\`
-Date,Week,Workout,JointComfort,Exercise,Block,PrimaryMuscles,SetNumber,Weight,Unit,Reps,RPE,Completed
+Date,Week,Workout,JointComfort,Exercise,Block,PrimaryMuscles,SetNumber,Weight,Unit,Reps,RPE,Completed,Seconds
 \`\`\`
 
 Then one row for every set.
@@ -38,9 +38,10 @@ Then one row for every set.
 | SetNumber | 1, 2, 3… within that exercise in that session. |
 | Weight | The load as a number, no unit. 0 for bodyweight. For added weight on bodyweight moves, the added weight. |
 | Unit | \`kg\` or \`lbs\`, the same on every row. |
-| Reps | Reps as a number. For timed holds or cardio, the seconds or minutes, and say which in your reply. |
+| Reps | Reps as a number. 0 for a timed set. |
 | RPE | Effort from 1 to 10 if recorded, otherwise empty. "2 reps in reserve" is RPE 8. |
 | Completed | \`TRUE\`, or \`FALSE\` for a set that was planned but not done. |
+| Seconds | For timed sets (planks, carries, stretches, cardio), how long it lasted in seconds, e.g. 60 or 600. Empty for reps sets. |
 
 ## Exercise names
 

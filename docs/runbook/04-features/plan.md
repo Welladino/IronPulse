@@ -38,6 +38,8 @@ The days and exercises for each phase.
 - **Rebuild with AI** can redo the whole plan, a month, a week or one day, with extra requests. "Keep movements I added or swapped by hand" keeps hand edits (`keepHandEdits`).
 - **By hand:** start from blank days and pick exercises from the library.
 - A week can have its own version (`weekRoutines`); otherwise it uses its phase's days (`phaseRoutines`), then the base days (`routineForWeek`).
+- **Pick a week:** the "Your 12 weeks" strip is a row of buttons. A week shows its own movements (`applyRotation` in `PlanBuilder.tsx`, `shownWeek`), so you can see how they change. The default is this week if it's in the phase, else the phase's first week; a phase tab resets it. A week with its own version opens that version. Sets, reps, rest, notes and order still edit the phase's days, so they apply to every week.
+- **Swap** a movement from its pop-up: **Suggest a swap** asks the AI (`SwapExerciseModal` with `context="plan"`), and **Swap** picks from the Library; the AI pop-up also links to the Library. In the phase's first week a swap changes the phase's days. In a later week it changes that week only: the week gets its own version (`weekRoutines`) and the page switches to editing it.
 - **Weekly rotation** (`lib/rotation.ts`): each movement the AI picks is a slot (`PlannedExercise.slot`: movement family, muscle, main lift or not). `routineForWeek` swaps in that week's movement from `quarterPlan.rotation`. Main lifts change every week (every 2 weeks for beginners; only in the first phase of a Strength block) and come back after 2 weeks or more. Accessories come back after 4 weeks or more. Warm-up, cool-down and carries come back sooner. Nothing is used twice in a week. Out of equipment options, bodyweight comes in; then an early repeat is listed in `rotation.repeats`. A slot with nothing allowed (a new severe injury) keeps its movement and is listed in `rotation.blocked`. `App.tsx` rebuilds the rotation whenever its signature (phase days, start date, progression, level, equipment, injuries) changes, keeping weeks already behind the user. A new 12 weeks avoids the old round's last weeks. Movements added by hand, test-day movements and plans without slots don't rotate. A week's own version doesn't rotate either.
 
 If the AI answer can't be used, the user sees why and their profile and tracks stay saved. See [troubleshooting](../07-operations/troubleshooting.md).
@@ -45,6 +47,8 @@ If the AI answer can't be used, the user sees why and their profile and tracks s
 ## 4. Calendar (`StepCalendar.tsx`)
 
 The 12 weeks laid out by date: the start week, which day trains what, and moving or skipping a day (`scheduleForWeek`, `applyMove`).
+
+Saving this step (**Save calendar** or **Finish plan**) opens the Workout page (`onPlanSet` from `App.tsx`). The day pop-up shows each movement's picture (`ExerciseThumb`).
 
 **Start a new 12 weeks** (next to Start week) runs `restartQuarter()` in `lib/plan.ts`: week 1 starts this Monday, `currentWeek` goes to 1, and the old round's one-week moves and own-week routines are cleared. It sets `quarterPlan.startedAt`, and `doneInWeek()` only counts workouts on or after it, so last round's week 1 doesn't show as done. The routine, tracks, phases and history stay. A toast offers Undo.
 

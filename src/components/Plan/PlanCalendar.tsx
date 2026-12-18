@@ -1,6 +1,7 @@
 /* The 12-week grid, shared by Plan (step 4) and Workout ("Calendar"). Tap a day to see what's on it. Styles: ./Plan.css. */
 import React, { useState } from "react";
-import type { RoutineDay, UserProfile } from "../../types";
+import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
+import { ExerciseThumb } from "../ExerciseThumb";
 import { getPhaseForWeek } from "../../lib/storage";
 import { WEEKDAYS, doneInWeek, nextMonday, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
 import { useIsPhone } from "../../lib/useIsPhone";
@@ -81,7 +82,7 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
 }
 
 /** What a calendar square holds: the session's movements, or the tests on a test day. */
-function CalendarDayModal({ profile, pick, onClose }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void }) {
+function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void; exerciseMap?: Map<string, ExerciseDBItem> }) {
   const qp = profile.quarterPlan;
   const [tab, setTab] = useState(0);
   const [seen, setSeen] = useState(pick);
@@ -121,6 +122,7 @@ function CalendarDayModal({ profile, pick, onClose }: { profile: UserProfile; pi
             <ul>
               {shown.day.exercises.map((e) => (
                 <li key={e.uid}>
+                  <ExerciseThumb exercise={exerciseMap?.get(e.exerciseId)} name={e.exerciseName} sizeClass="w-10 h-10" />
                   <b>{e.exerciseName}</b>
                   <small>{e.testId ? testById.get(e.testId)?.what : `${Math.max(1, (e.targetSets || 3) + ph.setsDelta)} × ${e.targetReps}`}{e.section && e.section !== "main" ? ` · ${e.section === "warmup" ? "warm-up" : "finisher"}` : ""}</small>
                 </li>
@@ -138,12 +140,12 @@ function CalendarDayModal({ profile, pick, onClose }: { profile: UserProfile; pi
 }
 
 /** The grid and its day pop-up together. */
-export function PlanCalendar({ profile }: { profile: UserProfile }) {
+export function PlanCalendar({ profile, exerciseMap }: { profile: UserProfile; exerciseMap?: Map<string, ExerciseDBItem> }) {
   const [pick, setPick] = useState<CalendarPick | null>(null);
   return (
     <>
       <PlanCalendarGrid profile={profile} onPick={setPick} />
-      <CalendarDayModal profile={profile} pick={pick} onClose={() => setPick(null)} />
+      <CalendarDayModal profile={profile} pick={pick} onClose={() => setPick(null)} exerciseMap={exerciseMap} />
     </>
   );
 }
