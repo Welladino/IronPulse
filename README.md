@@ -1,67 +1,113 @@
-# IronPulse — AI gym coach and workout tracker
+# IronPulse
 
-Plan 12 weeks of training, log every set, and ask an AI coach for help. Each person's data lives in **their own Google Sheet**, and the AI runs on **their own Gemini key**. There is no server and no shared database.
+**A free AI gym coach that keeps your training in your own Google Sheet.**
 
-## How it fits together
+IronPulse plans 12 weeks of training around your goals, gear and injuries, runs each session set by set, tracks your progress, and has an AI coach that knows your plan. Everything you log is saved to a Google Sheet that only you own, and the AI runs on your own key. There is no IronPulse server, no account with us and no shared database.
+
+**[Open IronPulse](https://ironpulse.ironpulse-b51.workers.dev)**: press **Try the demo** to look around with sample data, no sign-in needed. The **Blog** in the site's top menu explains how it works.
+
+<p align="center">
+  <img src="docs/images/plan-desktop.png" alt="The Plan page on a computer: the 12-week plan with profile, training tracks, routine and calendar" />
+</p>
+
+## What it does
+
+- **Plan.** A 12-week block in phases, built by the AI from your goals, training days, equipment and injuries. It picks from a library of about 900 exercises, and changes them week by week so you don't do the same session for three months. You can edit any of it.
+- **Train.** Each session set by set: weight, reps and effort, rest timers, form demos, quick swaps when the gym is busy, and an AI quick log ("3x8 bench at 60").
+- **Coach.** Ask questions in plain words. The coach sees your whole plan, recent sessions and injuries, and answers for you, not in general.
+- **Progress.** Volume, best lifts, a year of training days, and test days to measure strength over time. Import your Apple Watch data for sleep and recovery; it stays on your device.
+- **Guide.** Plain-language articles and a glossary. Gym words in the app link to it.
+
+It works on a phone at the gym and on a computer for planning, in a light and a dark theme.
+
+## How it works
 
 ```
-Browser (IronPulse website, static)  ──►  the user's own Apps Script (in their Google Sheet)  ──►  Gemini or OpenRouter
-                                         · holds GEMINI_API_KEY (or OPENROUTER_API_KEY) in Script Properties
-                                         · stores profiles, workouts and chat in the sheet
-                                         · only the sheet's owner can sign in
+ Your browser                       Your Google Sheet + Apps Script           Your AI provider
+ (the IronPulse website)            (in your own Google Drive)                Google AI Studio or OpenRouter
+┌──────────────────────────┐  HTTPS ┌──────────────────────────────┐  HTTPS  ┌──────────────────────┐
+│ every screen and all the │ ─────► │ checks it's really you       │ ──────► │ answers AI requests  │
+│ logic: plans, sessions,  │        │ saves and loads your data    │         │ with your own key    │
+│ charts, AI prompts       │ ◄───── │ holds your AI key            │ ◄────── │                      │
+│ keeps a copy on device   │        │ limits AI use per hour       │         └──────────────────────┘
+└──────────────────────────┘        └──────────────────────────────┘
+        ▲
+        │ static files only
+ Cloudflare (hosting; also stores messages sent from Settings → Feedback)
 ```
 
-- `apps-script/` — the script each user puts in their sheet (`Code.gs`, `appsscript.json`).
-- `src/ai/prompts/` — the AI prompts. They live in the app, so changing one is a normal app update; users never touch their script.
-- `src/lib/bridge.ts` — sign-in and requests to the user's script. `src/lib/sync.ts` — keeping the device and the sheet in step.
+- **The website does almost everything.** It's static files: it draws every page, builds the plan, runs the session, writes every AI prompt and checks every AI answer.
+- **Your script is a thin bridge.** It's a short Apps Script that each person copies into their own sheet. It only does what needs your sheet or a secret: signing you in, saving and loading, and calling the AI with your key.
+- **Cloudflare only serves the files.** The one piece of code there stores feedback messages. It never sees your training data or your key.
 
-### Sign-in
+### Your data
 
-The script's sign-in page only creates a session when Google confirms the visitor owns the sheet. It sends the session (valid 12 hours, signed with a secret in Script Properties) back to the address in `APP_ORIGIN` / `ALLOWED_ORIGIN`. Every other request must carry it. The app keeps the session for the current tab only.
+| What | Where it lives |
+|---|---|
+| Profiles, plan, every set, coach chat | Your Google Sheet (and a copy in your browser) |
+| Your AI key | Your script's settings (Script Properties). Never in the browser or the sheet's cells. |
+| Apple Watch data | Your browser only. Never uploaded or sent to the AI. |
+| Your sign-in | A 12-hour pass, signed by your script, kept for the open tab only |
 
-### What's in your sheet
+Only the Google account that owns the sheet can sign in. Nothing is ever hard-deleted: deleted items stay in the sheet, marked as deleted. The website's security policy only lets it talk to your script and a few read-only catalogues.
 
-| Tab | One row per | Notes |
-|---|---|---|
-| Profiles | profile | Readable summary, then hidden `profileId` / `parts` / `json` columns the app reads |
-| Workouts | logged workout | Readable summary, then hidden `workoutId` / `profileId` / `json` |
-| Chat | coach message | Readable time, role and text, then hidden ids and `timestamp` |
-| Sets | logged set | Readable copy, rebuilt when workouts change |
-| Routine | planned exercise | Readable copy of each phase's days |
-| Injuries | injury | Readable copy |
-| Access | sign-in or refused request | Newest first, last 500 kept; refusals capped at 60 an hour |
+More detail, written for users, is on the site's Blog: "A gym app with no server", "Your training lives in a Google Sheet you own" and "Why you bring your own AI key". The sheet's tabs are listed in [the runbook](docs/runbook/03-user-setup/sheet-and-script.md).
 
-The app only reads the hidden columns. Everything else is rewritten on each save, so make changes in the app. Each tab warns before a hand edit. Nothing is ever hard-deleted: deleted profiles, workouts and chat stay as rows marked Deleted. Apple Watch data, the Gemini key and the sign-in session are never written to the sheet.
+## Use it
 
-A sheet made with an earlier version of the script converts to this layout on its next save.
+Setup takes about ten minutes, once, on a computer. The app walks you through it:
 
-## Docs
+1. **Make your sheet.** Copy the IronPulse sheet into your Google Drive. It comes with the script.
+2. **Add an AI key.** A free key from [Google AI Studio](https://aistudio.google.com/apikey), or an [OpenRouter](https://openrouter.ai/settings/keys) key if you have credits. Paste it into the script's settings.
+3. **Deploy the script** as a web app (Execute as: Me, Who has access: Anyone). Only you can still sign in.
+4. **Connect.** Paste the script's address into IronPulse. It checks the script and your key.
+5. **Sign in** with the Google account that owns the sheet.
 
-Planning notes, research briefs, mockups and templates live in [`docs/`](docs/planning/planning_documents.md).
+To use it on your phone too, open **Settings → Open on your phone** on your computer and scan the code.
 
-## Running it locally
+## Run your own copy
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
 ```
 
-Opens on <http://localhost:3000>. In development you can skip sign-in ("Development: continue without a sheet"); AI features need a signed-in sheet. To sign in locally, add the script property `ALLOWED_ORIGIN` = `http://localhost:3000` to your sheet's script.
+In development you can skip sign-in ("Development: continue without a sheet"). To sign in locally, add the script property `ALLOWED_ORIGIN` = `http://localhost:3000` to your sheet's script.
 
-## Deploying (Cloudflare)
+| Command | What it does |
+|---|---|
+| `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` | Typecheck |
+| `npm test` | Unit and security tests, offline, a few seconds. The security tests run the real `Code.gs` in a sandbox. |
+| `npm run build` | Build to `dist/`. Fails if the inline theme script no longer matches its hash in the security policy. |
+| `npm run test:ai:coach` (and `:routine`, `:testdays`) | Real AI calls, with a key in `.env`. Run after changing a prompt, the model or the script. |
 
-1. Set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address, e.g. `https://ironpulse.ironpulse-b51.workers.dev`.
-2. Optional: make a template Google Sheet containing the script, share it as "Anyone with the link can view", and put its `/copy` link in `TEMPLATE_SHEET_COPY_URL` in `src/config.ts`.
-3. In Cloudflare, import the repository as a Worker (build command `npm test && npm run build`, deploy command `npx wrangler deploy`). `wrangler.jsonc` serves `dist/` as a one-page app and runs `worker/index.ts` for `/api/*`, which stores feedback in a D1 database; `public/_headers` sets the security headers. The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching. Full steps: `docs/runbook/07-operations/deploy.md`.
+**Deploying:** the site runs on Cloudflare Workers with static files. Pushing to `main` builds and deploys (`npm test && npm run build`, then `npx wrangler deploy`). If you host your own copy, set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address. Full steps, including the feedback database: [deploy runbook](docs/runbook/07-operations/deploy.md). No environment variables are needed.
 
-No environment variables are needed.
+## Project layout
 
-## Setting up as a user
+| Path | What's there |
+|---|---|
+| `src/components/` | The pages (Workout, Plan, Progress, Guide, Coach), the app frame, and the landing and setup screens |
+| `src/components/ui/` | The UI kit, one folder per component with its own CSS |
+| `src/lib/` | Logic: plan building, storage, sync, the bridge to the script, Apple Health import |
+| `src/ai/prompts/` | The AI prompts. They ship with the app, so users never edit their script for them. |
+| `src/content/` | Guide articles and Blog posts, one file each |
+| `apps-script/` | `Code.gs`, the script each user copies into their sheet |
+| `worker/` | The Cloudflare Worker that stores feedback |
+| `tests/` | Unit, security and AI tests |
+| `docs/runbook/` | How everything works, and how to run, test, deploy and support it |
+| `docs/planning/` | Research briefs, decisions and implementation notes |
 
-The app's landing page walks through it: make the sheet, add an AI key in Script Properties (`GEMINI_API_KEY` for Google AI Studio, or `OPENROUTER_API_KEY` for OpenRouter), deploy the script as a web app (Execute as: Me, Who has access: Anyone), paste its URL, and sign in.
+## Contributing
 
-## License
+Bug reports and ideas are welcome as issues, or through **Settings → Feedback** in the app. For a bigger change, open an issue first so we can talk about it.
+
+## Licence and credits
 
 IronPulse is open source under the [MIT License](LICENSE).
 
-The exercise library and its pictures come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain (the Unlicense). They are loaded from that project, not copied into this repo.
+- Exercises and their pictures: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain (the Unlicense). Loaded from that project, not copied into this repo.
+- Yoga poses: [yoga-api](https://yoga-api-nzy4.onrender.com), loaded at run time.
+- Fonts: Barlow Condensed and Plus Jakarta Sans, from Google Fonts.
+
+IronPulse gives training suggestions, not medical advice. If something hurts, stop and see a professional.
