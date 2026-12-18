@@ -12,6 +12,12 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 4. The script makes a session: the expiry time (12 hours), signed with HMAC-SHA256 using `SESSION_SECRET`.
 5. It sends the user back to the app with the session in the URL fragment (`#ip_session=…`), which browsers don't send to servers. The app takes it out of the URL and keeps it in `sessionStorage`, for that tab only.
 
+### Another device: Open on your phone
+
+The script's address is kept in each browser's storage (`localStorage`, per site address), so a new browser, a new phone or a new site address starts without it. Settings → **Open on your phone** shows a QR code (and Copy / Share link) for `<site>/#ip_script=<script address>`. It's drawn in the app (`ui/QrCode`, the `uqr` package), so the address never goes to a QR service, and it's after `#`, so it isn't sent to Cloudflare either.
+
+Opening the link (`takeScriptFromUrl` in `bridge.ts`) accepts only a `https://script.google.com/…/exec` address and clears it from the address bar. It is **not** saved straight away: the welcome page asks "Use this script?" with a shortened script id, because anyone could send a link to their own script, and signing in there would save your training to their sheet. The link holds no password; only the script's owner can sign in through it. `tests/unit/phoneLink.test.ts` covers it.
+
 ## Every request
 
 - Every action except `ping` needs a valid session. The script checks the signature (in constant time) and the expiry. A made-up, edited, expired, oversized or other-sheet session is refused, and the refusal is logged (at most 60 an hour, so the sheet can't be flooded).

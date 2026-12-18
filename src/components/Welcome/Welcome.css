@@ -38,15 +38,6 @@
 .ip-su-stage li button:not(.is-on):not(.is-done) b { color: var(--ink-muted); }
 /* Used an older sheet: a card under the step, closed until opened. */
 .ip-su-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
-.ip-su-old { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 18px clamp(20px, 2.4vw, 32px); display: grid; font-size: 14px; }
-.ip-su-old[open] { gap: 12px; }
-.ip-su-old summary { cursor: pointer; font-weight: 800; font-size: 15px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.ip-su-old summary::-webkit-details-marker { display: none; }
-.ip-su-old summary::after { content: "+"; font-size: 20px; font-weight: 600; color: var(--ink-muted); line-height: 1; }
-.ip-su-old[open] summary::after { content: "–"; }
-.ip-su-old summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
-.ip-su-old p { margin: 0; color: var(--ink-muted); line-height: 1.5; }
-.ip-su-old .ip-btn { justify-self: start; }
 
 /* One step: what to do, and what it looks like */
 .ip-su-step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 2.5vw, 36px); align-items: start; }
@@ -175,3 +166,5 @@
 .ip-signwait-card { display: grid; justify-items: center; gap: var(--space-2); text-align: center; padding: var(--space-8); border-radius: var(--radius-xl); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-float); }
 .ip-signwait-card b { margin-top: var(--space-2); font-size: 16px; color: var(--ink); }
 .ip-signwait-card span { font-size: 14px; color: var(--ink-muted); }
+.ip-wl-linked { margin: var(--space-3) 0 0; }
+.ip-wl-linked code { font-family: var(--font-mono); font-size: 13px; padding: 4px 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink); }

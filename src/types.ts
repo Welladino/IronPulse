@@ -446,8 +446,6 @@ export interface AppStore {
   version: number;
   activeProfileId: string;
   profiles: UserProfile[];
-  /** Old URL-only Google Sheet backup, kept so its data can be imported once. */
-  sheetSyncUrl?: string;
   autoSyncSheet?: boolean;
   lastSheetSyncAt?: string;
   /** The IronPulse sheet this device syncs with. */

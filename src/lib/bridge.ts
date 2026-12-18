@@ -134,6 +134,25 @@ export function takeSessionFromUrl(): boolean {
   return true;
 }
 
+/** "Open on your phone" link: this site, with the script's address after # (never sent to any server).
+ *  Opening it on another device offers to use that script there (see takeScriptFromUrl). */
+export function phoneLink(url: string): string {
+  return `${window.location.origin}/#ip_script=${encodeURIComponent(url)}`;
+}
+
+/** The script address from an "Open on your phone" link, if this page was opened with one; clears it from the
+ *  address bar. Not saved here: the user confirms it first, since anyone could send a link with their own script. */
+export function takeScriptFromUrl(): string | null {
+  const m = /[#&]ip_script=([^&]+)/.exec(window.location.hash);
+  if (!m) return null;
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  try {
+    return normalizeScriptUrl(decodeURIComponent(m[1]));
+  } catch {
+    return null;
+  }
+}
+
 /** Go to the script's sign-in page. It sends the user back here with a session. */
 export function signIn(url = getScriptUrl()) {
   if (!url) throw new BridgeError("no-url", "Add your script's web app URL first.");

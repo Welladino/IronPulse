@@ -186,20 +186,6 @@ function hasLocalData(profiles: UserProfile[]): boolean {
   return profiles.some((p) => p.workoutHistory.length > 0 || p.chatHistory.length > 0 || p.routineDays.some((d) => d.exercises.length > 0));
 }
 
-/** Read profiles from an old IronPulse sheet (the earlier, URL-only script). Read-only. */
-export async function readOldSheet(url: string): Promise<UserProfile[]> {
-  let res: Response;
-  try {
-    res = await fetch(`${url}?action=pull`, { credentials: "omit", redirect: "follow" });
-  } catch {
-    throw new Error("Couldn't reach the old sheet.");
-  }
-  const data = await res.json().catch(() => null);
-  if (!data || !data.ok) throw new Error("That old sheet didn't answer. Check the address.");
-  const raw: Partial<UserProfile>[] = Array.isArray(data.profiles) ? data.profiles : data.profile ? [data.profile] : [];
-  return raw.map((p) => normalizeProfile(p));
-}
-
 type SyncResult = { base: AppStore; profiles: UserProfile[]; sheet?: SheetInfo; syncedAt: string };
 
 /** One full sync: read the sheet, combine with this device, and send back whatever the sheet is missing. */

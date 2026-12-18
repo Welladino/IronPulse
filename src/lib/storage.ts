@@ -262,7 +262,6 @@ export function loadStore(): AppStore {
           version: 2,
           activeProfileId: activeId,
           profiles,
-          sheetSyncUrl: parsed.sheetSyncUrl,
           autoSyncSheet: parsed.autoSyncSheet,
           lastSheetSyncAt: parsed.lastSheetSyncAt,
           sheet: parsed.sheet && typeof parsed.sheet.id === "string" ? parsed.sheet : undefined,
@@ -275,7 +274,6 @@ export function loadStore(): AppStore {
           version: 2,
           activeProfileId: migrated.id,
           profiles: [migrated],
-          sheetSyncUrl: parsed.sheetSyncUrl,
           autoSyncSheet: parsed.autoSyncSheet,
           lastSheetSyncAt: parsed.lastSheetSyncAt,
         };

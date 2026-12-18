@@ -6,7 +6,7 @@ import { useState } from "react";
 import type React from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, ExternalLink, Link2, Loader2, LogIn } from "lucide-react";
 import { GEMINI_KEY_URL, TEMPLATE_SHEET_COPY_URL } from "../../config";
-import { BRIDGE_VERSION, PingReply, normalizeScriptUrl } from "../../lib/bridge";
+import { BRIDGE_VERSION, PingReply } from "../../lib/bridge";
 import { Button, Callout, IconButton, SegmentedControl, Tag, TextField } from "../ui";
 import { ConnectVisual, DeployVisual, KeyVisual, SheetVisual, SignInVisual, UnverifiedVisual } from "./SetupVisuals";
 
@@ -44,20 +44,16 @@ export function SetupPage(props: {
   url: string;
   onUrl: (v: string) => void;
   check: PingReply | null;
-  busy: "check" | "old" | null;
+  busy: "check" | null;
   error: string | null;
   copied: boolean;
-  oldUrl: string;
-  onOldUrl: (v: string) => void;
-  oldDone: string | null;
   hasSaved: boolean;
   onConnect: () => void;
   onSignIn: () => void;
   onCopyScript: () => void;
-  onImportOld: () => void;
   onBack: () => void;
 }) {
-  const { url, onUrl, check, busy, error, copied, oldUrl, onOldUrl, oldDone, hasSaved, onConnect, onSignIn, onCopyScript, onImportOld, onBack } = props;
+  const { url, onUrl, check, busy, error, copied, hasSaved, onConnect, onSignIn, onCopyScript, onBack } = props;
   const [at, setAt] = useState(0);
   const [ai, setAi] = useState<AiChoice>("gemini");
   const [seen, setSeen] = useState(0);
@@ -130,8 +126,8 @@ export function SetupPage(props: {
               <span className="ip-su-pair"><CopyValue label="Property" value={ai === "gemini" ? "GEMINI_API_KEY" : "OPENROUTER_API_KEY"} /><span className="ip-su-copy"><span className="ip-su-copy-k">Value</span><code>your key</code></span></span>
               {ai === "openrouter" && (
                 <>
-                  To pick a model, add one more (optional; without it the script uses Gemini 3.8 Flash):
-                  <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_MODEL" /><CopyValue label="Value" value="google/gemini-3.8-flash" /></span>
+                  To pick a model, add one more. It's optional, and we suggest DeepSeek V4.1 Flash; without it the script uses Gemini 3.8 Flash:
+                  <span className="ip-su-pair"><CopyValue label="Property" value="OPENROUTER_MODEL" /><CopyValue label="Value" value="deepseek/deepseek-v4.1-flash-1214" /></span>
                 </>
               )}
               Then press <b>Save script properties</b>.
@@ -262,13 +258,6 @@ export function SetupPage(props: {
                 {at < steps.length - 1 && <Button variant="primary" iconRight={ArrowRight} onClick={() => go(at + 1)}>Next: {steps[at + 1].title}</Button>}
               </div>
             </div>
-            <details className="ip-su-old">
-              <summary>Used an older IronPulse sheet?</summary>
-              <p>Bring your profiles and history across. Paste the old script's web app URL. It's read, not changed.</p>
-              <TextField icon={Link2} label="Old sheet's web app URL" hideLabel value={oldUrl} onChange={onOldUrl} placeholder="https://script.google.com/macros/s/…/exec" />
-              <Button size="sm" icon={busy === "old" ? Loader2 : undefined} disabled={!normalizeScriptUrl(oldUrl) || busy !== null} onClick={onImportOld}>Bring it in</Button>
-              {oldDone && <p className="ip-wl-okline" role="status"><Check aria-hidden /> {oldDone}</p>}
-            </details>
           </div>
           <figure className="ip-su-visual" key={at} aria-label={`What ${step.title.toLowerCase()} looks like`}>
             {step.visual}

@@ -16,12 +16,16 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  Smartphone,
+  Copy,
+  Share2,
 } from "lucide-react";
+import { getScriptUrl, phoneLink } from "../lib/bridge";
 import { cx } from "./ui/utils";
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
 import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../lib/trainingFile";
 import type { SyncState } from "../lib/useSheetSync";
-import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Select, Tag, TextField } from "./ui";
+import { Button, IconButton, Modal, MultiSelect, QrCode, SegmentedControl, Select, Tag, TextField } from "./ui";
 import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
 import { AiProviderSection } from "./AiProviderSection";
 
@@ -96,7 +100,12 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [wipeAsk, setWipeAsk] = useState(false);
   const [wiped, setWiped] = useState<string | null>(null);
 
-  const [view, setView] = useState<"main" | "feedback" | "import">("main");
+  const [view, setView] = useState<"main" | "feedback" | "import" | "phone">("main");
+  // Open on your phone: a link to this site with the script's address, shown as a QR code.
+  const scriptUrl = getScriptUrl();
+  const link = scriptUrl ? phoneLink(scriptUrl) : null;
+  const [linkCopied, setLinkCopied] = useState(false);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const [fbText, setFbText] = useState("");
   const [fbEmail, setFbEmail] = useState("");
   const [fbState, setFbState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -275,6 +284,39 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     );
   }
 
+  if (view === "phone" && link) {
+    const copyLink = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        setLinkCopied(true);
+        window.setTimeout(() => setLinkCopied(false), 2500);
+      } catch {
+        /* The QR code still works. */
+      }
+    };
+    const shareLink = () => { navigator.share({ title: "IronPulse", url: link }).catch(() => {}); };
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        size="md"
+        eyebrow="Settings"
+        title="Open on your phone"
+        footer={<Button variant="ghost" icon={ArrowLeft} onClick={() => setView("main")}>Back</Button>}
+      >
+        <div className="ip-set-view ip-set-phone" key="phone">
+          <QrCode value={link} label="QR code that opens IronPulse with your script" />
+          <p className="ip-modal-lede">Point your phone's camera at the code. IronPulse opens with your script filled in. Tap <b>Sign in</b> with the same Google account.</p>
+          <div className="ip-set-phone-acts">
+            <Button size="sm" icon={linkCopied ? Check : Copy} onClick={copyLink}>{linkCopied ? "Copied" : "Copy link"}</Button>
+            {canShare && <Button size="sm" icon={Share2} onClick={shareLink}>Share link</Button>}
+          </div>
+          <p className="ip-set-note">The link holds your script's address, not a password. Only you can sign in through it.</p>
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       open
@@ -402,6 +444,20 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         </div>
         {syncState.message && (syncState.status === "error" || syncState.status === "offline") && <p className="ip-set-note">{syncState.message}</p>}
       </section>
+
+      {/* Open on your phone */}
+      {signedIn && link && (
+        <section className="ip-modal-sec">
+          <button type="button" className="ip-set-fbcard" onClick={() => setView("phone")}>
+            <span className="ip-set-fbcard-ic"><Smartphone aria-hidden /></span>
+            <span className="ip-set-fbcard-t">
+              <b>Open on your phone</b>
+              <span>Scan a code to use IronPulse on your phone, without pasting your script's address.</span>
+            </span>
+            <ChevronRight className="ip-set-fbcard-go" aria-hidden />
+          </button>
+        </section>
+      )}
 
       <AiProviderSection />
 

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { LogIn, RefreshCw, WifiOff } from "lucide-react";
-import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeSessionFromUrl } from "./lib/bridge";
+import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeScriptFromUrl, takeSessionFromUrl } from "./lib/bridge";
 import { forgetSynced } from "./lib/sync";
 import { rotationOutOfDate, withRotation } from "./lib/rotation";
 import { buildDemoStore } from "./demo/profile";
@@ -56,6 +56,11 @@ export default function App() {
   const [signedIn, setSignedIn] = useState(() => {
     takeSessionFromUrl();
     return isSignedIn() && !!getScriptUrl();
+  });
+  // Opened from Settings → Open on your phone: a script address to confirm on the welcome page (if it's new here).
+  const [linkedScript] = useState(() => {
+    const u = takeScriptFromUrl();
+    return u && u !== getScriptUrl() ? u : null;
   });
   // Demo: sample data in memory only. Nothing is saved to this device or a sheet (src/demo/).
   const [demo, setDemoOn] = useState(false);
@@ -324,10 +329,6 @@ export default function App() {
     }
   };
 
-  const handleImportOld = (profiles: UserProfile[]) => {
-    changeStore((prev) => ({ ...prev, profiles, activeProfileId: profiles[0].id }));
-  };
-
   // Progress opens on its overview, except straight after a saved session: then on History.
   const [progressView, setProgressView] = useState<"history" | null>(null);
   const handleWorkoutSaved = () => {
@@ -381,10 +382,9 @@ export default function App() {
       <Welcome
         key={welcomeView}
         startAt={welcomeView}
-        oldSheetUrl={store.sheetSyncUrl}
         sessionEnded={sessionEnded}
-        onImportOld={handleImportOld}
         onDemo={enterDemo}
+        linkedScript={linkedScript}
       />
     );
   }

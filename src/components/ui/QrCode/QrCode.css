@@ -1,0 +1,2 @@
+/* QrCode: white tile with a soft frame, so it reads as something to scan. */
+.ip-qr { display: block; max-width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--line), var(--shadow-raised-sm); }

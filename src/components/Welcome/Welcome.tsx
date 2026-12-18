@@ -3,9 +3,7 @@
 import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
 import { PingReply, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
-import { readOldSheet } from "../../lib/sync";
-import { UserProfile } from "../../types";
-import { GuideNavProvider, GuideTarget, Spinner } from "../ui";
+import { Button, GuideNavProvider, GuideTarget, Modal, Spinner } from "../ui";
 import { Landing, LandingNav } from "./Landing";
 import { SetupPage } from "./Setup";
 
@@ -15,19 +13,17 @@ const TrainingGuideTab = lazy(() => import("../TrainingGuideTab"));
 const BlogPage = lazy(() => import("../Blog/BlogPage"));
 
 export function Welcome({
-  oldSheetUrl,
   sessionEnded,
-  onImportOld,
   onDemo,
   startAt = "home",
+  linkedScript,
 }: {
-  /** The earlier URL-only sheet backup, if this device used one. */
-  oldSheetUrl?: string;
   /** The 12-hour session ran out (or was refused) on this device. */
   sessionEnded?: boolean;
-  onImportOld: (profiles: UserProfile[]) => void;
   /** Open the app with sample data, nothing saved. */
   onDemo: () => void;
+  /** A script address from an "Open on your phone" link, to confirm before it's used. */
+  linkedScript?: string | null;
   /** Open on the landing page, or straight on the setup steps (e.g. from the demo). */
   startAt?: "home" | "setup";
 }) {
@@ -38,11 +34,9 @@ export function Welcome({
   const [scrollTo, setScrollTo] = useState<string | null>(null);
   const [url, setUrl] = useState(saved ?? "");
   const [check, setCheck] = useState<PingReply | null>(null);
-  const [busy, setBusy] = useState<"check" | "old" | null>(null);
+  const [busy, setBusy] = useState<"check" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [oldUrl, setOldUrl] = useState(oldSheetUrl ?? "");
-  const [oldDone, setOldDone] = useState<string | null>(null);
 
   const connect = async () => {
     const clean = normalizeScriptUrl(url);
@@ -75,20 +69,7 @@ export function Welcome({
     }
   };
 
-  const importOld = async () => {
-    setBusy("old");
-    setError(null);
-    try {
-      const profiles = await readOldSheet(oldUrl.trim());
-      if (!profiles.length) throw new Error("That old sheet has no saved profiles.");
-      onImportOld(profiles);
-      setOldDone(`Brought in ${profiles.length} profile${profiles.length > 1 ? "s" : ""}. They'll be saved to your new sheet when you sign in.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't read the old sheet.");
-    } finally {
-      setBusy(null);
-    }
-  };
+
 
   // Google takes a second or two to open the script (it may be starting up), so show that something is happening.
   const [signingIn, setSigningIn] = useState(false);
@@ -106,7 +87,33 @@ export function Welcome({
       setError(err instanceof Error ? err.message : "Add your script's address first.");
     }
   };
-  const withWait = (page: ReactNode) => <>{page}{signingIn && <SignInWait />}</>;
+  // Opened from an "Open on your phone" link: confirm the script, then sign in with it.
+  const [linked, setLinked] = useState(linkedScript ?? null);
+  const acceptLinked = () => {
+    if (!linked) return;
+    setScriptUrl(linked);
+    setUrl(linked);
+    setLinked(null);
+    signIn(linked);
+    setSigningIn(true);
+  };
+  const linkedId = linked ? (/\/s\/([^/]+)\//.exec(linked)?.[1] ?? "") : "";
+  const confirmLinked = (
+    <Modal
+      open={!!linked}
+      onClose={() => setLinked(null)}
+      eyebrow="Open on this device"
+      title="Use this script?"
+      footer={<>
+        <Button variant="ghost" onClick={() => setLinked(null)}>Not mine</Button>
+        <Button variant="primary" onClick={acceptLinked}>Use it and sign in</Button>
+      </>}
+    >
+      <p className="ip-modal-lede">This link connects IronPulse on this device to a script. Only continue if you made the link yourself, in IronPulse Settings.</p>
+      <p className="ip-wl-linked"><code>…/s/{linkedId.slice(0, 6)}…{linkedId.slice(-6)}/exec</code></p>
+    </Modal>
+  );
+  const withWait = (page: ReactNode) => <>{page}{confirmLinked}{signingIn && <SignInWait />}</>;
 
   const openSetup = () => {
     setView("setup");
@@ -166,8 +173,8 @@ export function Welcome({
   return withWait(
     <SetupPage
       url={url} onUrl={(v) => { setUrl(v); setCheck(null); }} check={check} busy={busy} error={error} copied={copied}
-      oldUrl={oldUrl} onOldUrl={setOldUrl} oldDone={oldDone} hasSaved={!!getScriptUrl()}
-      onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript} onImportOld={importOld}
+      hasSaved={!!getScriptUrl()}
+      onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript}
       onBack={() => { setView("home"); window.scrollTo({ top: 0 }); }}
     />
   );
