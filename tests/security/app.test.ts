@@ -17,17 +17,17 @@ import { EXERCISE_DB_URL } from "../../src/lib/exerciseDb";
 
 const ROOT = join(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
-const csp = /Content-Security-Policy = "([^"]+)"/.exec(read("netlify.toml"))![1];
+const csp = /Content-Security-Policy: (.+)/.exec(read("public/_headers"))![1];
 const directive = (name: string) => (csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(name + " ")) ?? "").split(/\s+/).slice(1);
 
-describe("security policy (netlify.toml)", () => {
+describe("security policy (public/_headers)", () => {
   it("runs no inline or eval'd scripts except the theme script, allowed by its exact hash", () => {
     const scriptSrc = directive("script-src");
     assert.ok(!scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'"));
     const inline = [...read("index.html").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     assert.equal(inline.length, 1, "one inline script in index.html");
     const hash = `'sha256-${createHash("sha256").update(inline[0]).digest("base64")}'`;
-    assert.ok(scriptSrc.includes(hash), `CSP must list ${hash}; update netlify.toml after editing the theme script`);
+    assert.ok(scriptSrc.includes(hash), `CSP must list ${hash}; update public/_headers after editing the theme script`);
   });
 
   it("can't be framed, and loads no plugins", () => {

@@ -52,7 +52,7 @@ Opens on <http://localhost:3000>. In development you can skip sign-in ("Developm
 
 1. Set `APP_ORIGIN` at the top of `apps-script/Code.gs` to your site's address, e.g. `https://welladino-ironpulse.netlify.app`.
 2. Optional: make a template Google Sheet containing the script, share it as "Anyone with the link can view", and put its `/copy` link in `TEMPLATE_SHEET_COPY_URL` in `src/config.ts`.
-3. In Netlify, add the repository. `netlify.toml` sets the build (`npm run build`, publish `dist`), the single-page redirect and the security headers. The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching.
+3. In Netlify, add the repository. `netlify.toml` sets the build (`npm run build`, publish `dist`) and the single-page redirect; `public/_headers` sets the security headers (Cloudflare Pages reads the same file, see `docs/runbook/07-operations/deploy.md`). The theme script inline in `index.html` is allowed by its hash in that policy; `npm run build` fails if the two stop matching.
 
 No environment variables are needed.
 

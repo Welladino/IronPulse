@@ -30,7 +30,7 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 
 ## The website
 
-Security headers are set in `netlify.toml`:
+Security headers are set in `public/_headers` (read by Netlify and Cloudflare Pages):
 
 - **Content Security Policy:** scripts only from the site itself, plus the one inline theme script allowed by its exact hash. No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, the exercise and yoga catalogues, and fonts. No frames, no plugins, and the site can't be framed.
 - HSTS, `nosniff`, a strict referrer policy, and camera, microphone, location and payment turned off.

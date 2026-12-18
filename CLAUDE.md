@@ -8,7 +8,7 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 - `npm run dev`: dev server on port 3000. The user runs it themselves; don't start it.
 - Typecheck: `npx tsc --noEmit --noUnusedLocals --noUnusedParameters`. Build: `npm run build`. Tests: `npm test` (unit and security, offline, a few seconds). Run all three after every change.
 - AI tests call Gemini for real (`npm run test:ai:routine`, `test:ai:coach`, `test:ai:testdays`) with a key in `.env`. Run them after changing a prompt, the model or `apps-script/Code.gs`. See `docs/runbook/02-development/checks-and-tests.md`.
-- Hosting: Netlify, a static site (`netlify.toml`: build, SPA redirect, security headers and CSP). If the app starts loading from a new host, add it to the CSP.
+- Hosting: Netlify, a static site (`netlify.toml`: build and SPA redirect; `public/_headers`: security headers and CSP, also read by Cloudflare Pages as a fallback host). If the app starts loading from a new host, add it to the CSP in `public/_headers`.
 
 ## Where things are
 

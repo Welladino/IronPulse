@@ -46,7 +46,8 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 |---|---|
 | `apps-script/Code.gs` | The script each user copies into their sheet. |
 | `index.html` | The page shell, with the small inline theme script (its hash is in the CSP). |
-| `netlify.toml` | Build settings, the single-page redirect, and security headers (CSP). |
+| `netlify.toml` | Netlify build settings and the single-page redirect. |
+| `public/_headers` | Security headers (CSP) for every page, read by Netlify and Cloudflare Pages. |
 | `tests/unit/`, `tests/security/` | Fast offline tests (`npm test`). |
 | `tests/integration/` | Real Gemini calls through the real script (`npm run test:ai:*`). Needs a key in `.env`. |
 | `tests/helpers/` | Browser stand-ins and an offline Apps Script sandbox for the tests. |

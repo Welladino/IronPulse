@@ -62,3 +62,15 @@
 
 ## Follow-Ups
 - Making the GitHub repo public is a separate step, done on GitHub.
+
+## Follow-up: Cloudflare Pages as a second host
+
+- Netlify's free credits ran out on 18 Dec, so pushes stopped reaching the live site until they reset (9 Jan).
+- The security headers moved from `netlify.toml` to `public/_headers`. Vite copies it into `dist/`, and both Netlify and Cloudflare Pages read it.
+  - The theme-hash check in `vite.config.ts` and the CSP security test now read that file.
+  - `netlify.toml` keeps the build and the single-page redirect.
+- No script change is needed. The script's existing `ALLOWED_ORIGIN` property accepts the `pages.dev` address, so going back to Netlify is just a deploy.
+- Feedback (Netlify Forms) doesn't work on Cloudflare.
+- The setup steps are in `docs/runbook/07-operations/deploy.md`.
+- The Cloudflare tools available to Claude only cover Workers storage, so the Pages project is created in the dashboard.
+- Typecheck, build and `npm test` pass. `dist/_headers` matches `public/_headers`.

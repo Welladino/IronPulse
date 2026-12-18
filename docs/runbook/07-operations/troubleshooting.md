@@ -46,5 +46,5 @@ The sheet's Access tab lists sign-ins and refused requests, newest first, with t
 | Message | Meaning |
 |---|---|
 | `about:srcdoc` … violates Content Security Policy | Netlify's injected "Powered by Netlify" badge (or a browser extension) tried to run an inline script. Blocked by our CSP. Harmless. |
-| "Refused to connect to …" | The app tried a host not in the CSP. Add it to `netlify.toml` if it's meant to be used. |
+| "Refused to connect to …" | The app tried a host not in the CSP. Add it to `public/_headers` if it's meant to be used. |
 | "A form field element should have an id or name attribute" | A form field is missing a `name`. Add one; `TextField` sets one automatically. |

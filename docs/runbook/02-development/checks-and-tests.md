@@ -14,7 +14,7 @@ npm run build
 npm test
 ```
 
-`npm test` runs the unit and security tests and the skills check. It takes a few seconds, needs no key and no network. The build also fails if the theme script in `index.html` no longer matches its hash in `netlify.toml`.
+`npm test` runs the unit and security tests and the skills check. It takes a few seconds, needs no key and no network. The build also fails if the theme script in `index.html` no longer matches its hash in `public/_headers`.
 
 The test files have their own typecheck:
 
