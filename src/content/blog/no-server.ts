@@ -16,8 +16,8 @@ const post: BlogPost = {
       type: "flow",
       nodes: [
         { title: "Browser", body: "Every screen and all the logic: plan building, sessions, charts, AI prompts and answer checks. Keeps a working copy in local storage.", tone: "app" },
-        { title: "Your Apps Script", body: "Checks the sign-in, reads and writes the sheet, holds the Gemini key, rate-limits.", tone: "mine" },
-        { title: "Gemini API", body: "Called only by the script, with the user's key.", tone: "ext" },
+        { title: "Your Apps Script", body: "Checks the sign-in, reads and writes the sheet, holds the AI key, rate-limits.", tone: "mine" },
+        { title: "AI provider", body: "Google AI Studio or OpenRouter. Called only by the script, with the user's key.", tone: "ext" },
       ],
       arrows: ["HTTPS", "HTTPS"],
     },
@@ -73,7 +73,7 @@ const post: BlogPost = {
       type: "table",
       head: ["Header", "What it does here"],
       rows: [
-        ["Content-Security-Policy", "Scripts only from the site itself, plus one inline theme script allowed by its exact hash. Connections only to Apps Script, the exercise and yoga catalogues and fonts, so the page can't even reach Gemini. No frames, and the site can't be framed."],
+        ["Content-Security-Policy", "Scripts only from the site itself, plus one inline theme script allowed by its exact hash. Connections only to Apps Script, the exercise and yoga catalogues and fonts, so the page can't even reach an AI provider directly. No frames, and the site can't be framed."],
         ["Strict-Transport-Security", "HTTPS only, always."],
         ["X-Content-Type-Options: nosniff", "Files are only treated as what they say they are."],
         ["Referrer-Policy", "Other sites don't learn which page you came from."],

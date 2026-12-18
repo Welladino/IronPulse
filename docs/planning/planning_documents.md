@@ -37,6 +37,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | Date | Note | Topic |
 |---|---|---|
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
+| 2026-12-18 | [Blog: bullets and AI wording](notes/2026-12-18_blog-ai-wording_note.md) | blog-ai-wording |
 | 2026-12-18 | [Move to Cloudflare](notes/2026-12-18_move-to-cloudflare_note.md) | move-to-cloudflare |
 | 2026-12-18 | [Coach plan, licence and phone fixes](notes/2026-12-18_coach-plan-licence-mobile_note.md) | coach-plan-licence-mobile |
 | 2026-12-18 | [Settings and calendar fixes](notes/2026-12-18_settings-and-calendar-fixes_note.md) | settings-and-calendar-fixes |

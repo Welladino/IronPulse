@@ -60,7 +60,11 @@
 .ip-bl-body code { font-family: var(--font-mono); font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); color: var(--ink); }
 .ip-bl-body h2 { margin: 44px 0 4px; font-size: 26px; font-weight: 800; line-height: 1.2; scroll-margin-top: 90px; }
 .ip-bl-link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--volt-edge); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
-.ip-bl-list { margin: 14px 0; padding-left: 22px; display: grid; gap: 6px; }
+.ip-bl-list { margin: 14px 0; padding-left: 22px; display: grid; gap: 6px; list-style: disc; }
+/* The CSS reset removes list markers; put them back, muted so they sit behind the text. */
+ol.ip-bl-list { list-style: decimal; }
+.ip-bl-list li { padding-left: 4px; }
+.ip-bl-list li::marker { color: var(--ink-faint); font-weight: 700; }
 .ip-bl-more { margin-top: 48px; display: grid; gap: 14px; }
 .ip-bl-more .ip-bl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

@@ -19,13 +19,13 @@ const post: BlogPost = {
       type: "flow",
       nodes: [
         { title: "This website", body: "Draws every screen, builds your plan, runs your session. Static files from Cloudflare; stores nothing on a server.", tone: "app" },
-        { title: "Your Google Sheet + script", body: "Holds your profiles, plan, every set and your coach chat. Its script holds your Gemini key.", tone: "mine" },
-        { title: "Gemini", body: "Google's AI. Only your script calls it, with your own key, when you ask for something.", tone: "ext" },
+        { title: "Your Google Sheet + script", body: "Holds your profiles, plan, every set and your coach chat. Its script holds your AI key.", tone: "mine" },
+        { title: "The AI", body: "Google AI Studio or OpenRouter. Only your script calls it, with your own key, when you ask for something.", tone: "ext" },
       ],
       arrows: ["Saves & loads", "AI requests"],
       caption: "The website talks to your sheet through a small script that comes with your copy of the sheet. Nothing in between keeps a copy.",
     },
-    { type: "p", text: "The script is a thin bridge. It only does the jobs that need your sheet or a secret: checking that it's really you, saving and loading your data, and calling Gemini with your key. Everything else, from drawing charts to checking an AI answer, happens in your browser." },
+    { type: "p", text: "The script is a thin bridge. It only does the jobs that need your sheet or a secret: checking that it's really you, saving and loading your data, and calling the AI with your key. Everything else, from drawing charts to checking an AI answer, happens in your browser." },
 
     { type: "h", text: "Where each piece of data lives" },
     {
@@ -34,7 +34,7 @@ const post: BlogPost = {
       rows: [
         ["Profiles, plan, workouts, chat", "Your browser **and** your sheet", "Kept in step both ways. The sheet is the copy that survives a cleared browser or a new phone."],
         ["Apple Watch summary", "Your browser only", "Read from the export file on your device. Never uploaded, never in the sheet."],
-        ["Gemini key", "Your script's settings", "Not in the browser, not in the sheet's cells."],
+        ["AI key", "Your script's settings", "Not in the browser, not in the sheet's cells."],
         ["Sign-in", "This browser tab", "Lasts up to 12 hours and ends when the tab closes."],
         ["Guide, glossary, AI prompts", "The website's code", "They update with the app. You never edit your script for them."],
       ],
@@ -112,7 +112,7 @@ const post: BlogPost = {
       items: [
         "**Apple Watch data.** It's read from the export file in your browser, summarised, and kept on that device only. See [Apple Watch data, without an app](post:apple-watch).",
         "**Your sign-in pass.** It lives in the browser tab and ends when you close it.",
-        "**Your Gemini key, in a cell.** It's in the script's own settings (Script Properties), which the sheet's tabs can't show and the website can't read.",
+        "**Your AI key, in a cell.** It's in the script's own settings (Script Properties), which the sheet's tabs can't show and the website can't read.",
       ],
     },
 

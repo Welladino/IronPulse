@@ -18,7 +18,7 @@ const post: BlogPost = {
       rows: [
         ["Unit", "Every change, offline, in seconds", "Plan logic (track days, 12-week phases, routine per week, keeping hand edits), CSV import and export, the sync merge rules, glossary links, coach reply formatting, the feedback form."],
         ["Security", "Every change, offline, in seconds", "The script's sign-in and session checks, AI limits and key handling, the page's security policy, where the sign-in pass is stored, HTML and formula injection, and a scan for secrets in the code."],
-        ["AI", "After changing a prompt, the model or the script", "Real calls to Gemini: builds a routine for a test profile, or gets one coach reply, and reports time, tokens and whether the app could use the answer."],
+        ["AI", "After changing a prompt, the model or the script", "Real calls to the AI (Google AI Studio or OpenRouter, whichever key is set): builds a routine for a test profile, or gets one coach reply, and reports time, tokens and whether the app could use the answer."],
       ],
     },
     { type: "p", text: "The first two run before **every deploy**: Cloudflare runs the tests, and only builds the site if they all pass. A failing test means the old version stays live." },
@@ -35,7 +35,7 @@ const post: BlogPost = {
       arrows: ["loaded into", "driven by"],
       caption: "Because the tests load the real file, a change to the script is tested exactly as users will run it.",
     },
-    { type: "p", text: "The fakes let a test set up any situation in one line: \"the viewer is not the owner\", \"it's 13 hours later\", \"Gemini replies with a cut-off answer\". Some of what the security tests check:" },
+    { type: "p", text: "The fakes let a test set up any situation in one line: \"the viewer is not the owner\", \"it's 13 hours later\", \"the AI replies with a cut-off answer\". Some of what the security tests check:" },
     {
       type: "table",
       head: ["Test", "Expected"],
@@ -46,10 +46,10 @@ const post: BlogPost = {
         ["A pass from another person's script", "Refused: wrong secret"],
         ["An expired pass", "Refused: expired"],
         ["Too many AI requests in an hour", "Refused: over the limit"],
-        ["An oversized request", "Refused before calling Gemini"],
-        ["Gemini returns an error containing the key", "The key is masked in what's returned"],
+        ["An oversized request", "Refused before calling the AI"],
+        ["The AI returns an error containing the key", "The key is masked in what's returned"],
         ["A model name that would change the address", "Ignored: the default model is used, so the key can't be sent elsewhere"],
-        ["Gemini stops at its token limit", "A plain \"cut off\" message, not half an answer"],
+        ["The AI stops at its token limit", "A plain \"cut off\" message, not half an answer"],
       ],
     },
 
@@ -67,9 +67,9 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "Testing the AI, for real" },
-    { type: "p", text: "AI answers vary, so the AI tests run the same request several times and measure. They use the app's own code to build the request and check the answer, run the real script in the sandbox, and only the final call goes out to Gemini." },
+    { type: "p", text: "AI answers vary, so the AI tests run the same request several times and measure. They use the app's own code to build the request and check the answer, run the real script in the sandbox, and only the final call goes out to the AI." },
     { type: "code", text: "npm run test:ai:routine -- --profile big --runs 3", caption: "Build a whole plan for the largest realistic test profile, three times." },
-    { type: "p", text: "That's how we found the cause of a \"plan cut off\" error. With the old output ceiling of 32,768 tokens, one big plan in three ran out of room, because Gemini's thinking counts towards the limit. We raised it to 100,000 and ran it again:" },
+    { type: "p", text: "That's how we found the cause of a \"plan cut off\" error. With the old output ceiling of 32,768 tokens, one big plan in three ran out of room, because the model's thinking (this was on Gemini) counts towards the limit. We raised it to 100,000 and ran it again:" },
     {
       type: "table",
       head: ["Run", "Ceiling", "Time", "Tokens used", "Result"],

@@ -7,7 +7,7 @@ const post: BlogPost = {
   kind: "How it works",
   art: "plan",
   title: "How the AI builds your 12-week plan",
-  summary: "Your goals, days, gear and injuries go in; phases, training days and exercises come out. What we send to Gemini, what comes back, and how the app checks it before you see it.",
+  summary: "Your goals, days, gear and injuries go in; phases, training days and exercises come out. What we send to the AI, what comes back, and how the app checks it before you see it.",
   blocks: [
     { type: "p", text: "A good plan isn't one workout repeated for three months. It changes as you get fitter: more volume, then heavier weights, then a lighter week so your body catches up. IronPulse plans a **12-week block** split into phases, and gives each phase its own training days. The AI does the heavy lifting, but it works inside limits the app sets, and the app checks its answer before you ever see it." },
 
@@ -51,17 +51,17 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "What happens when you press Build my routine" },
-    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, a short summary of your last 12 weeks if you have logged any (sessions a week, days you missed, how your joints felt, how your main lifts moved, test day results), plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to Gemini with your key." },
+    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, a short summary of your last 12 weeks if you have logged any (sessions a week, days you missed, how your joints felt, how your main lifts moved, test day results), plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to your AI provider (Google AI Studio or OpenRouter) with your key." },
     {
       type: "lanes",
-      lanes: ["Your browser", "Your script", "Gemini"],
+      lanes: ["Your browser", "Your script", "The AI"],
       steps: [
         { lane: 0, text: "Builds the prompt", note: "Profile, tracks, phases, injuries, an exercise shortlist, and the exact shape the answer must have" },
         { lane: 0, text: "Sends it with your sign-in pass" },
         { lane: 1, text: "Checks the pass, the hourly limit and the size", note: "60 AI requests an hour; nothing over 400,000 characters" },
-        { lane: 1, text: "Adds your key and calls Gemini" },
+        { lane: 1, text: "Adds your key and calls the AI" },
         { lane: 2, text: "Thinks, then writes every day of every phase", note: "Usually 1–2 minutes for a whole plan" },
-        { lane: 1, text: "Returns the answer, or a plain error", note: "If Gemini ran out of room, you're told rather than given half a plan" },
+        { lane: 1, text: "Returns the answer, or a plain error", note: "If the AI ran out of room, you're told rather than given half a plan" },
         { lane: 0, text: "Checks and repairs the answer", note: "Unknown exercises dropped, names matched to the library" },
         { lane: 0, text: "Shows your routine", tone: "ok" },
       ],
@@ -76,7 +76,7 @@ const post: BlogPost = {
     { type: "p", text: "While it runs you see the steps, a progress bar and a clock. You can leave the page and come back; if the tab is in the background when it's done, its title changes to **✓ Routine ready**." },
 
     { type: "h", text: "What comes back" },
-    { type: "p", text: "Gemini is told the exact shape its answer must have, so it can't reply with a chatty paragraph. Here's that shape, shortened:" },
+    { type: "p", text: "The AI is told the exact shape its answer must have, so it can't reply with a chatty paragraph. Here's that shape, shortened:" },
     {
       type: "code",
       text: `{
@@ -109,10 +109,10 @@ const post: BlogPost = {
       type: "list",
       ordered: true,
       items: [
-        "**The shape is enforced.** Gemini must answer in the structure above, and the app reads it strictly.",
+        "**The shape is enforced.** The AI must answer in the structure above, and the app reads it strictly.",
         "**Every exercise must exist.** An exercise the library doesn't know is dropped, so you never get a made-up movement with no pictures or instructions.",
         "**Names are matched to the library**, so each exercise has its form demo and the right muscles for your charts.",
-        "**A cut-off answer is refused.** If Gemini runs out of room mid-answer, your script says so plainly instead of passing on half a plan.",
+        "**A cut-off answer is refused.** If the AI runs out of room mid-answer, your script says so plainly instead of passing on half a plan.",
         "**Nothing is lost on failure.** If the answer can't be used, you see why, and your profile and tracks stay saved.",
       ],
     },
@@ -139,7 +139,7 @@ const post: BlogPost = {
       ["Log in words", "Turns \"3x8 at 60kg, last set hard\" into sets with weight, reps and effort."],
       ["Coach chat", "Answers questions knowing your plan, your week, recent sessions and injuries."],
     ] },
-    { type: "p", text: "All of them take the same path: your browser, your script, your key. More on the key in [Why you bring your own Gemini key](post:gemini-key)." },
+    { type: "p", text: "All of them take the same path: your browser, your script, your key. More on the key in [Why you bring your own AI key](post:gemini-key)." },
   ],
 };
 
