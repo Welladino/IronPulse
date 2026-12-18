@@ -22,18 +22,15 @@ It works on a phone at the gym and on a computer for planning, in a light and a 
 
 ## How it works
 
-```
- Your browser                       Your Google Sheet + Apps Script           Your AI provider
- (the IronPulse website)            (in your own Google Drive)                Google AI Studio or OpenRouter
-┌──────────────────────────┐  HTTPS ┌──────────────────────────────┐  HTTPS  ┌──────────────────────┐
-│ every screen and all the │ ─────► │ checks it's really you       │ ──────► │ answers AI requests  │
-│ logic: plans, sessions,  │        │ saves and loads your data    │         │ with your own key    │
-│ charts, AI prompts       │ ◄───── │ holds your AI key            │ ◄────── │                      │
-│ keeps a copy on device   │        │ limits AI use per hour       │         └──────────────────────┘
-└──────────────────────────┘        └──────────────────────────────┘
-        ▲
-        │ static files only
- Cloudflare (hosting; also stores messages sent from Settings → Feedback)
+```mermaid
+flowchart LR
+    A["<b>Your browser</b><br/>the IronPulse website<br/><br/>every screen and all the logic:<br/>plans, sessions, charts, AI prompts<br/>keeps a copy on your device"]
+    B["<b>Your Google Sheet + Apps Script</b><br/>in your own Google Drive<br/><br/>checks it's really you<br/>saves and loads your data<br/>holds your AI key<br/>limits AI use per hour"]
+    C["<b>Your AI provider</b><br/>Google AI Studio or OpenRouter<br/><br/>answers AI requests<br/>with your own key"]
+    D["<b>Cloudflare</b><br/>hosts the website's files<br/>stores Settings → Feedback messages"]
+    A <-->|HTTPS| B
+    B <-->|HTTPS| C
+    D -.->|static files only| A
 ```
 
 - **The website does almost everything.** It's static files: it draws every page, builds the plan, runs the session, writes every AI prompt and checks every AI answer.
