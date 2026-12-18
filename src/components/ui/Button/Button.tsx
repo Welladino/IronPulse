@@ -11,15 +11,17 @@ type ButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children
   icon?: LucideIcon;
   iconRight?: LucideIcon;
   block?: boolean;
+  /** Night theme: keep the dark fill (the page colour) instead of the white button. Same as default in the Sun theme. */
+  dark?: boolean;
   children?: React.ReactNode;
 };
 
-export function Button({ variant = "secondary", size = "md", icon, iconRight, block, className, children, type = "button", ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", icon, iconRight, block, dark, className, children, type = "button", ...rest }: ButtonProps) {
   return (
     <button
       type={type}
       {...rest}
-      className={cx("ip-btn", variant !== "secondary" && `ip-btn-${variant}`, size !== "md" && `ip-btn-${size}`, block && "ip-btn-block", className)}
+      className={cx("ip-btn", variant !== "secondary" && `ip-btn-${variant}`, size !== "md" && `ip-btn-${size}`, block && "ip-btn-block", dark && "ip-btn-dark", className)}
     >
       {icon && <Ic icon={icon} size={size === "sm" ? 16 : 20} />}
       {children}

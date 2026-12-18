@@ -6,7 +6,7 @@ import { rotationOutOfDate, withRotation } from "./lib/rotation";
 import { buildDemoStore } from "./demo/profile";
 import { setDemo } from "./demo/mode";
 import { useSheetSync } from "./lib/useSheetSync";
-import { Welcome } from "./components/Welcome/Welcome";
+import { SignInWait, Welcome } from "./components/Welcome/Welcome";
 import {
   AppStore,
   ExerciseDBItem,
@@ -59,6 +59,13 @@ export default function App() {
   });
   // Demo: sample data in memory only. Nothing is saved to this device or a sheet (src/demo/).
   const [demo, setDemoOn] = useState(false);
+  // Shown while the browser goes to the script to sign in again (it can take a few seconds to start).
+  const [signingIn, setSigningIn] = useState(false);
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setSigningIn(false); };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const [welcomeView, setWelcomeView] = useState<"home" | "setup">("home");
   // Once in, stay in for this visit: a session that runs out mid-workout shows a banner instead of locking the app.
   const [unlocked, setUnlocked] = useState(() => signedIn);
@@ -404,11 +411,12 @@ export default function App() {
         demo={demo ? { onSetup: () => leaveDemo(true) } : undefined}
       />
 
+      {signingIn && <SignInWait />}
       {!signedIn && !demo && (
         <div style={{ padding: "16px var(--space-8) 0" }}>
           <div className="ip-callout ip-callout-caution" style={{ alignItems: "center", justifyContent: "space-between" }}>
             <span>Your session ended, so changes are only saved on this device for now.</span>
-            <Button size="sm" icon={LogIn} onClick={() => signIn()}>Sign in</Button>
+            <Button size="sm" icon={LogIn} onClick={() => { signIn(); setSigningIn(true); }}>Sign in</Button>
           </div>
         </div>
       )}

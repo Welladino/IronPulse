@@ -69,3 +69,20 @@
 - **Movement pop-up on the Plan.** **Suggest a swap** and **Swap** are icon buttons (sparkles, arrows) with their names as tooltips. **Remove** and **Done** stay as text buttons.
 - **Coach box cursor on iPhone.** Safari drew the caret where the pinned box was before the keyboard opened, until the first key. On focus, the box is nudged once the keyboard has opened, so the caret is redrawn in place.
 - Typecheck, build and `npm test` pass (223). Not checked on a phone; the caret fix needs a check in iPhone Safari.
+
+## Follow-up: night buttons, demo card, sign-in wait
+
+- **Movements sheet:** the list has side padding, so **Add movement** no longer touches the screen edge.
+- **White buttons at night.** Plain buttons used `--surface-1`, which at night is the page colour, so they almost vanished. New tokens `--btn-surface`, `--btn-ink`, `--btn-ink-muted` and `--btn-danger-ink`:
+  - Sun: unchanged (`--surface-1`, `--ink`).
+  - Night: white (`#eef1f4`) with dark text, and a darker red for red-text buttons such as **Leave demo**.
+  - They apply to every plain and ghost button and to the workout dock tools. Primary (lime) and danger (solid red) are unchanged.
+- **Demo card in the menu:** centred. The chip sits on top, then the line about sample data, then a full-width **Set up your own**.
+- **Sign-in wait screen.** The script can take a second or two to start, so the page looked stuck after tapping Sign in. A full-screen card ("Opening your script…") with the spinner now shows until the browser leaves (`SignInWait` in `Welcome.tsx`). It's used on the landing and setup pages and on the "session ended" banner in the app. Coming back with Back hides it again.
+- Typecheck, build and `npm test` pass (223). Not checked on a phone.
+
+## Follow-up: dark option for buttons, form check in front
+
+- **`dark` on `Button`** (class `ip-btn-dark`): at night it keeps the old dark page-colour fill instead of white. The Sun theme looks the same either way. It's used only on the menu button and **Sign out / Leave demo**, which the user wanted to stay dark. Other buttons stay white at night for now, to be revisited case by case.
+- **Form check pop-up on phones** opened behind the Form sheet: modals sit at z-index 60 and bottom sheets at 70. `Modal` has a new `front` option (z-index 72, still under select menus and toasts), used by `FormCheckModal`. Other modals are unchanged, so a glossary sheet opened from a modal still shows above it.
+- Typecheck, build and `npm test` pass (223). Not checked on a phone.

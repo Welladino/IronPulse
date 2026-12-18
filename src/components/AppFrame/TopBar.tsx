@@ -43,7 +43,7 @@ export function TopBar({
       >
         <button
           type="button"
-          className="ip-btn ip-iconbtn ip-navhandle"
+          className="ip-btn ip-btn-dark ip-iconbtn ip-navhandle"
           aria-label={navOpen ? "Close menu" : "Open menu"}
           aria-expanded={navOpen}
           onClick={() => setNavOpen(!navOpen)}

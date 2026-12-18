@@ -35,8 +35,9 @@ export function NavOverlay({
       <div className="ip-nav-foot">
         {onSetupOwn && (
           <div className="ip-nav-demo">
-            <p><span className="ip-demochip is-static">Demo</span> Sample data. Nothing is saved, and AI answers are pre-written.</p>
-            <Button size="sm" variant="primary" onClick={onSetupOwn}>Set up your own</Button>
+            <span className="ip-demochip is-static">Demo</span>
+            <p>Sample data. Nothing is saved, and AI answers are pre-written.</p>
+            <Button variant="primary" block onClick={onSetupOwn}>Set up your own</Button>
           </div>
         )}
         <div className="ip-nav-user">
@@ -45,7 +46,7 @@ export function NavOverlay({
         </div>
         <div className="ip-nav-acts">
           <ThemeToggle />
-          <Button size="sm" variant="danger-ghost" className="ip-nav-out" icon={LogOut} onClick={onSignOut}>{signOutLabel}</Button>
+          <Button size="sm" variant="danger-ghost" dark className="ip-nav-out" icon={LogOut} onClick={onSignOut}>{signOutLabel}</Button>
         </div>
       </div>
     </nav>

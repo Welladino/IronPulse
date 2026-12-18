@@ -131,3 +131,5 @@
 .ip-imp-group b { font-size: 14px; }
 .ip-imp-group ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
 .ip-imp-note { margin: 0; font-size: 13px; color: var(--ink-faint); }
+/* Opened from a bottom sheet (z-index 70): above it, below select menus (75) and toasts (80). */
+.ip-modal-wrap.is-front { z-index: 72; }

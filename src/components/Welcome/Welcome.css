@@ -169,3 +169,9 @@
   .ip-mk-props { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .ip-su-text, .ip-su-visual { animation: none; } }
+
+/* Sign-in: shown while the browser goes to the user's Apps Script. */
+.ip-signwait { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.ip-signwait-card { display: grid; justify-items: center; gap: var(--space-2); text-align: center; padding: var(--space-8); border-radius: var(--radius-xl); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-float); }
+.ip-signwait-card b { margin-top: var(--space-2); font-size: 16px; color: var(--ink); }
+.ip-signwait-card span { font-size: 14px; color: var(--ink-muted); }

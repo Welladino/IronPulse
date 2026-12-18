@@ -25,6 +25,5 @@
 .ip-nav-user .ip-row-main b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ip-nav-user .ip-row-meta { font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Demo mode: what the demo is, and the way to set up your own. Leave demo is the red button below. */
-.ip-nav-demo { display: grid; gap: var(--space-3); justify-items: start; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
-.ip-nav-demo p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
-.ip-nav-demo .ip-demochip { margin-right: 6px; vertical-align: 1px; }
+.ip-nav-demo { display: grid; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); text-align: center; justify-items: center; }
+.ip-nav-demo p { margin: 0; max-width: 34ch; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }

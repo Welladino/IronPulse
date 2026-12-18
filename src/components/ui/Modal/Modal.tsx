@@ -26,6 +26,7 @@ export function Modal({
   footer,
   keepMounted,
   className,
+  front,
   children,
 }: {
   open: boolean;
@@ -37,6 +38,8 @@ export function Modal({
   /** Keep the content in the page while closed, so it can be filled through a portal. */
   keepMounted?: boolean;
   className?: string;
+  /** Opened from a bottom sheet: show above it (sheets sit over ordinary pop-ups). */
+  front?: boolean;
   children?: React.ReactNode;
 }) {
   const titleId = useId();
@@ -61,7 +64,7 @@ export function Modal({
   useEffect(() => { if (open) setStacked(openStack.some((id) => id !== titleId)); }, [open, titleId]);
   if (!open && !keepMounted) return null;
   return createPortal(
-    <div className={cx("ip-modal-wrap", open && "is-open")} aria-hidden={!open || undefined}>
+    <div className={cx("ip-modal-wrap", open && "is-open", front && "is-front")} aria-hidden={!open || undefined}>
       <div className={cx("ip-modal-scrim", stacked && "is-stacked")} onClick={onClose} />
       <section style={dragStyle} className={cx("ip-modal", `ip-modal-${size}`, className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <span className="ip-modal-grab" {...grab} aria-hidden />

@@ -62,6 +62,7 @@ export function FormCheckModal({ open, profile, exercise, db, session, onSave, o
     <Modal
       open={open}
       onClose={onClose}
+      front
       size="lg"
       eyebrow={`Form check · ${guide.family.label}`}
       title={exercise.exerciseName}

@@ -1,11 +1,11 @@
 /* Shown until the user signs in through their own IronPulse sheet: the landing page (./Landing.tsx),
  * then the one-time setup and sign-in (./Setup.tsx). Styles: ./Welcome.css */
-import { Suspense, lazy, useState } from "react";
+import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
 import { PingReply, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
 import { readOldSheet } from "../../lib/sync";
 import { UserProfile } from "../../types";
-import { GuideNavProvider, GuideTarget } from "../ui";
+import { GuideNavProvider, GuideTarget, Spinner } from "../ui";
 import { Landing, LandingNav } from "./Landing";
 import { SetupPage } from "./Setup";
 
@@ -90,13 +90,23 @@ export function Welcome({
     }
   };
 
+  // Google takes a second or two to open the script (it may be starting up), so show that something is happening.
+  const [signingIn, setSigningIn] = useState(false);
+  useEffect(() => {
+    // Coming back with the browser's Back button restores this page as it was: hide the wait screen again.
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setSigningIn(false); };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const doSignIn = () => {
     try {
       signIn(normalizeScriptUrl(url) ?? undefined);
+      setSigningIn(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Add your script's address first.");
     }
   };
+  const withWait = (page: ReactNode) => <>{page}{signingIn && <SignInWait />}</>;
 
   const openSetup = () => {
     setView("setup");
@@ -115,14 +125,14 @@ export function Welcome({
   const signInOrSetup = saved ? doSignIn : openSetup;
 
   if (view === "home") {
-    return <Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} scrollTo={scrollTo} />;
+    return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} scrollTo={scrollTo} />);
   }
 
   // Section links on the Guide and Blog pages go back to the landing page at that section.
   const toHome = (id: string) => { setScrollTo(id === "top" ? null : id); setView("home"); if (id === "top") window.scrollTo({ top: 0 }); };
 
   if (view === "blog") {
-    return (
+    return withWait(
       <div className="ip-lp">
         {/* A plain page for reading: no dot field or glow behind the posts. */}
         <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} active="blog" />
@@ -138,7 +148,7 @@ export function Welcome({
 
   // The Guide has no nav link; a glossary term's "Read in the Guide" in a blog post opens it.
   if (view === "guide") {
-    return (
+    return withWait(
       <div className="ip-lp">
         <div className="ip-lp-glow" aria-hidden />
         <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} />
@@ -153,12 +163,25 @@ export function Welcome({
     );
   }
 
-  return (
+  return withWait(
     <SetupPage
       url={url} onUrl={(v) => { setUrl(v); setCheck(null); }} check={check} busy={busy} error={error} copied={copied}
       oldUrl={oldUrl} onOldUrl={setOldUrl} oldDone={oldDone} hasSaved={!!getScriptUrl()}
       onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript} onImportOld={importOld}
       onBack={() => { setView("home"); window.scrollTo({ top: 0 }); }}
     />
+  );
+}
+
+/** Full-screen wait while the browser goes to the user's script to sign in. */
+export function SignInWait() {
+  return (
+    <div className="ip-signwait" role="status" aria-live="polite">
+      <div className="ip-signwait-card">
+        <Spinner size="lg" />
+        <b>Opening your script…</b>
+        <span>Google can take a few seconds to start it.</span>
+      </div>
+    </div>
   );
 }

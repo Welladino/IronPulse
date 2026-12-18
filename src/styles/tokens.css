@@ -63,6 +63,11 @@
   --danger: #b3232a;
   --on-danger: #ffffff;
   --danger-soft: #fae2e3;
+  /* Plain buttons (not primary or danger): raised on the page colour. */
+  --btn-surface: var(--surface-1);
+  --btn-ink: var(--ink);
+  --btn-ink-muted: var(--ink-muted);
+  --btn-danger-ink: var(--danger);
   --teal: #0d6b63;
   --blue: #1c48c9;
   --amber: #92400e;
@@ -110,6 +115,11 @@
   --danger: #ff6b70;
   --on-danger: #2a0608;
   --danger-soft: #ff6b7024;
+  /* Plain buttons are white at night, with dark text, so they stand out from the dark page. */
+  --btn-surface: #eef1f4;
+  --btn-ink: #121418;
+  --btn-ink-muted: #3d434d;
+  --btn-danger-ink: #c62f36;
   --teal: #2dd4bf;
   --blue: #60a5fa;
   --amber: #fbbf24;

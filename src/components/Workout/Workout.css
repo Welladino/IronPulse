@@ -43,9 +43,9 @@
 .ip-wk-bar { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; background: var(--card); }
 .ip-wk-bar .ip-wk-grow { flex: 1; }
 .ip-wk-bar .ip-wk-sum { flex: 1; font-size: 13px; color: var(--ink-faint); min-width: 0; }
-.ip-wk-tool { height: 40px; padding: 0 12px; border-radius: var(--radius-pill); border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--ink-muted); white-space: nowrap; }
+.ip-wk-tool { height: 40px; padding: 0 12px; border-radius: var(--radius-pill); border: 0; background: var(--btn-surface); box-shadow: var(--shadow-raised-sm); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--btn-ink-muted); white-space: nowrap; }
 .ip-wk-tool svg { width: 15px; height: 15px; }
-.ip-wk-tool[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.ip-wk-tool[aria-pressed="true"] { background: var(--btn-ink); color: var(--btn-surface); box-shadow: none; }
 .ip-wk-tool .ip-wk-n { min-width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--ember); color: #fff; font-size: 11px; display: grid; place-items: center; padding: 0 4px; }
 
 /* Day cards */
@@ -271,7 +271,7 @@
 /* Phone: Movements and Form buttons beside the day's name; the list opens in a sheet. */
 .ip-wk-titlerow { flex-wrap: wrap; }
 .ip-wk-titleacts { display: flex; gap: var(--space-2); flex: none; }
-.ip-wk-listsheet { display: grid; gap: 10px; }
+.ip-wk-listsheet { display: grid; gap: 10px; padding: 0 var(--space-4); }
 .ip-wk-pin { background: var(--card); overflow: hidden; padding-bottom: var(--bottom-inset); }
 .ip-wk-pin .ip-wk-bar { border-top: 0; }
 .ip-wk-pin .ip-wk-sheet.is-open + .ip-wk-bar { border-top: 1px solid var(--line); }

@@ -28,7 +28,7 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 ## Conventions
 
 - Phone layouts apply below 768px (`useIsPhone()`). Check desktop (1440×900) and phone (390×844) for UI work.
-- Buttons: `primary` (lime) is the main action in header cards and pop-ups. `danger` (solid red) is for a final delete or sign-out. `danger-ghost` (red text) is for small deletes inside rows.
+- Buttons: `primary` (lime) is the main action in header cards and pop-ups. `danger` (solid red) is for a final delete or sign-out. `danger-ghost` (red text) is for small deletes inside rows. At night plain buttons are white; pass `dark` to keep the dark fill (used for the menu button and Sign out).
 - Gym terms in UI text: wrap them with `<TermText>` or `<Term>` so they link to the glossary.
 - Write UI copy in plain, short sentences.
 - Work on `main`. Commit only when asked.
