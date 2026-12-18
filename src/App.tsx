@@ -401,7 +401,7 @@ export default function App() {
         onSignOut={() => handleSignOut(false)}
         signOutLabel={demo ? "Leave demo" : "Sign out"}
         syncing={syncState.status === "syncing" && !firstLoad}
-        demo={demo ? { onSetup: () => leaveDemo(true), onLeave: () => leaveDemo(false) } : undefined}
+        demo={demo ? { onSetup: () => leaveDemo(true) } : undefined}
       />
 
       {!signedIn && !demo && (

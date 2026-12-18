@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Hand, Pencil, Play, Pl
 import { ExerciseDBItem, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../../types";
 import { WEEKDAYS, dayList, hasOwnDays, mainSplitOf, phaseClass, progressionDrafts, progressionOf, shortSplit, trackDays } from "../../lib/plan";
 import { PhaseBar } from "./trackParts";
-import { Button, Callout, Modal, Select, Tag, TermText, TextField } from "../ui";
+import { Button, Callout, IconButton, Modal, Select, Tag, TermText, TextField } from "../ui";
 import { cx } from "../ui/utils";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { Banner, PlanCard } from "./parts";
@@ -266,8 +266,8 @@ export function StepRoutine(p: Props) {
         footer={move && (
           <>
             <Button variant="danger" icon={Trash2} onClick={() => { setMoveUid(null); p.onRemove(i, move.uid); }}>Remove</Button>
-            <Button variant="ghost" icon={Sparkles} onClick={() => { setMoveUid(null); p.onSuggestSwap(i, move.uid); }}>Suggest a swap</Button>
-            <Button variant="ghost" icon={Repeat} onClick={() => { setMoveUid(null); p.onSwap(i, move.uid); }}>Swap</Button>
+            <IconButton icon={Sparkles} label="Suggest a swap (AI)" onClick={() => { setMoveUid(null); p.onSuggestSwap(i, move.uid); }} />
+            <IconButton icon={Repeat} label="Swap for another movement" onClick={() => { setMoveUid(null); p.onSwap(i, move.uid); }} />
             <span className="ip-pl-grow" />
             <Button variant="primary" onClick={() => setMoveUid(null)}>Done</Button>
           </>

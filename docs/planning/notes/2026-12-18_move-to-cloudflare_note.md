@@ -61,3 +61,11 @@
 - The code that measured the banner's height (`--demo-h`) is removed. The token stays at 0, so the sticky offsets that use it are unchanged.
 - On phones the wordmark shrinks to 20px in demo mode, to make room for the chip.
 - Typecheck, build and `npm test` pass. Not checked in the browser.
+
+## Follow-up: phone fixes after the move
+
+- **Demo options in the menu.** The chip's pop-up was cut off on phones. The chip now opens the side menu, which has a short demo card (what the demo is, and **Set up your own**) above the red **Leave demo**.
+- **Day page on phones.** The All movements list no longer sits under the set logger. A **Movements** button beside **Form** (next to the day's name) opens it in a sheet. Picking a movement or adding one closes the sheet.
+- **Movement pop-up on the Plan.** **Suggest a swap** and **Swap** are icon buttons (sparkles, arrows) with their names as tooltips. **Remove** and **Done** stay as text buttons.
+- **Coach box cursor on iPhone.** Safari drew the caret where the pinned box was before the keyboard opened, until the first key. On focus, the box is nudged once the keyboard has opened, so the caret is redrawn in place.
+- Typecheck, build and `npm test` pass (223). Not checked on a phone; the caret fix needs a check in iPhone Safari.

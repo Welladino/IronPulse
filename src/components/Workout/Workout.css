@@ -268,7 +268,10 @@
 .is-phone .ip-wk-head h1 { font-size: 30px; }
 .ip-wk-titlerow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ip-wk-flow { display: grid; gap: 10px; align-content: start; padding-bottom: var(--space-4); }
-.ip-wk-flow-label { margin: var(--space-4) 2px 0; }
+/* Phone: Movements and Form buttons beside the day's name; the list opens in a sheet. */
+.ip-wk-titlerow { flex-wrap: wrap; }
+.ip-wk-titleacts { display: flex; gap: var(--space-2); flex: none; }
+.ip-wk-listsheet { display: grid; gap: 10px; }
 .ip-wk-pin { background: var(--card); overflow: hidden; padding-bottom: var(--bottom-inset); }
 .ip-wk-pin .ip-wk-bar { border-top: 0; }
 .ip-wk-pin .ip-wk-sheet.is-open + .ip-wk-bar { border-top: 1px solid var(--line); }
@@ -276,7 +279,7 @@
 .is-phone .ip-wk-day { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .is-phone .ip-wk-day-side { display: grid; justify-items: end; gap: 6px; }
 .is-phone .ip-wk-day-side > span:not([class*="ip-tag"]) { display: none; }
-/* In a session the list sits under the logger, so the logger's "All movements" back button isn't needed. */
+/* In a session the list opens from the Movements button by the title, so the logger's "All movements" back button isn't needed. */
 .is-phone .ip-wk-lognav > .ip-btn:first-child { visibility: hidden; }
 
 /* The jump tabs fit on one line in the sheet. */

@@ -26,6 +26,8 @@ export function WorkoutSplit({
   onPhoneSheetClose,
   phoneLogFirst,
   phoneListLabel,
+  phoneListOpen = false,
+  onPhoneListClose,
   phoneSticky,
 }: {
   head: React.ReactNode;
@@ -40,10 +42,12 @@ export function WorkoutSplit({
   /** Phone: show the right panel as a bottom sheet. */
   phoneSheetOpen?: boolean;
   onPhoneSheetClose?: () => void;
-  /** Phone: show the logger first and the list under it, instead of sliding between them. */
+  /** Phone: show only the logger; the list opens as a sheet (phoneListOpen) from a button on the page. */
   phoneLogFirst?: boolean;
-  /** Phone: label above the list when it follows the logger. */
+  /** Phone: heading of the list sheet. */
   phoneListLabel?: string;
+  phoneListOpen?: boolean;
+  onPhoneListClose?: () => void;
   /** Phone: a slim bar that stays under the top bar while the page scrolls. */
   phoneSticky?: React.ReactNode;
 }) {
@@ -60,13 +64,7 @@ export function WorkoutSplit({
           <div className="ip-wk-head">{head}</div>
           {phoneSticky && <div className="ip-wk-slim">{phoneSticky}</div>}
           <div className="ip-wk-flow">
-            {phoneLogFirst && log ? (
-              <>
-                {log}
-                <span className="ip-label ip-wk-flow-label">{phoneListLabel ?? "All movements"}</span>
-                {list}
-              </>
-            ) : list}
+            {phoneLogFirst && log ? log : list}
           </div>
           <div className="ip-wk-pin">
             {sheet ?? <ToolSheet open={false} />}
@@ -76,6 +74,14 @@ export function WorkoutSplit({
         <BottomSheet open={phoneSheetOpen} onClose={() => onPhoneSheetClose?.()} resetKey={rightKey}>
           {right}
         </BottomSheet>
+        {phoneLogFirst && log && (
+          <BottomSheet open={phoneListOpen} onClose={() => onPhoneListClose?.()}>
+            <div className="ip-wk-listsheet">
+              <span className="ip-label">{phoneListLabel ?? "All movements"}</span>
+              {list}
+            </div>
+          </BottomSheet>
+        )}
       </div>
     );
   }

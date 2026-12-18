@@ -7,10 +7,12 @@ import { NAV, PLAN_SUBS, initials } from "./nav";
 
 /** See-through overlay listing every page in Display type. Hover or click the menu button on desktop; tap it on phones. */
 export function NavOverlay({
-  active, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onSignOut, signOutLabel = "Sign out",
+  active, planSub, onSelect, onSelectPlanSub, profileName, profileMeta, onSignOut, signOutLabel = "Sign out", onSetupOwn,
 }: {
   active: TabId; planSub: PlanSubTab | null; onSelect: (t: TabId) => void; onSelectPlanSub: (s: PlanSubTab) => void; profileName: string; profileMeta: string;
   onSignOut: () => void; signOutLabel?: string;
+  /** Demo mode: shows what the demo is, with a button to set up your own. */
+  onSetupOwn?: () => void;
 }) {
   const link = (n: (typeof NAV)[number], i: number) => (
     <React.Fragment key={n.id}>
@@ -31,6 +33,12 @@ export function NavOverlay({
     <nav className="ip-navoverlay" aria-label="Main">
       {NAV.map((n, i) => link(n, i))}
       <div className="ip-nav-foot">
+        {onSetupOwn && (
+          <div className="ip-nav-demo">
+            <p><span className="ip-demochip is-static">Demo</span> Sample data. Nothing is saved, and AI answers are pre-written.</p>
+            <Button size="sm" variant="primary" onClick={onSetupOwn}>Set up your own</Button>
+          </div>
+        )}
         <div className="ip-nav-user">
           <span className="ip-avatar">{initials(profileName)}</span>
           <div className="ip-row-main"><b>{profileName}</b><span className="ip-row-meta">{profileMeta}</span></div>

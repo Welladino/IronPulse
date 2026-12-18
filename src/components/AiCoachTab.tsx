@@ -39,6 +39,28 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [input]);
 
+  // iPhone Safari: the box is pinned to the bottom, and when the keyboard opens the caret is drawn where the box
+  // was before it moved, until the first key. Once the keyboard has opened, nudge the box so the caret is redrawn.
+  const redrawCaret = () => {
+    const el = boxRef.current;
+    const vv = window.visualViewport;
+    if (!el || !vv) return;
+    const fix = () => {
+      if (document.activeElement !== el) return;
+      el.style.transform = "translateZ(0)";
+      requestAnimationFrame(() => {
+        el.style.transform = "";
+        const { selectionStart: s, selectionEnd: e } = el;
+        el.setSelectionRange(s, e);
+      });
+    };
+    const done = () => { vv.removeEventListener("resize", fix); vv.removeEventListener("scroll", fix); };
+    vv.addEventListener("resize", fix);
+    vv.addEventListener("scroll", fix);
+    window.setTimeout(done, 1200);
+    window.setTimeout(fix, 450);
+  };
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [profile.chatHistory.length, loading]);
@@ -200,6 +222,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           }}
           placeholder="Ask your coach…"
           aria-label="Message the coach"
+          onFocus={redrawCaret}
         />
         <div className="ip-coach-box-foot">
           <span>Enter to send · Shift+Enter for a new line</span>

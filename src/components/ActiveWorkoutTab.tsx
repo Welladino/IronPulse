@@ -1,6 +1,6 @@
 import { PlanHero } from "./Plan/PlanHome";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -87,7 +87,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const phone = useIsPhone();
   const [previewOpen, setPreviewOpen] = useState(false);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
-  const [phoneSheet, setPhoneSheet] = useState<"form" | null>(null);
+  const [phoneSheet, setPhoneSheet] = useState<"form" | "list" | null>(null);
   const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
   const [now, setNow] = useState(() => Date.now());
 
@@ -567,7 +567,12 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             <span className="ip-label">In session · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {elapsed}</span>
             <div className="ip-wk-titlerow">
               <h1>{stripDayPrefix(session.dayName)}</h1>
-              {phone && currentEx && <Button size="sm" icon={PlayCircle} onClick={() => setPhoneSheet("form")}>Form</Button>}
+              {phone && currentEx && (
+                <div className="ip-wk-titleacts">
+                  <Button size="sm" icon={ListOrdered} onClick={() => setPhoneSheet("list")}>Movements</Button>
+                  <Button size="sm" icon={PlayCircle} onClick={() => setPhoneSheet("form")}>Form</Button>
+                </div>
+              )}
             </div>
             <div className="ip-wk-live">
               <StatTile label="Sets" value={`${completedSetsCount}/${totalSetsCount}`} />
@@ -587,6 +592,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           </>
         }
         phoneListLabel="All movements"
+        phoneListOpen={phoneSheet === "list"}
+        onPhoneListClose={closePhoneSheet}
         phoneSheetOpen={phoneSheet === "form"}
         onPhoneSheetClose={closePhoneSheet}
         list={
@@ -594,8 +601,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             exercises={session.exercises}
             exerciseMap={exerciseMap}
             activeIdx={safeIdx}
-            onOpen={(i) => { setActiveExIdx(i); setLogOpen(true); if (phone) window.scrollTo({ top: 0, behavior: "smooth" }); }}
-            onAdd={() => setPickerOpen(true)}
+            onOpen={(i) => { setActiveExIdx(i); setLogOpen(true); if (phone) { closePhoneSheet(); window.scrollTo({ top: 0, behavior: "smooth" }); } }}
+            onAdd={() => { closePhoneSheet(); setPickerOpen(true); }}
           />
         }
         log={
