@@ -75,3 +75,13 @@
   - `sheetSyncUrl` in `AppStore`. An old value left in a browser is simply ignored.
 - Only the earliest, pre-sign-in version of IronPulse used it.
 - Typecheck, build and `npm test` pass (226).
+
+## Follow-up: the link survives "Open in Safari"
+
+- **Found on the user's iPhone:** the Code Scanner opened the link in its own viewer, and tapping Safari led to the setup page. The app had already cleared `#ip_script=` from the address bar on load, so Safari got the plain site address. The viewer also has its own storage.
+- **Fix:** `readScriptFromUrl` leaves the address in place. `clearScriptFromUrl` runs only when the user answers **Use it and sign in** or **Not mine**, or when the link isn't needed (already saved, or already signed in). Opening in Safari now carries the address and asks again there.
+- Tests updated. Not yet re-checked on the phone.
+
+## Follow-up: landing glass buttons at night
+
+- The landing hero's **Set up** and **Sign in** glass buttons took the new white-button text colour (dark) at night, over their dark see-through fill, so the text vanished. `.ip-btn.ip-lp-glass` now keeps the page text colour.

@@ -2,7 +2,7 @@
  * then the one-time setup and sign-in (./Setup.tsx). Styles: ./Welcome.css */
 import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
-import { PingReply, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
+import { PingReply, clearScriptFromUrl, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../lib/bridge";
 import { Button, GuideNavProvider, GuideTarget, Modal, Spinner } from "../ui";
 import { Landing, LandingNav } from "./Landing";
 import { SetupPage } from "./Setup";
@@ -94,18 +94,20 @@ export function Welcome({
     setScriptUrl(linked);
     setUrl(linked);
     setLinked(null);
+    clearScriptFromUrl();
     signIn(linked);
     setSigningIn(true);
   };
+  const declineLinked = () => { setLinked(null); clearScriptFromUrl(); };
   const linkedId = linked ? (/\/s\/([^/]+)\//.exec(linked)?.[1] ?? "") : "";
   const confirmLinked = (
     <Modal
       open={!!linked}
-      onClose={() => setLinked(null)}
+      onClose={declineLinked}
       eyebrow="Open on this device"
       title="Use this script?"
       footer={<>
-        <Button variant="ghost" onClick={() => setLinked(null)}>Not mine</Button>
+        <Button variant="ghost" onClick={declineLinked}>Not mine</Button>
         <Button variant="primary" onClick={acceptLinked}>Use it and sign in</Button>
       </>}
     >

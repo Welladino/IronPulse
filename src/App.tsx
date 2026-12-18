@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { LogIn, RefreshCw, WifiOff } from "lucide-react";
-import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeScriptFromUrl, takeSessionFromUrl } from "./lib/bridge";
+import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, clearScriptFromUrl, readScriptFromUrl, takeSessionFromUrl } from "./lib/bridge";
 import { forgetSynced } from "./lib/sync";
 import { rotationOutOfDate, withRotation } from "./lib/rotation";
 import { buildDemoStore } from "./demo/profile";
@@ -59,8 +59,10 @@ export default function App() {
   });
   // Opened from Settings → Open on your phone: a script address to confirm on the welcome page (if it's new here).
   const [linkedScript] = useState(() => {
-    const u = takeScriptFromUrl();
-    return u && u !== getScriptUrl() ? u : null;
+    const u = readScriptFromUrl();
+    if (u && u !== getScriptUrl() && !signedIn) return u;
+    clearScriptFromUrl();
+    return null;
   });
   // Demo: sample data in memory only. Nothing is saved to this device or a sheet (src/demo/).
   const [demo, setDemoOn] = useState(false);

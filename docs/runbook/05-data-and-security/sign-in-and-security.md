@@ -16,7 +16,7 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 
 The script's address is kept in each browser's storage (`localStorage`, per site address), so a new browser, a new phone or a new site address starts without it. Settings → **Open on your phone** shows a QR code (and Copy / Share link) for `<site>/#ip_script=<script address>`. It's drawn in the app (`ui/QrCode`, the `uqr` package), so the address never goes to a QR service, and it's after `#`, so it isn't sent to Cloudflare either.
 
-Opening the link (`takeScriptFromUrl` in `bridge.ts`) accepts only a `https://script.google.com/…/exec` address and clears it from the address bar. It is **not** saved straight away: the welcome page asks "Use this script?" with a shortened script id, because anyone could send a link to their own script, and signing in there would save your training to their sheet. The link holds no password; only the script's owner can sign in through it. `tests/unit/phoneLink.test.ts` covers it.
+Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://script.google.com/…/exec` address. It stays in the address bar until the user answers (`clearScriptFromUrl`): the iPhone's Code Scanner opens links in its own small viewer, and its **Open in Safari** passes on the address as it is at that moment, so clearing it early lost the script. The Camera app opens Safari directly. The address is **not** saved straight away: the welcome page asks "Use this script?" with a shortened script id, because anyone could send a link to their own script, and signing in there would save your training to their sheet. The link holds no password; only the script's owner can sign in through it. `tests/unit/phoneLink.test.ts` covers it.
 
 ## Every request
 

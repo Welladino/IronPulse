@@ -140,17 +140,23 @@ export function phoneLink(url: string): string {
   return `${window.location.origin}/#ip_script=${encodeURIComponent(url)}`;
 }
 
-/** The script address from an "Open on your phone" link, if this page was opened with one; clears it from the
- *  address bar. Not saved here: the user confirms it first, since anyone could send a link with their own script. */
-export function takeScriptFromUrl(): string | null {
+/** The script address from an "Open on your phone" link, if this page was opened with one. Not saved here: the
+ *  user confirms it first, since anyone could send a link with their own script. It stays in the address bar until
+ *  then (clearScriptFromUrl): the iPhone's code scanner opens links in its own viewer, and "Open in Safari" passes
+ *  on the address as it is at that moment. */
+export function readScriptFromUrl(): string | null {
   const m = /[#&]ip_script=([^&]+)/.exec(window.location.hash);
   if (!m) return null;
-  history.replaceState(null, "", window.location.pathname + window.location.search);
   try {
     return normalizeScriptUrl(decodeURIComponent(m[1]));
   } catch {
     return null;
   }
+}
+
+/** Take an "Open on your phone" address out of the address bar, once it's been used or turned down. */
+export function clearScriptFromUrl() {
+  if (/[#&]ip_script=/.test(window.location.hash)) history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
 /** Go to the script's sign-in page. It sends the user back here with a session. */

@@ -201,3 +201,5 @@
   .ip-lp-card { transition: none; }
 }
 
+/* Glass buttons sit on the page, not on a white fill: keep the page text colour (plain buttons are white at night). */
+.ip-btn.ip-lp-glass { color: var(--ink); }
