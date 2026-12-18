@@ -1,10 +1,11 @@
 /* Modal. Styles: ./Modal.css, loaded through src/styles/ui.css. */
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useSheetDrag } from "../BottomSheet/useSheetDrag";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "../Button/Button";
 import { cx } from "../utils";
+import { lockScroll } from "../scrollLock";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
 
@@ -40,19 +41,21 @@ export function Modal({
 }) {
   const titleId = useId();
   const { grab, dragStyle } = useSheetDrag(onClose);
+  // The latest onClose, so a parent that re-renders (with a new function each time) doesn't redo the effect below.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     openStack.push(titleId);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && openStack[openStack.length - 1] === titleId) onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && openStack[openStack.length - 1] === titleId) closeRef.current(); };
     window.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     return () => {
       window.removeEventListener("keydown", onKey);
       openStack.splice(openStack.indexOf(titleId), 1);
-      document.body.style.overflow = prevOverflow;
+      unlock();
     };
-  }, [open, onClose, titleId]);
+  }, [open, titleId]);
   // A pop-up opened over another one (e.g. How to over Edit movement) doesn't dim the page twice.
   const [stacked, setStacked] = useState(false);
   useEffect(() => { if (open) setStacked(openStack.some((id) => id !== titleId)); }, [open, titleId]);

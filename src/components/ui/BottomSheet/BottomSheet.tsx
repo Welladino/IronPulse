@@ -5,20 +5,23 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "../Button/Button";
 import { cx } from "../utils";
+import { lockScroll } from "../scrollLock";
 
 /** A panel that slides up from the bottom (phones). Drag the handle down, tap outside or press Esc to close. */
 export function BottomSheet({ open, onClose, foot, resetKey, children }: { open: boolean; onClose: () => void; foot?: React.ReactNode; resetKey?: string; children: React.ReactNode }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const { grab, dragStyle } = useSheetDrag(onClose);
   useEffect(() => { bodyRef.current?.scrollTo({ top: 0 }); }, [resetKey, open]);
+  // The latest onClose, so a parent that re-renders (with a new function each time) doesn't redo the effect below.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    const unlock = lockScroll();
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
-  }, [open, onClose]);
+    return () => { unlock(); window.removeEventListener("keydown", onKey); };
+  }, [open]);
   return createPortal(
     <div className={cx("ip-psheet", open && "is-open")} aria-hidden={!open || undefined}>
       <div className="ip-psheet-scrim" onClick={onClose} />
