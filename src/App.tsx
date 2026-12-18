@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { LogIn, RefreshCw, WifiOff } from "lucide-react";
 import { getScriptUrl, isSignedIn, onSessionChange, signIn, signOut, takeSessionFromUrl } from "./lib/bridge";
 import { forgetSynced } from "./lib/sync";
@@ -59,18 +59,6 @@ export default function App() {
   });
   // Demo: sample data in memory only. Nothing is saved to this device or a sheet (src/demo/).
   const [demo, setDemoOn] = useState(false);
-  // The demo bar and the top bar stay pinned together: everything pinned under the top bar moves down by the demo bar's height.
-  const demoBarRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const root = document.documentElement;
-    const el = demoBarRef.current;
-    if (!demo || !el) { root.style.removeProperty("--demo-h"); return; }
-    const set = () => root.style.setProperty("--demo-h", `${el.offsetHeight}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => { ro.disconnect(); root.style.removeProperty("--demo-h"); };
-  }, [demo]);
   const [welcomeView, setWelcomeView] = useState<"home" | "setup">("home");
   // Once in, stay in for this visit: a session that runs out mid-workout shows a banner instead of locking the app.
   const [unlocked, setUnlocked] = useState(() => signedIn);
@@ -399,13 +387,6 @@ export default function App() {
     <PageInfoProvider value={{ open: infoOpen, setOpen: setInfoOpen }}>
     <GuideNavProvider value={openGuide}>
     <div className="ip-app ip-app--auto">
-      {demo && (
-        <div ref={demoBarRef} className="ip-demo-bar" role="status">
-          <b>Demo</b><span>Sample data. Nothing is saved, and AI answers are pre-written.</span>
-          <button type="button" onClick={() => leaveDemo(true)}>Set up your own</button>
-          <button type="button" onClick={() => leaveDemo(false)}>Leave demo</button>
-        </div>
-      )}
       <TopBar
         active={activeTab}
         title={currentNavLabel}
@@ -420,6 +401,7 @@ export default function App() {
         onSignOut={() => handleSignOut(false)}
         signOutLabel={demo ? "Leave demo" : "Sign out"}
         syncing={syncState.status === "syncing" && !firstLoad}
+        demo={demo ? { onSetup: () => leaveDemo(true), onLeave: () => leaveDemo(false) } : undefined}
       />
 
       {!signedIn && !demo && (

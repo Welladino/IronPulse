@@ -20,6 +20,7 @@ A failing test stops the deploy, and the live site stays on the last good versio
 - **Static files** from `dist/`. Any unknown path gets `index.html` (`not_found_handling: single-page-application`). `public/_headers` (copied into `dist/` by Vite) sets the security headers on every file.
 - **`worker/index.ts`** runs only for `/api/*` (`run_worker_first`). Today that's just `/api/feedback`.
 - **The `FEEDBACK` D1 database** (`ironpulse-feedback`), for Settings feedback.
+- **Workers Logs** (`observability`): requests that reach the worker and any errors, in the Worker's **Observability** tab. It's set in `wrangler.jsonc` because the file overrides the dashboard on every deploy.
 
 No environment variables or secrets are needed.
 

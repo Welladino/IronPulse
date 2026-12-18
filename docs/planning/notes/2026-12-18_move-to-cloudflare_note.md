@@ -47,3 +47,17 @@
 - Done: the user created `ironpulse-feedback` in D1, and its ID is in `wrangler.jsonc`.
 - **Delete the Netlify site** in Netlify's dashboard when ready. The old address keeps serving the last Netlify build until then.
 - **Rate limiting feedback:** none beyond the origin check and honeypot. Add one if spam appears.
+
+## Follow-up: Workers Logs
+
+- Added `"observability": { "enabled": true }` to `wrangler.jsonc`. It's set in the file because a deploy overrides dashboard settings.
+- Traces, Zero Trust Access and rate-limit rules are left off: none is needed for a static site with one small endpoint.
+- The user switched off automatic builds to avoid deploys, then turned them back on.
+
+## Follow-up: Demo chip instead of the demo banner
+
+- The lime banner above the top bar took a line on phones and desktop. It's gone. The top bar now shows a small lime **Demo** chip after the IronPulse wordmark.
+- Tapping the chip opens a small panel: "You're looking at sample data. Nothing is saved, and AI answers are pre-written." with **Set up your own** and **Leave demo**. Leave demo is also still in the menu.
+- The code that measured the banner's height (`--demo-h`) is removed. The token stays at 0, so the sticky offsets that use it are unchanged.
+- On phones the wordmark shrinks to 20px in demo mode, to make room for the chip.
+- Typecheck, build and `npm test` pass. Not checked in the browser.

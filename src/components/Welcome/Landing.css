@@ -201,15 +201,3 @@
   .ip-lp-card { transition: none; }
 }
 
-/* Demo mode banner inside the app */
-.ip-demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: var(--volt); color: var(--on-volt); font-size: 13px; font-weight: 600; }
-.ip-demo-bar b { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
-.ip-demo-bar button { border: 0; border-radius: 999px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; background: color-mix(in srgb, var(--on-volt) 12%, transparent); color: inherit; }
-.ip-demo-bar button:hover { background: color-mix(in srgb, var(--on-volt) 20%, transparent); }
-/* Phones: one line. The explanation is dropped; the nav menu also has "Leave demo". */
-@media (max-width: 767px) {
-  .ip-demo-bar { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding: 6px 12px; font-size: 12px; }
-  .ip-demo-bar > span { display: none; }
-  .ip-demo-bar b { margin-right: auto; }
-  .ip-demo-bar button { padding: 5px 10px; white-space: nowrap; }
-}

@@ -53,4 +53,4 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 
 ## Demo mode
 
-"Try the demo" loads a sample profile (`src/demo/`). Nothing is saved to a sheet, and the AI coach gives canned replies (`src/demo/coach.ts`). No sign-in or key needed.
+"Try the demo" loads a sample profile (`src/demo/`). Nothing is saved to a sheet, and the AI coach gives canned replies (`src/demo/coach.ts`). No sign-in or key needed. A lime **Demo** chip sits beside the IronPulse wordmark in the top bar (`DemoChip` in `components/AppFrame/TopBar.tsx`). Tapping it explains the demo and offers **Set up your own** and **Leave demo**; Leave demo is also in the menu. It replaced a full-width banner above the top bar, which took room on phones.
