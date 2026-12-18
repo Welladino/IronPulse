@@ -74,3 +74,7 @@
 - The setup steps are in `docs/runbook/07-operations/deploy.md`.
 - The Cloudflare tools available to Claude only cover Workers storage, so the Pages project is created in the dashboard.
 - Typecheck, build and `npm test` pass. `dist/_headers` matches `public/_headers`.
+- Cloudflare's dashboard made a Worker with static files, not a Pages project, so it asks for a deploy command instead of an output folder.
+  - Added `wrangler.jsonc`: `assets.directory` is `./dist`, and `not_found_handling` is `single-page-application`.
+  - `wrangler deploy --dry-run` reads `dist`.
+  - Address: `https://ironpulse.ironpulse-b51.workers.dev`.

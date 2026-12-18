@@ -1,6 +1,6 @@
 # Deploy the website
 
-The site is static files, built from the `main` branch on GitHub (`Welladino/IronPulse`). It's hosted on Netlify, and can also run on Cloudflare Pages from the same repo (see [Cloudflare Pages](#cloudflare-pages) below), for example while Netlify's monthly credits are used up.
+The site is static files, built from the `main` branch on GitHub (`Welladino/IronPulse`). It's hosted on Netlify, and can also run on Cloudflare Pages from the same repo (see [Cloudflare](#cloudflare-fallback-host) below), for example while Netlify's monthly credits are used up.
 
 ## How it deploys
 
@@ -35,27 +35,30 @@ npm test
 - **Theme script hash:** if you edit the inline script in `index.html`, update its `sha256-…` in `public/_headers`. The build and `npm test` both check this.
 - **A new outside host:** if the app starts fetching from or loading images from a new address, add it to the CSP in `public/_headers`, or the browser blocks it.
 
-## Cloudflare Pages
+## Cloudflare (fallback host)
 
-A second host for the same site. Netlify's free plan has monthly credits and each production deploy uses some; when they run out, pushes stop reaching the live site until the credits reset. Cloudflare Pages' free plan has unlimited bandwidth and about 500 builds a month.
+A second host for the same site. Netlify's free plan has monthly credits and each production deploy uses some; when they run out, pushes stop reaching the live site until the credits reset. Cloudflare's free plan has unlimited bandwidth for static files.
 
-**Set up once** (Cloudflare dashboard; the Cloudflare tools Claude has can't create Pages projects):
+Cloudflare's setup now makes a **Worker with static files** by default (not a Pages project). `wrangler.jsonc` in the repo tells it to serve `dist/`, with any unknown path getting `index.html`. There's no Worker code. Live address: `https://ironpulse.ironpulse-b51.workers.dev`.
 
-1. **Workers & Pages → Create → Pages → Connect to Git**, and pick `Welladino/IronPulse`. Cloudflare asks to install its GitHub app on the repo.
-2. **Production branch:** `main`. **Framework preset:** None. **Build command:** `npm test && npm run build`. **Build output directory:** `dist`.
-3. **Environment variables:** `NODE_VERSION` = `22`.
-4. **Save and Deploy.** The site is at `https://<project-name>.pages.dev`. Name the project `ironpulse` for `ironpulse.pages.dev` if it's free.
-5. Leave **Web Analytics off**: its script would be blocked by the CSP anyway.
+**Set up once** (Cloudflare dashboard; the Cloudflare tools Claude has can't create Workers or Pages projects):
 
-**Let your script accept it.** In the sheet's Apps Script → Project Settings → Script Properties, add `ALLOWED_ORIGIN` = `https://<project-name>.pages.dev` (comma-separate several). No redeploy is needed: the script reads it on each sign-in. Sign in once on the new address; the Access tab shows "Signed in … to https://….pages.dev".
+1. **Workers & Pages → Create → Import a repository**, and pick `Welladino/IronPulse`. Cloudflare asks to install its GitHub app on the repo.
+2. **Project name:** `ironpulse` (must match `name` in `wrangler.jsonc`). **Build command:** `npm test && npm run build`. **Deploy command:** `npx wrangler deploy`. **Root directory:** the repo root (`/`). There is no output directory field: `wrangler.jsonc` names it.
+3. **Build variables:** `NODE_VERSION` = `22`.
+4. Leave **Web Analytics off**: its script would be blocked by the CSP anyway.
+
+**Let your script accept it.** In the sheet's Apps Script → Project Settings → Script Properties, add `ALLOWED_ORIGIN` = `https://ironpulse.ironpulse-b51.workers.dev` (no trailing slash; comma-separate several). No redeploy is needed: the script reads it on each sign-in. Sign in once on the new address; the Access tab shows "Signed in … to https://ironpulse….workers.dev".
 
 **What works differently there:**
 
-- `public/_headers` gives the same security headers. Cloudflare serves `index.html` for unknown paths on its own (no `404.html`), so no redirect file is needed.
+- `public/_headers` gives the same security headers.
 - **Send feedback doesn't work**: it posts to Netlify Forms, which only Netlify accepts. Users see the usual "couldn't send" error.
-- Each push to `main` deploys to both hosts while both are connected.
+- Each push to `main` deploys to every connected host.
 
-**Going back to Netlify** (for example when its credits reset): nothing to change in the code or the script. Netlify deploys the latest `main` on its next build (push, or **Deploys → Trigger deploy**). Keep `ALLOWED_ORIGIN` so both addresses work, or remove it. To stop Cloudflare building, pause its deployments (**Settings → Builds → Branch control**) or delete the project.
+**Pausing Netlify:** Site configuration → Build & deploy → Continuous deployment → Build settings → Configure → **Stop builds**. The old address keeps serving its last build.
+
+**Going back to Netlify** (for example when its credits reset): nothing to change in the code or the script. Activate builds again, then **Deploys → Trigger deploy**. Keep `ALLOWED_ORIGIN` so both addresses work, or remove it. To stop Cloudflare building, turn off its automatic builds in the Worker's **Settings → Build**, or delete the Worker.
 
 ## Changing the site's address
 
