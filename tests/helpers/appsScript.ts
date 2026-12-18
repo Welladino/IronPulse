@@ -24,7 +24,7 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
     /** The account the script runs as: the deployer, for "Execute as: Me". */
     runAs: opts.runAs ?? "owner@example.com",
     /** What the fake Gemini answers. */
-    gemini: (): GeminiReply => ({ status: 200, body: { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "ok" }] } }] } }),
+    gemini: (_url?: string): GeminiReply => ({ status: 200, body: { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "ok" }] } }] } }),
     fetched: [] as Fetched[],
   };
 
@@ -63,7 +63,7 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
     UrlFetchApp: {
       fetch: (url: string, o: { headers?: Record<string, string>; payload?: string }) => {
         state.fetched.push({ url, headers: o.headers ?? {}, payload: o.payload ?? "" });
-        const r = state.gemini();
+        const r = state.gemini(url);
         return { getResponseCode: () => r.status, getContentText: () => JSON.stringify(r.body) };
       },
     },

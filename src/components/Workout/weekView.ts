@@ -1,7 +1,8 @@
 /* The week the Workout page shows: which day lands on which weekday (after moves), what's done, what's up next,
    and each day's sets, minutes and muscles for the current phase. */
 import type { ExerciseDBItem, QuarterPhase, RoutineDay, UserProfile } from "../../types";
-import { WEEKDAYS, doneInWeek, scheduleForWeek, sessionOffset, todayWeekday, weekSessions, weekdaysFor } from "../../lib/plan";
+import { WEEKDAYS, dayInWeek, doneInWeek, firstWeekday, scheduleForWeek, sessionOffset, todayWeekday, weekSessions, weekdaysFor } from "../../lib/plan";
+import { weekStart as planWeekStart } from "../../lib/readiness";
 
 /** "Day 2: Pull A" → "Pull A". */
 export const stripDayPrefix = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
@@ -55,8 +56,11 @@ export function weekView({ profile, week, otherWeek, exerciseMap, activePhase }:
   const baseWeekdays = weekdaysFor(profile.quarterPlan, routineDays);
   const schedule = scheduleForWeek(profile.quarterPlan, routineDays, week);
   const today = todayWeekday();
-  const weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - today); return d.getTime(); })();
-  // Done: logged as this week of the quarter, or (this week only) done since Monday.
+  // The week runs from the start date's weekday (Friday to Thursday for a Friday start).
+  const first = firstWeekday(profile.quarterPlan);
+  const pos = (wd: number) => dayInWeek(first, wd);
+  const weekStart = planWeekStart(new Date(), first).getTime();
+  // Done: logged as this week of the quarter, or (this week only) done since the week started.
   const doneIds = new Set(
     routineDays.filter((d) => doneInWeek(profile.workoutHistory, week, d.dayName, profile.quarterPlan.startedAt)
       || (!otherWeek && profile.workoutHistory.some((h) => h.dayName === d.dayName && new Date(h.date).getTime() >= weekStart))).map((d) => d.id),
@@ -67,12 +71,12 @@ export function weekView({ profile, week, otherWeek, exerciseMap, activePhase }:
     if (at === undefined) return { text: "", tone: "" };
     const moved = at !== baseWeekdays[day.id];
     if (otherWeek) return { text: moved ? `Moved to ${WEEKDAYS[at]}` : WEEKDAYS[at], tone: moved ? "moved" : "" };
-    const label = at === today ? `Today · ${WEEKDAYS[at]}` : at === today + 1 ? `Tomorrow · ${WEEKDAYS[at]}` : WEEKDAYS[at];
+    const label = at === today ? `Today · ${WEEKDAYS[at]}` : pos(at) === pos(today) + 1 ? `Tomorrow · ${WEEKDAYS[at]}` : WEEKDAYS[at];
     return { text: moved ? `Moved to ${label}` : label, tone: at === today ? "today" : moved ? "moved" : "" };
   };
   const orderedDays = [...routineDays].sort((a, b) => {
     const x = schedule[a.id], y = schedule[b.id];
-    return (x === "skip" ? 99 : x ?? 50) - (y === "skip" ? 99 : y ?? 50);
+    return (x === "skip" ? 99 : x === undefined ? 50 : pos(x)) - (y === "skip" ? 99 : y === undefined ? 50 : pos(y));
   });
   const upNextId = (() => {
     if (routineDays.length === 0) return "free";
@@ -89,5 +93,5 @@ export function weekView({ profile, week, otherWeek, exerciseMap, activePhase }:
   const dayKey = (day: RoutineDay) => `D${keyOffset + routineDays.indexOf(day) + 1}`;
   const weekPlan: string[][] = WEEKDAYS.map((_, i) => routineDays.filter((d) => schedule[d.id] === i).map(dayKey));
 
-  return { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan };
+  return { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, first, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan };
 }

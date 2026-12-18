@@ -55,15 +55,16 @@ export function muscleLastTrained(history: LoggedWorkout[], map: Map<string, Exe
 }
 
 /** Monday 00:00 of the week that contains `now`. */
-export function weekStart(now = new Date()) {
+/** The start of the plan week holding `now`; `first` is the weekday weeks start on (0 = Monday). */
+export function weekStart(now = new Date(), first = 0) {
   const d = startOfDay(now);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - ((((d.getDay() + 6) % 7) - first + 7) % 7));
   return d;
 }
 
-/** Completed sets per muscle since Monday. Primary sets count 1, secondary 0.5. */
-export function weekSetsDone(history: LoggedWorkout[], map: Map<string, ExerciseDBItem>, now = new Date()) {
-  const from = weekStart(now).getTime();
+/** Completed sets per muscle since the week started. Primary sets count 1, secondary 0.5. */
+export function weekSetsDone(history: LoggedWorkout[], map: Map<string, ExerciseDBItem>, now = new Date(), first = 0) {
+  const from = weekStart(now, first).getTime();
   const out: Record<string, number> = {};
   history.forEach((w) => {
     if (new Date(w.date).getTime() < from) return;
@@ -97,8 +98,8 @@ export function daySets(day: RoutineDay, map: Map<string, ExerciseDBItem>, setsD
 }
 
 /** Mon–Sun strip for this week: the workouts done each day. */
-export function weekStrip(history: LoggedWorkout[], now = new Date()) {
-  const start = weekStart(now);
+export function weekStrip(history: LoggedWorkout[], now = new Date(), first = 0) {
+  const start = weekStart(now, first);
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(start);
     date.setDate(start.getDate() + i);

@@ -8,6 +8,11 @@ import { PlanCard } from "./parts";
 import { LEGEND, PlanCalendar } from "./PlanCalendar";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
+const weekRange = (mon: Date) => {
+  const sun = new Date(mon);
+  sun.setDate(sun.getDate() + 6);
+  return `${shortDate(mon)} – ${shortDate(sun)}`;
+};
 
 export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exerciseMap }: {
   profile: UserProfile;
@@ -46,7 +51,8 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
           <Button size="sm" variant="primary" icon={RotateCcw} onClick={() => setRestartOpen(true)} aria-haspopup="dialog">Start a new 12 weeks</Button>
         </header>
         <div className="ip-pl-grid2">
-          <TextField label="Week 1 starts" type="date" value={startDate} onChange={(v) => v && setQp({ startDate: v })} />
+          <TextField label="Week 1 starts" type="date" value={startDate} onChange={(v) => v && setQp({ startDate: v })}
+            hint={`Each week starts on this day: week 1 is ${weekRange(weekStartDate(startDate, 1))}.`} />
           <Select block label="This week is" value={String(qp.currentWeek)} options={WEEKS.map((w) => ({ value: String(w), label: `Week ${w}`, hint: shortDate(weekStartDate(startDate, w)) }))} onChange={(v) => setQp({ currentWeek: Number(v) })} />
         </div>
       </section>

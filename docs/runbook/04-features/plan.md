@@ -48,6 +48,8 @@ If the AI answer can't be used, the user sees why and their profile and tracks s
 
 The 12 weeks laid out by date: the start week, which day trains what, and moving or skipping a day (`scheduleForWeek`, `applyMove`).
 
+Each week starts on the start date's weekday: a plan starting on a Friday runs Friday to Thursday (`weekStartDate`). Weekday numbers stay real everywhere (0 = Monday, so a day "on Mon" is on a Monday); only the order changes. `firstWeekday`, `weekOrder` and `dayInWeek` in `lib/plan.ts` give that order. The calendar's columns, the Workout page's list and week strip, "this week" counts and the move pop-up all follow it, and moves stay inside the week (the last day is the day before the start weekday). Starting the 12 weeks again keeps the same start weekday. The date field's hint shows week 1's dates.
+
 Saving this step (**Save calendar** or **Finish plan**) opens the Workout page (`onPlanSet` from `App.tsx`). The day pop-up shows each movement's picture (`ExerciseThumb`).
 
 **Start a new 12 weeks** (next to Start week) runs `restartQuarter()` in `lib/plan.ts`: week 1 starts this Monday, `currentWeek` goes to 1, and the old round's one-week moves and own-week routines are cleared. It sets `quarterPlan.startedAt`, and `doneInWeek()` only counts workouts on or after it, so last round's week 1 doesn't show as done. The routine, tracks, phases and history stay. A toast offers Undo.

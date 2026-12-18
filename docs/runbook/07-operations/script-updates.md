@@ -23,5 +23,6 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 | Clearer sign-in refusal, and `OWNER_EMAIL` pinned on first sign-in | The refusal says what Google saw and how to fix it; a deployment switched to "User accessing" can't let others in | 2 |
 | OpenRouter as a second AI provider (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`), `ai-busy` and `no-credits` errors, and `ping` reports the provider and model | Use OpenRouter credits when the free Gemini tier is too busy | 3 (the app works with 2; setup shows "out of date") |
 | Seconds column on the Sets tab | Timed sets (planks, carries, stretches, cardio) show how long they lasted | 3 (unchanged; older scripts leave the column out, and the app's data is the same) |
+| `provider` on AI requests and `providers` in `ping` (each key set or not, and its model) | Settings → AI provider picks Google AI Studio or OpenRouter when both keys are set | 4 (the app works with 3: requests ignore the choice, and Settings says to update) |
 
 Add a row here whenever `Code.gs` changes.

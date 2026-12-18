@@ -309,13 +309,14 @@ export function doneInWeek(history: { dayName: string; weekNumber?: number; date
   return history.some((h) => h.weekNumber === week && h.dayName === dayName && (!since || h.date.slice(0, 10) >= since));
 }
 
-/** Start the 12 weeks again from this week's Monday, at week 1. One-week moves and own-week routines belong to the
- *  old round, so they go; the routine, tracks, phases and workout history stay. */
+/** Start the 12 weeks again at week 1, from the latest day the weeks start on (the old start date's weekday, so a
+ *  Friday-to-Thursday plan stays one). One-week moves and own-week routines belong to the old round, so they go;
+ *  the routine, tracks, phases and workout history stay. */
 export function restartQuarter(p: UserProfile, now = new Date()): UserProfile {
-  const monday = new Date(now);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const start = isoDate(monday);
+  const first = new Date(now);
+  first.setHours(0, 0, 0, 0);
+  first.setDate(first.getDate() - dayInWeek(firstWeekday(p.quarterPlan), todayWeekday(first)));
+  const start = isoDate(first);
   return { ...p, quarterPlan: { ...p.quarterPlan, startDate: start, startedAt: start, currentWeek: 1, weekMoves: {}, weekRoutines: {} } };
 }
 
@@ -524,13 +525,16 @@ export function scheduleForWeek(qp: QuarterPlanConfig, days: RoutineDay[], week:
 export type MoveOption = "tomorrow" | "push" | "pick" | "skip";
 
 /** The week's new schedule for a "Can't train today" choice. `from` is the weekday being missed. */
-export function applyMove(schedule: Record<string, number | "skip">, dayId: string, from: number, option: MoveOption, to?: number): Record<string, number | "skip"> {
+export function applyMove(schedule: Record<string, number | "skip">, dayId: string, from: number, option: MoveOption, to?: number, first = 0): Record<string, number | "skip"> {
+  // Moves stay inside the week, which runs from `first` (its first weekday) for 7 days.
+  const pos = (wd: number) => dayInWeek(first, wd);
+  const later = (wd: number) => (first + Math.min(6, pos(wd) + 1)) % 7;
   const next = { ...schedule };
   if (option === "skip") next[dayId] = "skip";
-  else if (option === "tomorrow") next[dayId] = Math.min(6, from + 1);
+  else if (option === "tomorrow") next[dayId] = later(from);
   else if (option === "pick" && to !== undefined) next[dayId] = to;
   else if (option === "push") {
-    for (const [id, wd] of Object.entries(schedule)) if (wd !== "skip" && wd >= from) next[id] = Math.min(6, wd + 1);
+    for (const [id, wd] of Object.entries(schedule)) if (wd !== "skip" && pos(wd) >= pos(from)) next[id] = later(wd);
   }
   return next;
 }
@@ -545,11 +549,34 @@ export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** The first day of a week of the plan. Weeks start on the start date's weekday, whatever it is:
+ *  a plan starting on Friday runs Friday to Thursday. */
 export function weekStartDate(startDate: string, week: number): Date {
   const [y, m, d] = startDate.split("-").map(Number);
   const out = new Date(y, (m || 1) - 1, d || 1);
   out.setDate(out.getDate() + (week - 1) * 7);
   return out;
+}
+
+/* Weekdays stay real everywhere (0 = Mon … 6 = Sun: a day "on Mon" is on a Monday). Only the order of a
+   week changes: it starts on the start date's weekday. */
+
+/** The weekday a plan's weeks start on: the start date's (Monday when there's none yet). */
+export function firstWeekday(qp: { startDate?: string }): number {
+  return qp.startDate ? todayWeekday(weekStartDate(qp.startDate, 1)) : 0;
+}
+
+/** The weekdays in the order a week runs, e.g. [4, 5, 6, 0, 1, 2, 3] for Friday to Thursday. */
+export const weekOrder = (first: number) => Array.from({ length: 7 }, (_, i) => (first + i) % 7);
+
+/** How many days after the week's first day a weekday falls (0–6). */
+export const dayInWeek = (first: number, weekday: number) => (((weekday - first) % 7) + 7) % 7;
+
+/** The date of a weekday in a week of the plan. */
+export function dateInWeek(startDate: string, week: number, weekday: number): Date {
+  const d = weekStartDate(startDate, week);
+  d.setDate(d.getDate() + dayInWeek(todayWeekday(d), weekday));
+  return d;
 }
 
 /** Today as 0 = Monday … 6 = Sunday. */

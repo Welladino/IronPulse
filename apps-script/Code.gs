@@ -26,7 +26,7 @@
  * Edit your data in the app: edits in the sheet are replaced on the next save.
  */
 
-var BRIDGE_VERSION = 3;
+var BRIDGE_VERSION = 4;
 /** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
 var APP_ORIGIN = 'https://welladino-ironpulse.netlify.app';
 var SESSION_HOURS = 12;
@@ -145,7 +145,14 @@ function json_(obj) {
 
 function ping_() {
   var p = aiProvider_();
-  return { ok: true, app: 'ironpulse', version: BRIDGE_VERSION, hasKey: !!p.key, ai: p.name, model: p.model };
+  var all = aiProviders_();
+  return {
+    ok: true, app: 'ironpulse', version: BRIDGE_VERSION, hasKey: !!p.key, ai: p.name, model: p.model,
+    providers: {
+      gemini: { hasKey: !!all.gemini.key, model: all.gemini.model },
+      openrouter: { hasKey: !!all.openrouter.key, model: all.openrouter.model },
+    },
+  };
 }
 
 function sheetInfo_() {
@@ -729,17 +736,25 @@ function logAccess_(event, details) {
 /* ======================= AI: Gemini, or OpenRouter when its key is set ======================= */
 
 /** Which AI the script uses, with its key and model. OpenRouter wins when its key is set. */
-function aiProvider_() {
+/** Both providers, with their keys and models. */
+function aiProviders_() {
   var props = props_();
-  var orKey = props.getProperty('OPENROUTER_API_KEY');
-  if (orKey) {
-    var orModel = props.getProperty('OPENROUTER_MODEL') || DEFAULT_OPENROUTER_MODEL;
-    if (!/^[a-z0-9._\-\/:]{1,100}$/i.test(orModel)) orModel = DEFAULT_OPENROUTER_MODEL;
-    return { name: 'openrouter', key: orKey, model: orModel };
-  }
+  var orModel = props.getProperty('OPENROUTER_MODEL') || DEFAULT_OPENROUTER_MODEL;
+  if (!/^[a-z0-9._\-\/:]{1,100}$/i.test(orModel)) orModel = DEFAULT_OPENROUTER_MODEL;
   var model = props.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
   if (!/^[a-z0-9.\-]+$/i.test(model)) model = DEFAULT_MODEL;
-  return { name: 'gemini', key: props.getProperty('GEMINI_API_KEY'), model: model };
+  return {
+    openrouter: { name: 'openrouter', key: props.getProperty('OPENROUTER_API_KEY'), model: orModel },
+    gemini: { name: 'gemini', key: props.getProperty('GEMINI_API_KEY'), model: model },
+  };
+}
+
+/** The provider for a request: the one the app asks for (Settings → AI provider) when its key is set,
+ *  otherwise OpenRouter when its key is set, then Gemini. */
+function aiProvider_(want) {
+  var all = aiProviders_();
+  if ((want === 'gemini' || want === 'openrouter') && all[want].key) return all[want];
+  return all.openrouter.key ? all.openrouter : all.gemini;
 }
 
 function contents_(raw) {
@@ -756,7 +771,7 @@ function contents_(raw) {
 
 function ai_(req) {
   if (!req || typeof req !== 'object') return { ok: false, error: 'bad-request' };
-  var provider = aiProvider_();
+  var provider = aiProvider_(req.provider);
   var key = provider.key;
   if (!key) return { ok: false, error: 'no-key', message: 'Add GEMINI_API_KEY (or OPENROUTER_API_KEY) in your script\'s Script Properties.' };
   var model = provider.model;

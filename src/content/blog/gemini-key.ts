@@ -29,7 +29,7 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "Or use OpenRouter" },
-    { type: "p", text: "The free Gemini tier is limited, and when Google is busy a big request like building your 12 weeks can be refused. If you have credits on **OpenRouter**, add `OPENROUTER_API_KEY` to the same Script Properties, and the script sends AI requests there instead. Add `OPENROUTER_MODEL` to pick a model, or leave it out for Gemini 3.8 Flash. The key is kept the same way: in the script, never in the browser. Delete it to go back to Gemini. This needs the latest script: copy it again and redeploy." },
+    { type: "p", text: "The free Gemini tier is limited, and when Google is busy a big request like building your 12 weeks can be refused. If you have credits on **OpenRouter**, add `OPENROUTER_API_KEY` to the same Script Properties, and the script sends AI requests there instead. Add `OPENROUTER_MODEL` to pick a model, or leave it out for Gemini 3.8 Flash. The key is kept the same way: in the script, never in the browser. Delete it to go back to Gemini. With both keys set, you can switch between them in **Settings → AI provider**; a provider without a key is greyed out. This needs the latest script: copy it again and redeploy." },
 
     { type: "h", text: "The path of one request" },
     { type: "p", text: "Here's what happens when you ask the coach a question. The browser never talks to Gemini directly; in fact the website's security policy doesn't even allow it to." },

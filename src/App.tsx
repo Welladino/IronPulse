@@ -198,6 +198,15 @@ export default function App() {
     });
   };
 
+  /** Start a profile's training log again: no logged workouts, no session in progress, no test-day results.
+   *  The plan, profile, chat and Apple Watch data stay. The sheet marks the workouts deleted on the next save. */
+  const handleClearWorkouts = (id: string) => {
+    changeStore((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => (p.id === id ? { ...p, workoutHistory: [], activeSession: null, testDays: [] } : p)),
+    }));
+  };
+
   const handleSetUnit = (unit: WeightUnit) => {
     updateProfile((prev) => ({ ...prev, unit }));
   };
@@ -491,6 +500,7 @@ export default function App() {
         onAddProfile={handleAddProfile}
         onRenameProfile={handleRenameProfile}
         onDeleteProfile={handleDeleteProfile}
+        onClearWorkouts={handleClearWorkouts}
         onSetUnit={handleSetUnit}
         onImportProfileData={handleImportProfileData}
         onApplyTrainingImport={(imp) => updateProfile((prev) => applyTrainingImport(prev, imp))}

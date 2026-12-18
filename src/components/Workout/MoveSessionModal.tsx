@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Timer } from "lucide-react";
 import { RoutineDay } from "../../types";
-import { MoveOption, WEEKDAYS, applyMove } from "../../lib/plan";
+import { MoveOption, WEEKDAYS, applyMove, dayInWeek, weekOrder } from "../../lib/plan";
 import { Button, Modal } from "../ui";
 import { cx } from "../ui/utils";
 
@@ -12,7 +12,7 @@ const short = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").
 
 type Choice = MoveOption | "today";
 
-export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, doneIds, onApply, onShorter, startWith }: {
+export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, dayId, today: todayWd, first = 0, doneIds, onApply, onShorter, startWith }: {
   open: boolean;
   onClose: () => void;
   /** This week's days and where each lands. */
@@ -21,6 +21,8 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
   dayId: string | null;
   /** Today, 0 = Monday … 6 = Sunday. */
   today: number;
+  /** The weekday the plan's weeks start on (0 = Monday); the week runs 7 days from there. */
+  first?: number;
   /** Days already trained this week; they stay put. */
   doneIds: Set<string>;
   onApply: (next: Schedule, message: string) => void;
@@ -28,6 +30,12 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
   /** Which choice is picked when it opens. */
   startWith?: Choice;
 }) {
+  // Worked out in days from the week's first day (0–6), so a Friday-to-Thursday week reads Fri … Thu, and
+  // turned back into weekdays when applied.
+  const L = weekOrder(first).map((wd) => WEEKDAYS[wd]);
+  const schedule = useMemo<Schedule>(() => Object.fromEntries(Object.entries(scheduleWd).map(([k, v]) => [k, v === "skip" ? v : dayInWeek(first, v)])), [scheduleWd, first]);
+  const toWeekdays = (s: Schedule): Schedule => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "skip" ? v : (first + v) % 7]));
+  const today = dayInWeek(first, todayWd);
   const day = days.find((d) => d.id === dayId) ?? null;
   const at = day ? schedule[day.id] : undefined;
   // A day earlier this week that wasn't trained: do it today or later, or skip it.
@@ -61,7 +69,7 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
 
   if (!day) return null;
 
-  const cellsFor = (s: Schedule) => WEEKDAYS.map((_, w) => days.filter((d) => s[d.id] === w));
+  const cellsFor = (s: Schedule) => L.map((_, w) => days.filter((d) => s[d.id] === w));
   const before = cellsFor(schedule);
   const afterCells = cellsFor(after);
   const changed = (d: RoutineDay) => schedule[d.id] !== after[d.id];
@@ -71,18 +79,18 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
   const b2b = (() => {
     for (let w = 0; w < 6; w++) {
       const a = afterCells[w], b = afterCells[w + 1];
-      if (a.length && b.length && (a.some(changed) || b.some(changed))) return `${short(a[0].dayName)} and ${short(b[0].dayName)} end up back to back (${WEEKDAYS[w]}–${WEEKDAYS[w + 1]}).`;
+      if (a.length && b.length && (a.some(changed) || b.some(changed))) return `${short(a[0].dayName)} and ${short(b[0].dayName)} end up back to back (${L[w]}–${L[w + 1]}).`;
     }
     return null;
   })();
   const warning = doubled >= 0
-    ? `Two sessions on ${WEEKDAYS[doubled]}${pushedOff ? " because the week runs out on Sunday" : ""}. Fine if you have the time; otherwise pick a rest day.`
+    ? `Two sessions on ${L[doubled]}${pushedOff ? ` because the week runs out on ${L[6]}` : ""}. Fine if you have the time; otherwise pick a rest day.`
     : b2b;
 
   const nextName = (() => {
     const later = days.filter((d) => d.id !== day.id && !doneIds.has(d.id) && typeof schedule[d.id] === "number" && (schedule[d.id] as number) > from)
       .sort((a, b) => (schedule[a.id] as number) - (schedule[b.id] as number))[0];
-    return later ? `${short(later.dayName)} on ${WEEKDAYS[schedule[later.id] as number]}` : null;
+    return later ? `${short(later.dayName)} on ${L[schedule[later.id] as number]}` : null;
   })();
   const laterNames = days.filter((d) => !doneIds.has(d.id) && typeof schedule[d.id] === "number" && (schedule[d.id] as number) >= from).map((d) => short(d.dayName));
 
@@ -91,14 +99,14 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
     { id: "pick", title: "Pick another day", disabled: today >= 6, text: "Choose a day later this week." },
     { id: "skip", title: "Skip it", text: `Counts as missed this week.${nextName ? ` Next up is ${nextName} as planned.` : ""}` },
   ] : [
-    { id: "tomorrow", title: "Move it to tomorrow", disabled: from >= 6, text: from >= 6 ? "Sunday is the last day of the week. Pick another day or skip it." : `${name} moves to ${WEEKDAYS[from + 1]}${before[from + 1].length ? `, alongside ${short(before[from + 1][0].dayName)}` : ", which is a rest day"}. The rest of the week stays.` },
+    { id: "tomorrow", title: "Move it to tomorrow", disabled: from >= 6, text: from >= 6 ? `${L[6]} is the last day of the week. Pick another day or skip it.` : `${name} moves to ${L[from + 1]}${before[from + 1].length ? `, alongside ${short(before[from + 1][0].dayName)}` : ", which is a rest day"}. The rest of the week stays.` },
     { id: "push", title: "Push the rest of the week back", disabled: from >= 6, text: `${laterNames.join(", ")} each move one day later.` },
     { id: "pick", title: "Pick another day", text: "Choose any day left this week." },
     { id: "skip", title: "Skip it", text: `Counts as missed this week.${nextName ? ` Next up is ${nextName} as planned.` : ""}` },
   ];
 
-  const verb = { today: "Do it today", tomorrow: `Move to ${WEEKDAYS[Math.min(6, from + 1)]}`, push: "Push the week back", pick: `Move to ${WEEKDAYS[to]}`, skip: isToday ? "Skip today" : "Skip it" }[option];
-  const message = { today: `${name} moved to today`, tomorrow: `${name} moved to ${WEEKDAYS[Math.min(6, from + 1)]}`, push: "Rest of the week pushed back a day", pick: `${name} moved to ${WEEKDAYS[to]}`, skip: `${name} skipped this week` }[option];
+  const verb = { today: "Do it today", tomorrow: `Move to ${L[Math.min(6, from + 1)]}`, push: "Push the week back", pick: `Move to ${L[to]}`, skip: isToday ? "Skip today" : "Skip it" }[option];
+  const message = { today: `${name} moved to today`, tomorrow: `${name} moved to ${L[Math.min(6, from + 1)]}`, push: "Rest of the week pushed back a day", pick: `${name} moved to ${L[to]}`, skip: `${name} skipped this week` }[option];
 
   const row = (label: string, cells: RoutineDay[][], mark: boolean) => (
     <>
@@ -119,13 +127,13 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
       open={open}
       onClose={onClose}
       size="lg"
-      eyebrow={`${WEEKDAYS[from]} · ${name}`}
-      title={missed ? `Missed ${WEEKDAYS[from]}'s session?` : isToday ? "Can't train today?" : "Move this session"}
+      eyebrow={`${L[from]} · ${name}`}
+      title={missed ? `Missed ${L[from]}'s session?` : isToday ? "Can't train today?" : "Move this session"}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <span className="ip-pl-grow" />
-          <Button variant="primary" onClick={() => onApply(after, message)}>{verb}</Button>
+          <Button variant="primary" onClick={() => onApply(toWeekdays(after), message)}>{verb}</Button>
         </>
       }
     >
@@ -139,7 +147,7 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
             </button>
             {o.id === "pick" && option === "pick" && (
               <div className="ip-pl-daypick" role="group" aria-label="Move to">
-                {WEEKDAYS.map((w, i) => {
+                {L.map((w, i) => {
                   const off = i < today || i === from || (missed && i === today);
                   const there = before[i].filter((d) => d.id !== day.id);
                   return (
@@ -158,7 +166,7 @@ export function MoveSessionModal({ open, onClose, days, schedule, dayId, today, 
         <span className="ip-select-label">This week, before and after</span>
         <div className="ip-mv-ba">
           <span />
-          {WEEKDAYS.map((w) => <span key={w} className="is-hd">{w}</span>)}
+          {L.map((w) => <span key={w} className="is-hd">{w}</span>)}
           {row("Before", before, false)}
           {row("After", afterCells, true)}
         </div>

@@ -20,8 +20,9 @@ import {
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
 import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../lib/trainingFile";
 import type { SyncState } from "../lib/useSheetSync";
-import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Tag, TextField } from "./ui";
+import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Select, Tag, TextField } from "./ui";
 import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
+import { AiProviderSection } from "./AiProviderSection";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ interface ProfileBackupModalProps {
   onAddProfile: (name: string, age: number, goals: FitnessGoal[]) => void;
   onRenameProfile: (id: string, newName: string) => void;
   onDeleteProfile: (id: string) => void;
+  onClearWorkouts: (id: string) => void;
   onSetUnit: (unit: WeightUnit) => void;
   onImportProfileData: (imported: Partial<UserProfile>) => void;
   onApplyTrainingImport: (imp: TrainingImport) => void;
@@ -71,6 +73,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   onAddProfile,
   onRenameProfile,
   onDeleteProfile,
+  onClearWorkouts,
   onSetUnit,
   onImportProfileData,
   onApplyTrainingImport,
@@ -87,6 +90,10 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [imp, setImp] = useState<{ name: string; data: TrainingImport } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
+  // Clearing a profile's workouts: which profile, and the second click that confirms it.
+  const [wipeId, setWipeId] = useState<string | null>(null);
+  const [wipeAsk, setWipeAsk] = useState(false);
+  const [wiped, setWiped] = useState<string | null>(null);
 
   const [view, setView] = useState<"main" | "feedback" | "import">("main");
   const [fbText, setFbText] = useState("");
@@ -395,6 +402,8 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         {syncState.message && (syncState.status === "error" || syncState.status === "offline") && <p className="ip-set-note">{syncState.message}</p>}
       </section>
 
+      <AiProviderSection />
+
       {/* Units */}
       <section className="ip-modal-sec ip-modal-divide">
         <h3 className="ip-modal-h">Weight units</h3>
@@ -429,6 +438,46 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
         </div>
         <input name="backup-file" ref={backupInputRef} type="file" accept=".json,application/json" onChange={handleBackupFile} hidden />
       </section>
+
+      {/* Clear workout data */}
+      {(() => {
+        const target = profiles.find((p) => p.id === (wipeId ?? activeProfile.id)) ?? activeProfile;
+        const n = target.workoutHistory.length;
+        const tests = target.testDays?.length ?? 0;
+        return (
+          <section className="ip-modal-sec ip-modal-divide">
+            <h3 className="ip-modal-h">Start your training log again</h3>
+            <p className="ip-modal-lede">Clears a profile's logged workouts, any session in progress and test day results. Its plan, profile, chat and Apple Watch data stay. Download a backup first if you might want them back.</p>
+            {profiles.length > 1 && (
+              <Select<string>
+                block
+                label="Profile"
+                value={target.id}
+                options={profiles.map((p) => ({ value: p.id, label: p.name, hint: `${p.workoutHistory.length} workouts` }))}
+                onChange={(v) => { setWipeId(v); setWipeAsk(false); setWiped(null); }}
+              />
+            )}
+            {wiped === target.id ? (
+              <p className="ip-set-note">Cleared. {target.name} starts with an empty training log.</p>
+            ) : (
+              <div className="ip-set-two">
+                {wipeAsk ? (
+                  <>
+                    <Button variant="danger" icon={Trash2} onClick={() => { onClearWorkouts(target.id); setWipeAsk(false); setWiped(target.id); }}>
+                      Yes, clear {n} workout{n === 1 ? "" : "s"}{tests ? ` and ${tests} test day${tests === 1 ? "" : "s"}` : ""}
+                    </Button>
+                    <Button variant="ghost" onClick={() => setWipeAsk(false)}>Cancel</Button>
+                  </>
+                ) : (
+                  <Button variant="danger-ghost" className="ip-btn-danger-soft" icon={Trash2} disabled={!n && !tests && !target.activeSession} onClick={() => setWipeAsk(true)}>
+                    {n || tests || target.activeSession ? `Clear ${target.name}'s workouts` : "No workouts to clear"}
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Feedback */}
       <section className="ip-modal-sec ip-modal-divide">

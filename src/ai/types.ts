@@ -17,6 +17,8 @@ export interface AiRequest {
   /** When set, Gemini must answer with JSON in this shape. */
   schema?: Schema;
   temperature?: number;
+  /** Which provider the script should use (Settings → AI provider). Scripts before version 4 ignore it. */
+  provider?: "gemini" | "openrouter";
 }
 
 export interface CandidateExercise {

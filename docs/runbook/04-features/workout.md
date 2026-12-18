@@ -26,7 +26,7 @@
 - **Log in words:** type what was done ("3x8 at 60kg, last set hard") and the AI fills in the sets (`aiParseLog`).
 - At the end: how the joints felt (Pain-Free, Mild Tightness, Flared Up), then save. The workout goes into the history and syncs to the sheet.
 - **Save session** opens Progress on its History section (`initialView="history"` on `DashboardTab`, set by `handleWorkoutSaved` in `App.tsx`), with the new workout at the top.
-- **Done days:** a day counts as done for a week when a workout with its name was logged as that week (`doneInWeek` in `lib/plan.ts`; for the current week, a workout since Monday also counts). Its card on Pick a day shows **Done** instead of Up next and readiness, and the 12-week calendar colours the square green (with a Done entry in the legend and a Done tag in the day pop-up).
+- **Done days:** a day counts as done for a week when a workout with its name was logged as that week (`doneInWeek` in `lib/plan.ts`; for the current week, a workout since the week started also counts; weeks start on the start date's weekday). Its card on Pick a day shows **Done** instead of Up next and readiness, and the 12-week calendar colours the square green (with a Done entry in the legend and a Done tag in the day pop-up).
 
 ## Calendar and session numbers
 

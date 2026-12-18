@@ -66,7 +66,11 @@
 
 /* Session list rows */
 /* One card, rows split by lines (like the day preview's plan). */
-.ip-wk-stack { display: grid; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
+/* No overflow: hidden here: inside the scrolling list (a grid) it lets the card shrink and cut off rows. */
+.ip-wk-stack { display: grid; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
+.ip-wk-stack > .ip-wk-ex:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.ip-wk-stack > .ip-wk-ex:last-child { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+.ip-wk-stack > .ip-wk-ex:only-child { border-radius: calc(var(--radius-lg) - 1px); }
 .ip-wk-ex { width: 100%; border: 0; border-top: 1px solid var(--line); background: var(--card); cursor: pointer; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto 18px; gap: 12px; align-items: center; padding: 10px 14px; font: inherit; color: inherit; transition: background 200ms; }
 .ip-wk-ex:first-child { border-top: 0; }
 .ip-wk-ex:hover { background: var(--surface-1); }

@@ -66,3 +66,7 @@ npm run test:ai:routine -- --profile big --runs 3
 ## Changing the model or a limit
 
 These are in `Code.gs`, so every user must update their script (see [script updates](../07-operations/script-updates.md)). To try a model first, set `GEMINI_MODEL` (or `OPENROUTER_MODEL`) in your own script's properties, or in `.env` for the AI tests. With `OPENROUTER_API_KEY` in `.env`, the AI tests go through OpenRouter and use your credits.
+
+## Choosing the provider
+
+With both `GEMINI_API_KEY` and `OPENROUTER_API_KEY` set, Settings → **AI provider** (`components/AiProviderSection.tsx`) picks which one this device uses. The choice is kept in this browser (`ironpulse_ai_provider`, `getAiProvider` in `lib/bridge.ts`) and sent as `request.provider`. The script's `aiProvider_(want)` uses it when that key is set, otherwise OpenRouter when its key is set, then Gemini. `ping` lists both providers (`providers.gemini` / `providers.openrouter`: key set or not, model) so Settings can grey out one without a key. Script version 4; older scripts ignore the choice.

@@ -3,11 +3,12 @@
  * The script's address is remembered on this device. The session lasts 12 hours and is kept for this tab only. */
 
 const URL_KEY = "ironpulse_bridge_url";
+const PROVIDER_KEY = "ironpulse_ai_provider";
 const SESSION_KEY = "ironpulse_session";
 const SESSION_EVENT = "ironpulse:session";
 
 /** The bridge version this app expects. Older scripts get an "Update your script" prompt. */
-export const BRIDGE_VERSION = 3;
+export const BRIDGE_VERSION = 4;
 
 export class BridgeError extends Error {
   constructor(public code: string, message: string) {
@@ -38,6 +39,27 @@ export function normalizeScriptUrl(raw: string): string | null {
     return `${u.origin}${u.pathname}`;
   } catch {
     return null;
+  }
+}
+
+export type AiProvider = "gemini" | "openrouter";
+
+/** The AI provider chosen in Settings on this device, or null to let the script decide (OpenRouter when its key is set). */
+export function getAiProvider(): AiProvider | null {
+  try {
+    const v = localStorage.getItem(PROVIDER_KEY);
+    return v === "gemini" || v === "openrouter" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAiProvider(p: AiProvider | null) {
+  try {
+    if (p) localStorage.setItem(PROVIDER_KEY, p);
+    else localStorage.removeItem(PROVIDER_KEY);
+  } catch {
+    // storage blocked
   }
 }
 
@@ -158,8 +180,11 @@ export async function callBridge<T extends Reply = Reply>(action: string, payloa
   return data;
 }
 
-/** `ai` and `model` come from script version 3 on. */
-export type PingReply = Reply & { app: string; version: number; hasKey: boolean; ai?: "gemini" | "openrouter"; model?: string };
+/** `ai` and `model` come from script version 3 on, `providers` from version 4. */
+export type PingReply = Reply & {
+  app: string; version: number; hasKey: boolean; ai?: AiProvider; model?: string;
+  providers?: Record<AiProvider, { hasKey: boolean; model: string }>;
+};
 
 /** Check an address is an IronPulse script before saving it. Needs no sign-in. */
 export async function pingScript(url: string): Promise<PingReply> {

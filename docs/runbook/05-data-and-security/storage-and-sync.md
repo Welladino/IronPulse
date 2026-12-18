@@ -48,6 +48,8 @@ Two devices can edit the same sheet, so the merge decides what's new, what was d
 
 ## Backups
 
+Settings → **Start your training log again** clears one profile's logged workouts, session in progress and test day results (`handleClearWorkouts` in `App.tsx`); the plan, profile, chat and Apple Watch data stay. The next save marks those workouts deleted in the sheet.
+
 Settings has two kinds of file:
 
 - **Training file (CSV)**, `lib/trainingFile.ts`: sections `[Profile]`, `[Injuries]`, `[Tracks]`, `[Phases]`, `[Routine]` and `[Workouts]`, each a header row then rows, for a spreadsheet or an AI. Routine rows say which routine they belong to: `Default` (the base days), `Phase: <name>` or `Week <n>`.

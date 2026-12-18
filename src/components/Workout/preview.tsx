@@ -47,6 +47,7 @@ export function DayPreviewPanel({
   weekPlan,
   pickedAt,
   otherWeek,
+  firstWeekday = 0,
 }: {
   /** null for Freestyle. */
   day: RoutineDay | null;
@@ -63,12 +64,14 @@ export function DayPreviewPanel({
   actions?: React.ReactNode;
   /** Apple Watch data, for sleep / resting HR / HRV in the Ready? section. */
   health?: HealthData;
-  /** The week's sessions by weekday (Monday first), e.g. [["D19"], [], ["D20"], …]. */
+  /** The week's sessions by weekday (index 0 = Monday), e.g. [["D19"], [], ["D20"], …]. */
   weekPlan?: string[][];
   /** Weekday this day lands on, highlighted in the strip. */
   pickedAt?: number;
-  /** Set when showing another week from the calendar: its number and Monday. Nothing is done yet there. */
+  /** Set when showing another week from the calendar: its number and first day. Nothing is done yet there. */
   otherWeek?: { week: number; monday: Date };
+  /** The weekday the plan's weeks start on (0 = Monday); the strip starts there. */
+  firstWeekday?: number;
 }) {
   const watch = useMemo(() => {
     const r = watchReadiness(health);
@@ -81,15 +84,15 @@ export function DayPreviewPanel({
 
   const now = useMemo(() => new Date(), []);
   const lastTrained = useMemo(() => muscleLastTrained(history, exerciseMap, now), [history, exerciseMap, now]);
-  const done = useMemo(() => (otherWeek ? {} : weekSetsDone(history, exerciseMap, now)), [history, exerciseMap, now, otherWeek]);
+  const done = useMemo(() => (otherWeek ? {} : weekSetsDone(history, exerciseMap, now, firstWeekday)), [history, exerciseMap, now, otherWeek, firstWeekday]);
   const strip = useMemo(() => {
-    if (!otherWeek) return weekStrip(history, now);
+    if (!otherWeek) return weekStrip(history, now, firstWeekday);
     return Array.from({ length: 7 }, (_, i) => {
       const date = new Date(otherWeek.monday);
       date.setDate(date.getDate() + i);
       return { label: date.toLocaleDateString(undefined, { weekday: "short" }), date, done: [] as string[], isToday: false, isPast: false };
     });
-  }, [history, now, otherWeek]);
+  }, [history, now, otherWeek, firstWeekday]);
   const planned = useMemo(() => (day ? daySets(day, exerciseMap, setsDelta) : { all: {}, primary: {} }), [day, exerciseMap, setsDelta]);
   const last = useMemo(() => (day ? lastTimeFor(day, history, now) : null), [day, history, now]);
 
@@ -244,9 +247,10 @@ export function DayPreviewPanel({
             <span>{strip[0].date.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – {strip[6].date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
           </div>
           <div className="ip-wk-strip">
-            {strip.map((d, i) => {
-              const planned = weekPlan?.[i] ?? [];
-              const picked = pickedAt === i || (pickedAt === undefined && d.isToday);
+            {strip.map((d) => {
+              const wd = (d.date.getDay() + 6) % 7;
+              const planned = weekPlan?.[wd] ?? [];
+              const picked = pickedAt === wd || (pickedAt === undefined && d.isToday);
               const text = d.done.length ? `${d.done.length} done` : planned.length ? planned.join(" + ") : picked ? (day ? dayKey : "+") : "·";
               return (
                 <div key={d.label} className={cx(d.done.length > 0 && "is-done", planned.length > 0 && "is-plan", d.isToday && "is-today", picked && "is-picked")} title={d.done.join(", ") || planned.join(", ") || undefined}>

@@ -20,7 +20,7 @@ import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
 import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Pagination, StatTile, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
-import { WEEKDAYS, isoDate, nextMonday, weekStartDate } from "../lib/plan";
+import { WEEKDAYS, dayInWeek, isoDate, nextMonday, weekStartDate } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
 import { DayPreviewPanel, dayRecovery } from "./Workout/preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../lib/readiness";
@@ -236,7 +236,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   };
 
   // ------------------------------------------------------------ Derived values for both screens
-  const { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan } =
+  const { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, first, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan } =
     weekView({ profile, week: shownWeek, otherWeek, exerciseMap, activePhase });
   const week = shownWeek;
   const [moveOpen, setMoveOpen] = useState(false);
@@ -302,7 +302,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   if (at === "skip") {
                     return <Button size="sm" icon={Undo2} onClick={() => applyMove({ ...schedule, [pickedDay.id]: baseWeekdays[pickedDay.id] }, `${name} is back on ${WEEKDAYS[baseWeekdays[pickedDay.id]]}`)}>Put it back</Button>;
                   }
-                  if (typeof at === "number" && at < today) {
+                  if (typeof at === "number" && dayInWeek(first, at) < dayInWeek(first, today)) {
                     return (
                       <>
                         <Button size="sm" icon={SkipForward} onClick={() => applyMove({ ...schedule, [pickedDay.id]: "skip" }, `${name} skipped this week`)}>Skip</Button>
@@ -470,6 +470,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               weekPlan={weekPlan}
               pickedAt={pickedDay && typeof schedule[pickedDay.id] === "number" ? (schedule[pickedDay.id] as number) : undefined}
               otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
+              firstWeekday={first}
               actions={phone ? undefined : dayActions}
             />
           </Modal>
@@ -480,6 +481,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             schedule={schedule}
             dayId={pickedDay?.id ?? null}
             today={today}
+            first={first}
             doneIds={doneIds}
             onApply={applyMove}
             onShorter={pickedDay && !pickedDay.exercises.some((e) => e.testId) ? () => {

@@ -311,6 +311,8 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const profileReady = profile.goals.length > 0 && profile.equipment.length > 0 && !!profile.experienceLevel;
   const canNext = current === "you" ? profileReady : current !== "routine" || days.length > 0;
 
+  /** The first two, then "+N more", so a card stays short. */
+  const firstTwo = (list: string[]) => list.slice(0, 2).join(" · ") + (list.length > 2 ? ` +${list.length - 2} more` : "");
   const summaryFor = (id: StepId): string[] => {
     if (states[id] === "locked") return ["Finish the step before to unlock"];
     if (id === "you") {
@@ -318,7 +320,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       const injuries = profile.injuries.filter((i) => i.active).length;
       return [
         [profile.name, profile.experienceLevel].filter(Boolean).join(" · "),
-        profile.goals.join(" · "),
+        firstTwo(profile.goals),
         ...(injuries ? [`${injuries} active injur${injuries === 1 ? "y" : "ies"}`] : []),
       ];
     }
@@ -328,7 +330,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       if ((qp.testing ?? DEFAULT_TESTING).enabled) names.push("Test days");
       return [
         `${names.length} active track${names.length === 1 ? "" : "s"}`,
-        names.slice(0, 2).join(" · ") + (names.length > 2 ? ` +${names.length - 2} more` : ""),
+        firstTwo(names),
       ];
     }
     if (id === "routine") {
@@ -337,7 +339,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       return [
         phaseIds.length > 1 ? `${phaseIds.length} phases · ${week.length} days now`
           : `${week.length} days · ${week.reduce((a, d) => a + d.exercises.length, 0)} movements`,
-        week.map((day) => day.dayName).join(" · "),
+        firstTwo(week.map((day) => day.dayName.replace(/^Day \d+:?\s*/, "").split(/\s+[—–-]\s+/)[0] || day.dayName)),
         ...(ownWeeks.length ? [`Custom weeks · ${ownWeeks.join(", ")}`] : []),
       ];
     }

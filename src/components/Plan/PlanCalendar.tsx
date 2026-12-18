@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { getPhaseForWeek } from "../../lib/storage";
-import { WEEKDAYS, doneInWeek, nextMonday, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
+import { WEEKDAYS, dateInWeek, doneInWeek, firstWeekday, nextMonday, weekOrder, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
 import { useIsPhone } from "../../lib/useIsPhone";
 import { isTestDay, testById } from "../../lib/testDay";
 import { Button, Modal, Tag, Term, TermText, cx } from "../ui";
@@ -44,10 +44,12 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
   const phone = useIsPhone();
   const qp = profile.quarterPlan;
   const own = new Set(weeksWithOwnRoutine(qp));
+  // Columns run in the plan's week order: Friday to Thursday when week 1 starts on a Friday.
+  const order = weekOrder(firstWeekday(qp));
   return (
     <div className="ip-pl-cal" role="grid" aria-label="12-week calendar">
       <span />
-      {WEEKDAYS.map((d) => <span key={d} className="ip-pl-cal-hd">{d}</span>)}
+      {order.map((wd) => <span key={wd} className="ip-pl-cal-hd">{WEEKDAYS[wd]}</span>)}
       {WEEKS.map((w) => {
         const ph = getPhaseForWeek(qp, w);
         const n = Math.max(0, qp.phases.indexOf(ph));
@@ -57,7 +59,8 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
         return (
           <React.Fragment key={w}>
             <span className={cx("ip-pl-cal-wk", testWeek && "is-test")} title={testWeek ? `${ph.name} · test week` : ph.name}><i className={phaseClass(n, deload)} />W{w}<small>{shortDate(weekStartDate(qp.startDate ?? nextMonday(), w))}</small></span>
-            {byWeekday.map((keys, i) => {
+            {order.map((i) => {
+              const keys = byWeekday[i];
               const test = keys.some((k) => isTestDay(k.day));
               const label = keys.map((k) => (isTestDay(k.day) ? `${k.key} Test` : k.key)).join(" + ");
               const done = keys.length > 0 && keys.every((k) => doneInWeek(profile.workoutHistory, w, k.day.dayName, qp.startedAt));
@@ -90,8 +93,7 @@ function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: Us
   if (!pick) return <Modal open={false} onClose={onClose} title="" />;
 
   const ph = getPhaseForWeek(qp, pick.week);
-  const date = weekStartDate(qp.startDate ?? nextMonday(), pick.week);
-  date.setDate(date.getDate() + pick.weekday);
+  const date = dateInWeek(qp.startDate ?? nextMonday(), pick.week, pick.weekday);
   const when = date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
   const thisWeek = pick.week === qp.currentWeek;
   const shown = pick.days[Math.min(tab, pick.days.length - 1)];

@@ -37,6 +37,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | Date | Note | Topic |
 |---|---|---|
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
+| 2026-12-18 | [Settings and calendar fixes](notes/2026-12-18_settings-and-calendar-fixes_note.md) | settings-and-calendar-fixes |
 | 2026-12-18 | [Plan and workout tweaks](notes/2026-12-18_plan-workout-tweaks_note.md) | plan-workout-tweaks |
 | 2026-12-18 | [Timed sets](notes/2026-12-18_timed-sets_note.md) | timed-sets |
 | 2026-12-18 | [Weekly rotation](notes/2026-12-18_weekly-rotation_note.md) | weekly-rotation |

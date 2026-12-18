@@ -78,7 +78,9 @@
 .ip-set-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .ip-set-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; }
 .ip-set-radio svg { width: 14px; height: 14px; }
-.ip-set-pick[aria-pressed="true"] .ip-set-radio { background: var(--volt); border-color: var(--volt-edge); color: var(--on-volt); }
+.ip-set-pick[aria-pressed="true"] .ip-set-radio, .ip-set-pick[aria-checked="true"] .ip-set-radio { background: var(--volt); border-color: var(--volt-edge); color: var(--on-volt); }
+.ip-set-row.is-off { opacity: .5; }
+.ip-set-row.is-off .ip-set-pick { cursor: not-allowed; }
 .ip-set-inline { flex: 1; display: flex; gap: var(--space-2); align-items: center; }
 .ip-set-inline .ip-modal-input { flex: 1; min-width: 0; }
 .ip-set-new { display: grid; grid-template-columns: minmax(0, 2fr) 80px minmax(0, 1.4fr) auto; gap: var(--space-2); }

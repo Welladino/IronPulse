@@ -298,3 +298,38 @@ describe("AI requests through OpenRouter", () => {
     assert.equal(ai(s, { contents: "hi" }).error, "ai-cut-off");
   });
 });
+
+describe("Choosing the AI provider (Settings → AI provider)", () => {
+  const OR_KEY = "sk-or-v1-FAKEKEY";
+  const GEM_KEY = "gem-FAKEKEY";
+  const both = (props: Record<string, string> = {}) => {
+    const s = loadScript({ props: { GEMINI_API_KEY: GEM_KEY, OPENROUTER_API_KEY: OR_KEY, ...props } });
+    s.state.gemini = (url?: string) => (url?.includes("openrouter")
+      ? { status: 200, body: { choices: [{ finish_reason: "stop", message: { content: "or" } }] } }
+      : { status: 200, body: { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "gem" }] } }] } });
+    return s;
+  };
+  const ai = (s: ReturnType<typeof loadScript>, request: unknown) => s.post({ action: "ai", session: s.session(), request });
+
+  it("uses the chosen provider when its key is set", () => {
+    const s = both();
+    assert.equal(ai(s, { contents: "hi" }).text, "or", "OpenRouter by default when both keys are set");
+    assert.equal(ai(s, { contents: "hi", provider: "gemini" }).text, "gem");
+    assert.equal(ai(s, { contents: "hi", provider: "openrouter" }).text, "or");
+  });
+
+  it("falls back when the chosen provider has no key, or the choice is unknown", () => {
+    const s = both({ GEMINI_API_KEY: "" });
+    assert.equal(ai(s, { contents: "hi", provider: "gemini" }).text, "or");
+    assert.equal(ai(both(), { contents: "hi", provider: "evil" }).text, "or");
+  });
+
+  it("ping lists both providers and their models, never a key", () => {
+    const r = both({ GEMINI_API_KEY: "" }).post({ action: "ping" });
+    assert.equal(r.version, 4);
+    assert.deepEqual(Object.keys(r.providers).sort(), ["gemini", "openrouter"]);
+    assert.equal(r.providers.gemini.hasKey, false);
+    assert.equal(r.providers.openrouter.hasKey, true);
+    assert.ok(!JSON.stringify(r).includes(OR_KEY) && !JSON.stringify(r).includes(GEM_KEY));
+  });
+});
