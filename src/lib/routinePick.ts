@@ -2,7 +2,9 @@
  * their level, and movements that load an injured joint; then a set number per movement family (and per muscle for
  * isolation work and stretches), staples first. Step 3 of docs/planning/research/
  * 2026-12-18_exercise-selection-and-rotation_research.md. */
-import type { EquipmentOption, ExerciseDBItem, ExperienceLevel, FitnessGoal, Injury } from "../types";
+import type { EquipmentOption, ExerciseDBItem, ExperienceLevel, FitnessGoal, Injury, MuscleFocus } from "../types";
+import { priorityMuscles } from "./coverage";
+import { STABILITY_MUSCLES, muscleUse, type Muscle } from "./muscles";
 import { filterExercisesByUserEquipment } from "./exerciseDb";
 import { exerciseTags, type Joint, type MovementFamily } from "./exerciseTags";
 
@@ -15,7 +17,15 @@ export interface RoutinePickInput {
   recentIds?: string[];
   /** Mixes the order of the non-staples, so two people with the same answers don't get the same list. */
   seed?: string;
+  /** Muscles to prioritise and whether to include stability work (lib/coverage.ts). */
+  focus?: MuscleFocus;
 }
+
+/** Movements kept for each prioritised muscle, and for each stability muscle, on top of the family budgets. */
+const PER_PRIORITY = 6;
+const PER_STABILITY = 4;
+const UPPER_FAMILIES: MovementFamily[] = ["h-push", "v-push", "h-pull", "v-pull"];
+const LOWER_FAMILIES: MovementFamily[] = ["squat", "lunge", "hinge"];
 
 /** How many of each family the list keeps before adding staples beyond it. Isolation and stretch count per muscle. */
 const BASE: Record<MovementFamily, number> = {
@@ -89,8 +99,13 @@ export function allowedForUser(exercises: ExerciseDBItem[], input: Omit<RoutineP
 export function pickForRoutine(exercises: ExerciseDBItem[], input: RoutinePickInput): ExerciseDBItem[] {
   const allowed = allowedForUser(exercises, input);
   const recent = new Set(input.recentIds ?? []);
-  const budget = (family: MovementFamily) =>
-    BASE[family] + input.goals.reduce((n, g) => n + (GOAL_EXTRA[g]?.[family] ?? 0), 0);
+  const emphasis = input.focus?.emphasis;
+  const half = emphasis === "upper" ? UPPER_FAMILIES : emphasis === "lower" ? LOWER_FAMILIES : [];
+  const budget = (family: MovementFamily, muscle?: string) =>
+    BASE[family] + input.goals.reduce((n, g) => n + (GOAL_EXTRA[g]?.[family] ?? 0), 0) +
+    (half.includes(family) ? 3 : 0) +
+    // Isolation work for the emphasised half: a few more per muscle.
+    (family === "isolation" && muscle && (emphasis === "upper" || emphasis === "lower") && regionOfLibraryMuscle(muscle) === emphasis ? 2 : 0);
 
   const groups = new Map<string, ExerciseDBItem[]>();
   for (const ex of allowed) {
@@ -108,8 +123,36 @@ export function pickForRoutine(exercises: ExerciseDBItem[], input: RoutinePickIn
     const rest = list
       .filter((ex) => exerciseTags(ex).tier !== "staple" && !recent.has(ex.id))
       .sort((a, b) => hash(seed + a.id) - hash(seed + b.id));
-    const room = Math.max(0, budget(family) - staples.length - kept.length);
+    const room = Math.max(0, budget(family, exerciseTags(list[0]).muscle) - staples.length - kept.length);
     out.push(...staples, ...kept, ...rest.slice(0, room));
   }
+
+  // Make sure each prioritised muscle, and each stability muscle when that's on, has movements that train it directly.
+  const want = new Map<Muscle, number>();
+  if (input.focus) {
+    for (const m of priorityMuscles(input.focus)) want.set(m, PER_PRIORITY);
+    if (input.focus.stability) for (const m of STABILITY_MUSCLES) want.set(m, Math.max(want.get(m) ?? 0, PER_STABILITY));
+  }
+  const inList = new Set(out.map((e) => e.id));
+  for (const [m, n] of want) {
+    const direct = allowed
+      .filter((e) => muscleUse(e).direct.includes(m) && !["mobility", "stretch", "smr", "yoga"].includes(muscleUse(e).pattern))
+      .sort((a, b) => Number(exerciseTags(b).tier === "staple") - Number(exerciseTags(a).tier === "staple") || hash(seed + a.id) - hash(seed + b.id));
+    let have = direct.filter((e) => inList.has(e.id)).length;
+    for (const e of direct) {
+      if (have >= n) break;
+      if (inList.has(e.id)) continue;
+      out.push(e);
+      inList.add(e.id);
+      have++;
+    }
+  }
   return out;
+}
+
+/** The half of the body a library muscle belongs to. */
+function regionOfLibraryMuscle(m: string): "upper" | "lower" | "core" {
+  if (/quadriceps|hamstrings|glutes|calves|adductors|abductors/.test(m)) return "lower";
+  if (/abdominals|lower back/.test(m)) return "core";
+  return "upper";
 }

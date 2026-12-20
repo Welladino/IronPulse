@@ -1,7 +1,7 @@
 /* Tracks step, card 1: which weekday each track trains on. */
 import { CalendarDays, Check, Dumbbell, Flame, HeartPulse } from "lucide-react";
 import { TrainingTrack } from "../../types";
-import { WEEKDAYS, hasOwnDays, trackDays, withTrackDays } from "../../lib/plan";
+import { WEEKDAYS, hasOwnDays, trackDays, weeklySessions, withTrackDays } from "../../lib/plan";
 import { cx } from "../ui/utils";
 import { PlanCard } from "./parts";
 import { ICON, KIND, iconClass } from "./trackParts";
@@ -29,6 +29,9 @@ export function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTra
   const backToBack = WEEKDAYS.map((d, i) => (strength.includes(i) && strength.includes(i + 1) ? `${d}–${WEEKDAYS[i + 1]}` : null)).filter(Boolean);
   const empty = own.filter((t) => map[t.id].length === 0);
   const rest = WEEKDAYS.filter((_, i) => !perDay[i]);
+  // Days with more than one session, with the sessions in the order they're done.
+  const sessions = weeklySessions(tracks);
+  const shared = WEEKDAYS.flatMap((d, i) => (perDay[i] > 1 ? [`${d}: ${sessions.filter((s) => s.weekday === i).map((s) => s.track.name).join(", then ")}`] : []));
 
   return (
     <PlanCard
@@ -81,7 +84,7 @@ export function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTra
           </div>
           <div className="ip-pl-dsum" aria-hidden>
             <span />
-            {perDay.map((n, i) => <span key={i} className={cx(n > 1 && "is-two", n === 1 && "is-train")}>{n === 0 ? "Rest" : n > 1 ? "2 sessions" : "Train"}</span>)}
+            {perDay.map((n, i) => <span key={i} className={cx(n > 1 && "is-two", n === 1 && "is-train")}>{n === 0 ? "Rest" : n > 1 ? `${n} sessions` : "Train"}</span>)}
           </div>
         </>
       )}
@@ -93,6 +96,9 @@ export function DayGrid({ tracks, setTracks }: { tracks: TrainingTrack[]; setTra
       ) : (
         <div className="ip-pl-warnline is-ok"><Check /><span>{total} training day{total === 1 ? "" : "s"}, rest on {rest.length ? rest.join(", ") : "no days"}.{every.length ? ` ${every.map((t) => t.name).join(" and ")} added to every session.` : ""}</span></div>
       ))}
+      {shared.length > 0 && (
+        <p className="ip-pl-hint">Each track gets its own session on a shared day, done one after the other. {shared.join(". ")}.</p>
+      )}
     </PlanCard>
   );
 }

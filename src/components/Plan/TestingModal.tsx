@@ -13,7 +13,7 @@ export function testingSummary(qp: QuarterPlanConfig) {
   const t = qp.testing ?? DEFAULT_TESTING;
   if (!t.enabled) return "Off · short days to see what's changing, planned by the AI";
   const weeks = testWeeks(qp);
-  return `Weeks ${weeks.join(", ")} · ${t.mode === "add" ? "on a spare day" : "instead of a session"} · ${weeks.map((w) => testPlanFor(qp, w).plan.focus).join(", ")}`;
+  return `Weeks ${weeks.join(", ")} · on a spare day · ${weeks.map((w) => testPlanFor(qp, w).plan.focus).join(", ")}`;
 }
 
 export function TestingModal({ open, onClose, profile, onUpdate }: { open: boolean; onClose: () => void; profile: UserProfile; onUpdate: Update }) {
@@ -75,14 +75,7 @@ export function TestingModal({ open, onClose, profile, onUpdate }: { open: boole
 
       <div className="ip-pl-field">
         <span className="ip-select-label">Which day</span>
-        <SegmentedControl<TestingPlan["mode"]>
-          block
-          label="Which day test days go on"
-          value={t.mode}
-          onChange={(v) => set({ mode: v })}
-          options={[{ value: "add", label: "A spare day" }, { value: "replace", label: "Instead of a session" }]}
-        />
-        <span className="ip-pl-hint">{t.mode === "add" ? "The first day of that week you don't train." : "Takes the place of that week's first session."}</span>
+        <span className="ip-pl-hint">The first day of that week you don't train, so you don't lose a session. That week, your squat, press and hinge lifts do one set fewer when the test day covers them. If you train every day, the test day takes one session's place and its main lifts move into your other sessions.</span>
       </div>
 
       <div className="ip-pl-preview">

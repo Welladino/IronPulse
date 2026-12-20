@@ -224,12 +224,44 @@
 .ip-pl-addtile:disabled { border-style: solid; border-color: var(--line); cursor: default; opacity: .55; }
 
 /* Day buttons (track pop-up, move pop-up) */
-.ip-pl-daypick { display: flex; gap: 6px; flex-wrap: wrap; }
-.ip-pl-daypick button { min-width: 64px; height: 44px; padding: 0 8px; border-radius: var(--radius-sm); border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; display: grid; line-height: 1.15; place-content: center; }
-.ip-pl-daypick button small { font-size: 10px; font-weight: 600; color: var(--ink-faint); }
-.ip-pl-daypick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: var(--shadow-inset); }
-.ip-pl-daypick button[aria-pressed="true"] small { color: inherit; opacity: .7; }
+.ip-pl-daypick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ip-pl-daypick button { min-width: 0; height: 52px; padding: 0 6px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-1); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; display: grid; align-content: center; gap: 2px; line-height: 1.15; text-align: center; }
+.ip-pl-daypick button small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; font-weight: 600; color: var(--ink-faint); }
+.ip-pl-daypick button:hover:not(:disabled) { border-color: var(--line-strong); }
+.ip-pl-daypick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ip-pl-daypick button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.ip-pl-daypick button.is-other { background: var(--surface-2); color: var(--ink-muted); }
 .ip-pl-daypick button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Muscle focus card */
+.ip-pl-focusrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ip-pl-focusrow > span { font-size: 13px; font-weight: 700; color: var(--ink-muted); padding-top: 6px; }
+.ip-pl-focusswitch { display: flex; align-items: center; gap: var(--space-3); border-top: 1px solid var(--line); padding-top: 14px; }
+.ip-pl-focusswitch b { display: block; font-size: 15px; }
+.ip-pl-focusswitch span { display: block; font-size: 13px; color: var(--ink-faint); line-height: 1.45; }
+
+/* Muscle coverage card */
+/* Muscle coverage, on the page itself: a heading row, then a tile per muscle in a grid. */
+.ip-pl-covsec { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+.ip-pl-covsec-h { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.ip-pl-covsec-h h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.ip-pl-covsec-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.ip-pl-cov { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ip-pl-cov li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius-md); background: var(--card); border: 1px solid var(--line); }
+.ip-pl-cov li.is-gap { border-color: color-mix(in srgb, var(--ember) 45%, var(--line)); }
+.ip-pl-cov-name { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; min-width: 0; }
+.ip-pl-cov-bar { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.ip-pl-cov-bar i { display: block; height: 100%; border-radius: inherit; background: var(--success); }
+.ip-pl-cov li.is-gap .ip-pl-cov-bar i { background: var(--ember); }
+.ip-pl-cov-n { font-size: 13px; font-weight: 800; text-align: right; }
+.ip-pl-cov-sub { grid-column: 1 / -1; font-size: 12px; color: var(--ink-faint); }
+.ip-pl-cov-more { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
+.ip-pl-cov-more svg { width: 14px; height: 14px; transition: transform 160ms; }
+
+/* Why this exercise, order warnings, How we built your plan */
+.ip-pl-movewhy { border-top: 1px solid var(--line); padding-top: 14px; }
+.ip-pl-orderwarn { padding: 12px 14px 0; }
+.ip-why-open svg { transform: rotate(180deg); }
 
 /* Stepper */
 .ip-pl-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); overflow: hidden; background: var(--card); }
@@ -239,15 +271,9 @@
 .ip-pl-stepper button:disabled { opacity: .35; cursor: not-allowed; }
 .ip-pl-stepper output { min-width: 84px; padding: 0 6px; text-align: center; font-weight: 700; font-size: 14px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); height: 42px; display: grid; place-items: center; }
 
-/* Preview + disclosure in the track pop-up */
+/* Preview in the track pop-up */
 .ip-pl-preview { border-left: 4px solid var(--volt-edge); background: var(--volt-soft); padding: 12px 14px; border-radius: var(--radius-sharp); font-size: 14px; line-height: 1.5; }
 .ip-pl-preview b { display: block; margin-bottom: 4px; }
-.ip-pl-more { border: 1px solid var(--line); border-radius: var(--radius-sharp); }
-.ip-pl-more > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 0; background: var(--surface-1); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 14px; text-align: left; }
-.ip-pl-more > button span { font-weight: 500; color: var(--ink-faint); font-size: 13px; }
-.ip-pl-more > button svg { width: 16px; height: 16px; flex: none; transition: transform 160ms; }
-.ip-pl-more.is-open > button svg { transform: rotate(180deg); }
-.ip-pl-more-body { padding: 14px; display: grid; gap: 14px; border-top: 1px solid var(--line); }
 .ip-pl-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ip-pl-linkbtn { border: 0; background: none; padding: 0; color: var(--ink-muted); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .ip-pl-linkbtn:hover { color: var(--ink); }
@@ -397,6 +423,12 @@
   .ip-pl-dgrid, .ip-pl-dsum { grid-template-columns: 92px repeat(7, minmax(0, 1fr)); column-gap: 4px; --dgrid-pad: 6px; }
   .ip-pl-dgrid-lbl .ip-pl-track-ic { display: none; }
   .ip-pl-dcell { height: 38px; }
+  .ip-pl-daypick { gap: 4px; }
+  .ip-pl-focusrow { grid-template-columns: 1fr; gap: 4px; }
+  .ip-pl-cov { grid-template-columns: minmax(0, 1fr); }
+  .ip-pl-focusrow > span { padding-top: 0; }
+  .ip-pl-daypick button { height: 48px; padding: 0 2px; font-size: 12px; }
+  .ip-pl-daypick button small { font-size: 9px; }
   .ip-pl-phtabs { grid-template-columns: 1fr 1fr !important; }
   .ip-mv-ba { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); font-size: 10px; }
 }
@@ -458,6 +490,14 @@
 button.ip-pl-cal-c { border: 0; font: inherit; font-weight: 800; cursor: pointer; transition: transform 120ms, filter 120ms; }
 button.ip-pl-cal-c:hover { filter: brightness(1.12); transform: translateY(-1px); }
 button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-offset: 2px; }
+/* A day with several sessions: one strip per session along the bottom, in its track's colour. */
+.ip-pl-cal-parts { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; gap: 2px; }
+.ip-pl-cal-parts i { flex: 1; height: 4px; border-radius: 2px; background: var(--bg); }
+.ip-pl-cal-parts i.is-c { background: var(--blue); }
+.ip-pl-cal-parts i.is-y { background: #8a5cd0; }
+.ip-pl-cal-parts i.is-m { background: var(--success); }
+.ip-pl-cal-parts i.is-t { background: var(--volt); }
+.ip-pl-cal-c.is-test .ip-pl-cal-parts i.is-t { background: var(--on-volt); }
 /* The day pop-up's list of movements or tests. */
 .ip-pl-calday { display: grid; gap: 6px; }
 .ip-pl-calday ul { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--radius-md, 12px); overflow: hidden; }
@@ -489,3 +529,20 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-restart { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-muted); list-style: disc; }
 .ip-pl-restart li::marker { color: var(--ink); }
 .ip-pl-restart b { color: var(--ink); }
+
+/* Track pop-up: gym or no gym for each of the track's own days. */
+.ip-pl-where { display: grid; gap: 8px; }
+.ip-pl-where-row { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: var(--space-3); min-height: 40px; }
+.ip-pl-where-row b { font-size: 14px; }
+
+/* Calendar: no-gym days (dashed outline, hatched strip) and the session legend under the grid. */
+.ip-pl-cal-c.is-away { outline: 2px dashed var(--blue); outline-offset: -4px; }
+.ip-pl-cal-parts i.is-away { background-image: repeating-linear-gradient(90deg, transparent 0 3px, var(--ink) 3px 5px); }
+.ip-pl-legend-sess { margin-top: var(--space-3); }
+.ip-pl-legend .is-strip { height: 4px; width: 16px; border-radius: 2px; vertical-align: 2px; background: var(--ink); }
+.ip-pl-legend .is-strip.is-c { background: var(--blue); }
+.ip-pl-legend .is-strip.is-y { background: #8a5cd0; }
+.ip-pl-legend .is-strip.is-m { background: var(--success); }
+.ip-pl-legend .is-away { border: 2px dashed var(--blue); background: transparent; }
+.ip-pl-legend-sess .ip-pl-hint { font-size: 12px; }
+.ip-pl-cal-demo { margin-top: var(--space-3); }

@@ -102,6 +102,13 @@ export function freestyleSession(week: number, phaseName: string): ActiveSession
   };
 }
 
+/** Start the clock on a session opened to plan: from now, not from when it was opened. */
+export function startClock(sess: ActiveSession): ActiveSession {
+  if (!sess.planning) return sess;
+  const { planning: _p, ...rest } = sess;
+  return { ...rest, startedAt: new Date().toISOString() };
+}
+
 /** Gym crowded: skip (or stop skipping) a piece of gear for this session. */
 export function toggleExcluded(sess: ActiveSession, token: string): ActiveSession {
   const curr = sess.excludedEquipmentToday ?? [];

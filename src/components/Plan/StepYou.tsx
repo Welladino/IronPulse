@@ -7,6 +7,7 @@ import { EQUIPMENT_OPTIONS, EXPERIENCE_OPTIONS, GOAL_OPTIONS, QUICK_INJURIES } f
 import { Button, IconButton, Modal, MultiSelect, SegmentedControl, Select, TextField } from "../ui";
 import { PlanCard, Switch } from "./parts";
 import { BodyCard, MovementCard } from "./BodyCards";
+import { FocusCard } from "./FocusCard";
 
 const SEVERITY = [
   { value: "Mild" as InjurySeverity, label: "Mild", hint: "Twinges now and then" },
@@ -76,6 +77,8 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
         )}
         <p className="ip-pl-hint">The routine only uses this gear. On a busy day, “Gym crowded” on the Workout page skips gear for that session only.</p>
       </PlanCard>
+
+      <FocusCard profile={profile} onUpdate={onUpdate} />
 
       <PlanCard
         icon={HeartPulse} title="Injuries and limits"

@@ -11,7 +11,9 @@ import {
 } from "../types";
 import { formatMuscleName, getCandidateExercisesForAI } from "../lib/exerciseDb";
 import { ExerciseThumb } from "./ExerciseThumb";
-import { Button, Chip, Modal } from "./ui";
+import { Button, Chip, Modal, Tag } from "./ui";
+import { ReasonList } from "./Reasons";
+import { swapImpact } from "../lib/swapImpact";
 
 interface SwapExerciseModalProps {
   targetExercise: SessionExercise | null;
@@ -192,6 +194,8 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
           <span className="ip-label">Safe swaps</span>
           {substitutes.map((sub, i) => {
             const dbItem = findDbItem(sub.exerciseId, sub.exerciseName);
+            const current = exerciseMap.get(targetExercise.exerciseId);
+            const impact = dbItem && current ? swapImpact(current, dbItem) : null;
             return (
               <div key={`${sub.exerciseId}_${i}`} className="ip-pick-card">
                 <div className="ip-pick">
@@ -206,6 +210,15 @@ export const SwapExerciseModal: React.FC<SwapExerciseModalProps> = ({
                   </div>
                 </div>
                 <p>{sub.explanation}</p>
+                {impact && (
+                  <details className="ip-swap-impact">
+                    <summary>
+                      <Tag size="sm" tone={impact.match === "same" ? "ready" : impact.match === "close" ? "info" : "recover"}>{impact.headline}</Tag>
+                      <span>What changes</span>
+                    </summary>
+                    <ReasonList compact reasons={impact.reasons} />
+                  </details>
+                )}
                 <div className="ip-pick-actions">
                   {dbItem && (
                     <Button size="sm" variant="ghost" icon={Info} onClick={() => onOpenDemo(dbItem)}>Form demo</Button>

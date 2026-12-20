@@ -24,6 +24,19 @@ export const PROFILES: Record<string, () => UserProfile> = {
       { id: "inj_knee", area: "Left knee", severity: "Moderate", notes: "Aches on deep squats.", active: true },
       { id: "inj_ankle", area: "Right ankle", severity: "Moderate", notes: "Old sprain, still tight.", active: true },
     ]),
+  /** The big plan with tracks sharing days: cardio and yoga on the first strength day, so that day has three
+   *  separate sessions, and yoga's second day on its own. */
+  shared: () => {
+    const p = PROFILES.big();
+    const tracks = p.quarterPlan.tracks ?? [];
+    const first = tracks.find((t) => t.type === "Strength & Conditioning")?.days?.[0] ?? 0;
+    p.quarterPlan.tracks = tracks.map((t) =>
+      t.type === "Stamina & Cardio" && t.scheduleMode === "dedicated_days" ? { ...t, days: [first], daysPerWeek: 1 }
+      : t.type === "Yoga & Flexibility" && t.scheduleMode === "dedicated_days" ? { ...t, days: [first, 5], daysPerWeek: 2, awayDays: [5] }
+      : t);
+    p.quarterPlan = syncPhases(p.quarterPlan);
+    return p;
+  },
   /** A small plan: hypertrophy only, strength 3 days plus the add-ons. For comparison. */
   small: () => build("Test small", ["Hypertrophy"]),
 };

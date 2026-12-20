@@ -1,6 +1,6 @@
 /* Day preview: session popup. Plan, recovery, this week and last time. Styles: ./Workout.css. */
 import React, { useMemo } from "react";
-import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, ListOrdered, PersonStanding, Watch } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, Lightbulb, ListOrdered, PersonStanding, Watch } from "lucide-react";
 import { ExerciseDBItem, HealthData, LoggedWorkout, RoutineDay, WeightUnit } from "../../types";
 import { watchReadiness } from "../../lib/health";
 import { lengthUnit } from "../../lib/body";
@@ -23,6 +23,8 @@ import {
 import { ExerciseThumb } from "../ExerciseThumb";
 import { SectionNav, Tag, TermText, cx } from "../ui";
 import { setText } from "../../lib/timedSets";
+import type { Reason } from "../../lib/rationale";
+import { ReasonList, TermLine } from "../Reasons";
 
 /** Muscles too small to be worth a weekly bar of their own. */
 const MINOR = new Set(["forearms", "neck", "abductors", "adductors", "traps"]);
@@ -48,7 +50,10 @@ export function DayPreviewPanel({
   pickedAt,
   otherWeek,
   firstWeekday = 0,
+  reasonsFor,
 }: {
+  /** Why each movement is in the day, in its place, with its sets, reps and rest (lib/rationale.ts). */
+  reasonsFor?: (index: number) => Reason[];
   /** null for Freestyle. */
   day: RoutineDay | null;
   dayKey: string;
@@ -117,6 +122,7 @@ export function DayPreviewPanel({
 
   const sections = [
     ...(day ? [{ id: "wk-plan", label: "Plan", icon: ListOrdered }] : []),
+    ...(day && reasonsFor && day.exercises.length ? [{ id: "wk-why", label: "Why", icon: Lightbulb }] : []),
     { id: "wk-ready", label: "Ready?", icon: PersonStanding },
     { id: "wk-week", label: "This week", icon: CalendarDays },
     ...(day ? [{ id: "wk-last", label: "Last time", icon: Clock }] : []),
@@ -187,6 +193,22 @@ export function DayPreviewPanel({
           </div>
         </section>
       )}
+
+      {day && reasonsFor && day.exercises.length > 0 && !day.exercises.some((pe) => pe.testId) && (() => {
+        const all = day.exercises.map((_, i) => reasonsFor(i));
+        return (
+          <section id="wk-why" className="ip-wk-sec ip-secnav-target">
+            <div className="ip-wk-sec-h"><h3>Why the day is built this way</h3></div>
+            {day.exercises.map((pe, i) => (
+              <div key={pe.uid} className="ip-why-sec">
+                <h4>{i + 1}. {pe.exerciseName}</h4>
+                <ReasonList compact terms={false} reasons={all[i]} />
+              </div>
+            ))}
+            <TermLine reasons={all.flat()} />
+          </section>
+        );
+      })()}
 
       <div className="ip-wk-duo">
         <section id="wk-ready" className="ip-wk-sec ip-secnav-target">

@@ -238,7 +238,10 @@ export function FormDemoPanel({
   headAction,
   steps: ownSteps,
   videoQuery,
+  why,
 }: {
+  /** "Why this exercise, and why these numbers", for a movement from the plan. */
+  why?: React.ReactNode;
   exercise?: ExerciseDBItem;
   name: string;
   position: string;
@@ -262,7 +265,7 @@ export function FormDemoPanel({
     ["Equipment", exercise?.equipment],
   ].filter(([, v]) => v) as [string, string][];
   const phone = useIsPhone();
-  const [tab, setTab] = useState<"steps" | "muscles" | "form" | "video">("steps");
+  const [tab, setTab] = useState<"steps" | "why" | "muscles" | "form" | "video">("steps");
   const videoUrl = videoQuery ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
   const stepsSec = (
     <section className="ip-wk-sec">
@@ -314,10 +317,11 @@ export function FormDemoPanel({
             label="Form demo section"
             value={tab}
             onChange={setTab}
-            options={[{ value: "steps", label: "Steps" }, { value: "muscles", label: "Muscles" }, ...(yourForm ? [{ value: "form" as const, label: "Your form" }] : []), { value: "video", label: "Video" }]}
+            options={[{ value: "steps", label: "Steps" }, ...(why ? [{ value: "why" as const, label: "Why" }] : []), { value: "muscles", label: "Muscles" }, ...(yourForm ? [{ value: "form" as const, label: "Your form" }] : []), { value: "video", label: "Video" }]}
           />
         </div>
         {tab === "steps" && stepsSec}
+        {tab === "why" && why && <section className="ip-wk-sec">{why}</section>}
         {tab === "muscles" && musclesSec}
         {tab === "form" && yourForm && <section className="ip-wk-sec">{yourForm}</section>}
         {tab === "video" && (
@@ -354,6 +358,7 @@ export function FormDemoPanel({
           <div className="ip-wk-cue"><ChevronDown aria-hidden />Scroll for steps and muscles</div>
         )}
       </div>
+      {why && <section className="ip-wk-sec">{why}</section>}
       {yourForm && <section className="ip-wk-sec">{yourForm}</section>}
       {stepsSec}
       {primary.length > 0 && musclesSec}

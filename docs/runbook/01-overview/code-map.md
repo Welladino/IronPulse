@@ -26,7 +26,13 @@ Where to look for what. Stack: React 19, Vite 8, TypeScript, Tailwind v4 (its re
 | `lib/sync.ts`, `lib/useSheetSync.ts` | Keeping the device and the sheet in step. |
 | `lib/exerciseDb.ts` | Loading and caching the exercise library and yoga poses, and choosing candidates for the AI. |
 | `lib/exerciseTags.ts` | Tags for every movement (family, staple or not, joints, reps or time, role), from rules and hand-picked lists. `npm run tags:report` writes them all to a CSV. |
-| `lib/routinePick.ts` | The filtered list of movements offered to the routine AI (equipment, level, injuries, a set number per family). |
+| `lib/routinePick.ts` | The filtered list of movements offered to the routine AI (equipment, level, injuries, a set number per family, extra movements for priority and stability muscles). |
+| `lib/muscles.ts` | 22 finer muscles (side delts, rotator cuff, glute medius…) and how each movement works them: direct, indirect or as a stabiliser. `npm run muscles:report` writes them all to a CSV. |
+| `lib/coverage.ts` | Muscle focus (`focusOf`, `priorityMuscles`), weekly sets per muscle across every track, gaps against targets, and muscles worked hard on back-to-back days. |
+| `lib/rationale.ts` | Why the plan, a day's order and each movement's sets, reps and rest look the way they do, each reason tied to a glossary term. |
+| `lib/swapImpact.ts` | What a swap changes: muscles, movement pattern, loading, stability. |
+| `components/Reasons.tsx` | Shows a list of reasons, with links to the glossary terms behind them. |
+| `lib/routineCheck.ts` | Checks the AI's routine against the setup and fixes it: weekdays, equipment, the same movement twice in a day, where rehab work goes. |
 | `lib/rotation.ts` | The weekly rotation: slots, and which movement fills each slot in each week. |
 | `ai/coachPlan.ts` | The built plan as text for the coach: this week by day and date, and all 12 weeks. |
 | `components/AiProviderSection.tsx` | Settings → AI provider: Google AI Studio or OpenRouter, greyed out without a key. |

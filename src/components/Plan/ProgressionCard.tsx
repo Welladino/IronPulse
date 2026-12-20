@@ -3,8 +3,8 @@ import { useState } from "react";
 import { ChartNoAxesCombined, Plus, Sparkles, X } from "lucide-react";
 import { PhaseDraft, Progression, ProgressionMode, UserProfile } from "../../types";
 import {
-  PROGRESSIONS, SPLIT_OPTIONS, draftWeeks, mainSplitOf, phaseClass, progressionDrafts, progressionOf,
-  requestProgression, syncPhases } from "../../lib/plan";
+  MAX_PHASES, PROGRESSIONS, SPLIT_OPTIONS, draftWeeks, phaseClass, progressionDrafts, progressionOf,
+  requestProgression, strengthSplitsOf, syncPhases } from "../../lib/plan";
 import { Button, Select, Tag, useToast } from "../ui";
 import { PlanCard, Switch } from "./parts";
 import { PhaseBar, Stepper, type Update } from "./trackParts";
@@ -21,7 +21,8 @@ const AI_EXAMPLES = [
 export function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUpdate: Update }) {
   const qp = profile.quarterPlan;
   const prog = progressionOf(qp);
-  const split = mainSplitOf(qp.tracks ?? []);
+  const splits = strengthSplitsOf(qp.tracks ?? []);
+  const split = splits[0];
   const toast = useToast();
   const [ask, setAsk] = useState(prog.aiPrompt ?? "");
   const [asking, setAsking] = useState(false);
@@ -33,7 +34,7 @@ export function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUp
 
   const pick = (mode: ProgressionMode) => {
     if (mode === prog.mode) return;
-    if (mode === "custom") setProg({ mode, phases: prog.phases?.length ? prog.phases : progressionDrafts(prog, split) });
+    if (mode === "custom") setProg({ mode, phases: prog.phases?.length ? prog.phases : progressionDrafts(prog, splits) });
     else if (mode === "ai") setProg({ ...prog, mode, phases: prog.mode === "ai" ? prog.phases : undefined }, !!prog.phases?.length);
     else setProg({ mode });
   };
@@ -60,20 +61,21 @@ export function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUp
     toast({ title: edit ? "Opened in Custom" : "Using the AI's plan", body: "Rebuild your routine to match.", tone: "success" });
   };
 
+  // A phase picks from the splits chosen on the strength track; that is the one place to choose them.
   const splitOptions = (current: string) => {
-    const base = SPLIT_OPTIONS.map((o) => ({ value: o.value as string, label: o.label }));
-    return base.some((o) => o.value === current) ? base : [{ value: current, label: current }, ...base];
+    const base = splits.map((s) => ({ value: s, label: SPLIT_OPTIONS.find((o) => o.value === s)?.label ?? s }));
+    return base.some((o) => o.value === current) ? base : [{ value: current, label: `${current} (not on your track)` }, ...base];
   };
 
   return (
-    <PlanCard icon={ChartNoAxesCombined} title="Choose your 12 weeks progress" sub={`${qp.phases.length} phases · ${split}`}>
+    <PlanCard icon={ChartNoAxesCombined} title="Choose your 12 weeks progress" sub={`${qp.phases.length} phases · ${splits.join(", ")}`}>
       <div className="ip-pl-pgrid">
         {PROGRESSIONS.map((o) => {
           const on = prog.mode === o.mode;
           const drafts =
-            o.mode === "custom" ? (prog.mode === "custom" ? custom : progressionDrafts(prog, split))
+            o.mode === "custom" ? (prog.mode === "custom" ? custom : progressionDrafts(prog, splits))
             : o.mode === "ai" ? (prog.mode === "ai" ? prog.phases ?? [] : [])
-            : progressionDrafts({ mode: o.mode }, split);
+            : progressionDrafts({ mode: o.mode }, splits);
           return (
             <button key={o.mode} type="button" className="ip-pl-rollopt" aria-pressed={on} onClick={() => pick(o.mode)}>
               <span className="ip-pl-rollopt-t"><span className="ip-pl-radio" /><b>{o.name}</b>{o.tag && <Tag tone="volt" size="sm">{o.tag}</Tag>}</span>
@@ -107,10 +109,11 @@ export function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUp
             );
           })}
           <div className="ip-pl-peditor-f">
-            <Button size="sm" icon={Plus} disabled={custom.length >= 8} onClick={() => setCustom([...custom, { name: `Phase ${custom.length + 1}`, weeks: Math.max(1, 12 - total), split, light: false }])}>Add phase</Button>
+            <Button size="sm" icon={Plus} disabled={custom.length >= MAX_PHASES} onClick={() => setCustom([...custom, { name: `Phase ${custom.length + 1}`, weeks: Math.max(1, 12 - total), split, light: false }])}>Add phase</Button>
             <span className="ip-pl-grow" />
             <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => pick("ai")}>Ask the AI instead</Button>
           </div>
+          <p className="ip-pl-hint">Each phase uses one of the splits on your Strength track. To use another split, add it there.</p>
         </div>
       )}
       {prog.mode === "custom" && total !== 12 && (

@@ -268,21 +268,113 @@ export function testRoutineDay(plan: TestDayPlan, weekday: number): RoutineDay {
   return { id: TEST_DAY_ID, dayName: `Test day · ${plan.focus}`, focus: plan.why ?? `${plan.focus} tests, compared with the last time you did each one`, exercises, weekday };
 }
 
-/** A week's days with its test day: in place of the first session, or on the first spare weekday. */
+/** The track a day mostly serves, from its main movements (the AI marks each with its track). */
+const dayTrack = (d: RoutineDay) => {
+  const n = new Map<string, number>();
+  for (const e of d.exercises) if ((e.section ?? "main") === "main" && e.track) n.set(e.track, (n.get(e.track) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+};
+
+/**
+ * The session a test day takes the place of: the earliest one of the track with the most sessions that week, so
+ * the track that loses a day still has others to carry its work.
+ */
+function sessionToReplace(sorted: RoutineDay[]): RoutineDay {
+  const count = new Map<string, number>();
+  for (const d of sorted) count.set(dayTrack(d), (count.get(dayTrack(d)) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return sorted.find((d) => count.get(dayTrack(d)) === most) ?? sorted[0];
+}
+
+/**
+ * The week's other sessions, with the replaced session's main lifts (its first two compound lifts) shared out
+ * among the sessions of the same track, one set fewer, so that week still trains what the lost session did.
+ */
+export function rebalance(replaced: RoutineDay, others: RoutineDay[]): RoutineDay[] {
+  const track = dayTrack(replaced);
+  const same = others.filter((d) => dayTrack(d) === track && d.exercises.some((e) => (e.section ?? "main") === "main"));
+  if (!same.length) return others;
+  const lifts = replaced.exercises.filter((e) => (e.section ?? "main") === "main" && e.block === "Compound").slice(0, 2);
+  const out = new Map(others.map((d) => [d.id, d]));
+  for (const lift of lifts) {
+    const target = same
+      .map((d) => out.get(d.id)!)
+      .filter((d) => !d.exercises.some((e) => e.exerciseId === lift.exerciseId))
+      .sort((a, b) => a.exercises.length - b.exercises.length)[0];
+    if (!target) continue;
+    const moved: PlannedExercise = {
+      ...lift,
+      uid: `${lift.uid}_moved`,
+      targetSets: Math.max(2, lift.targetSets - 1),
+      notes: `Moved from ${replaced.dayName} for the test day`,
+      section: "main",
+    };
+    // After the day's own main lifts, before its smaller work.
+    const at = target.exercises.findIndex((e) => (e.section ?? "main") === "main" && e.block !== "Compound");
+    const list = [...target.exercises];
+    list.splice(at < 0 ? list.filter((e) => e.section !== "finisher").length : at, 0, moved);
+    out.set(target.id, { ...target, exercises: list });
+  }
+  return others.map((d) => out.get(d.id)!);
+}
+
+/** The movement families each strength test works hard (from lib/exerciseTags.ts). */
+const TEST_FAMILIES: Record<string, string[]> = { squat5: ["squat"], press5: ["h-push", "v-push"], hinge5: ["hinge"] };
+
+/** A lift's movement family: its rotation slot's, or a quick guess from its name for the main barbell patterns. */
+function familyGuess(e: PlannedExercise): string {
+  if (e.slot?.family) return e.slot.family;
+  const n = e.exerciseName;
+  if (/deadlift|good morning|romanian|hip thrust/i.test(n)) return "hinge";
+  if (/lunge|split squat|step.?up/i.test(n)) return "lunge";
+  if (/squat|leg press|hack/i.test(n)) return "squat";
+  if (/overhead press|military press|shoulder press|push press|arnold/i.test(n)) return "v-push";
+  if (/press|push-?up|\bdips?\b/i.test(n)) return "h-push";
+  return "";
+}
+
+/**
+ * The week's sessions around a test day: compound lifts that a strength test already works hard (squat, press,
+ * hinge) do one set fewer that week (never under 2), so the test adds to the week without piling on.
+ */
+export function lightenForTests(days: RoutineDay[], tests: string[]): RoutineDay[] {
+  const families = new Set(tests.flatMap((id) => TEST_FAMILIES[id] ?? []));
+  if (!families.size) return days;
+  return days.map((d) => ({
+    ...d,
+    exercises: d.exercises.map((e) =>
+      (e.section ?? "main") === "main" && e.block === "Compound" && !e.testId && e.targetSets > 2 && families.has(familyGuess(e))
+        ? { ...e, targetSets: e.targetSets - 1, notes: [e.notes, "One set fewer this week: the test day works this lift hard"].filter(Boolean).join(". ") }
+        : e,
+    ),
+  }));
+}
+
+/**
+ * A week's days with its test day. The test goes on the first weekday you don't train, so no session is lost, and
+ * the other sessions are lightened where the tests overlap them (lightenForTests). Only when every weekday has a
+ * session does the test take one's place (sessionToReplace), with that session's main lifts moved into the others
+ * (rebalance).
+ */
 export function withTestDay(qp: QuarterPlanConfig, days: RoutineDay[], weekdays: Record<string, number>, week: number): RoutineDay[] {
   const t = qp.testing;
   if (!t?.enabled || !testWeeks(qp).includes(week)) return days;
   const { plan } = testPlanFor(qp, week);
-  const sorted = [...days].sort((a, b) => (weekdays[a.id] ?? 0) - (weekdays[b.id] ?? 0));
-  if (t.mode === "replace" && sorted.length) {
-    const first = sorted[0];
-    return days.map((d) => (d.id === first.id ? testRoutineDay(plan, weekdays[first.id] ?? 0) : d));
-  }
   const used = new Set(days.map((d) => weekdays[d.id]));
-  const free = [0, 1, 2, 3, 4, 5, 6].find((w) => !used.has(w)) ?? 6;
-  const at = days.findIndex((d) => (weekdays[d.id] ?? 0) > free);
-  const test = testRoutineDay(plan, free);
-  return at < 0 ? [...days, test] : [...days.slice(0, at), test, ...days.slice(at)];
+  const free = [0, 1, 2, 3, 4, 5, 6].find((w) => !used.has(w));
+  if (free === undefined && days.length) {
+    const sorted = [...days].sort((a, b) => (weekdays[a.id] ?? 0) - (weekdays[b.id] ?? 0));
+    const out = sessionToReplace(sorted);
+    const kept = rebalance(out, days.filter((d) => d.id !== out.id));
+    const test = testRoutineDay(plan, weekdays[out.id] ?? 0);
+    const at = days.findIndex((d) => d.id === out.id);
+    return [...kept.slice(0, at), test, ...kept.slice(at)];
+  }
+  const day = free ?? 0;
+  const kept = lightenForTests(days, plan.tests);
+  const at = kept.findIndex((d) => (weekdays[d.id] ?? 0) > day);
+  const test = testRoutineDay(plan, day);
+  return at < 0 ? [...kept, test] : [...kept.slice(0, at), test, ...kept.slice(at)];
 }
 
 /* ---------- Saving a test day ---------- */

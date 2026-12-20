@@ -1,8 +1,9 @@
 /* Runs the app's AI code in Node the same way the browser does, with one change: instead of posting to the user's
- * deployed Apps Script, the "ai" request goes to apps-script/Code.gs loaded here, whose ai_() calls Gemini for real.
- * So a run covers: the app's prompt → the script's Gemini call (same model, limits and settings) → the app's parsing.
+ * deployed Apps Script, the "ai" request goes to apps-script/Code.gs loaded here, whose ai_() calls the AI for real.
+ * So a run covers: the app's prompt → the script's AI call (same limits and settings) → the app's parsing.
  *
- * Needs GEMINI_API_KEY in .env (optional GEMINI_MODEL). The key is only sent to Gemini, in a header, never logged. */
+ * Tests use DeepSeek through OpenRouter (TEST_MODEL), not Gemini. Needs OPENROUTER_API_KEY in .env (optional
+ * OPENROUTER_MODEL to try another model). The key is only sent to OpenRouter, in a header, never logged. */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -38,16 +39,16 @@ g.window = Object.assign(new EventTarget(), { setTimeout, clearTimeout, setInter
 (g.sessionStorage as MemoryStorage).setItem("ironpulse_session", "integration-test-session");
 
 // ---------- apps-script/Code.gs, loaded as-is ----------
-/** The raw Gemini reply of the most recent call, for the report (finishReason, token counts, time). */
+/** The raw AI reply of the most recent call, for the report (finishReason, token counts, time). */
 export type GeminiCall = { status: number; ms: number; finishReason?: string; usage?: Record<string, number>; model: string; requestChars: number; raw: unknown };
 export const calls: GeminiCall[] = [];
 
+/** The model the AI tests run on: DeepSeek V4.1 Flash, the one the setup page suggests. */
+export const TEST_MODEL = process.env.OPENROUTER_MODEL || "deepseek/deepseek-v4.1-flash-1214";
+
 function scriptProps() {
-  const props: Record<string, string | undefined> = {
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_MODEL: process.env.GEMINI_MODEL || undefined,
-    // With an OpenRouter key in .env, the script uses OpenRouter, as it would in a sheet.
-    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || undefined, OPENROUTER_MODEL: process.env.OPENROUTER_MODEL || undefined,
-  };
+  // Only the OpenRouter key is given to the script, so it never falls back to Gemini.
+  const props: Record<string, string | undefined> = { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || undefined, OPENROUTER_MODEL: TEST_MODEL };
   return { getProperty: (k: string) => props[k] ?? null };
 }
 
@@ -107,8 +108,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 export function requireKey() {
-  if (!process.env.GEMINI_API_KEY) {
-    console.error("Add GEMINI_API_KEY to .env in the project root (see .env.example). Optional: GEMINI_MODEL.");
+  if (!process.env.OPENROUTER_API_KEY) {
+    console.error("Add OPENROUTER_API_KEY to .env in the project root (see .env.example). The tests run on DeepSeek through OpenRouter; OPENROUTER_MODEL is optional.");
     process.exit(2);
   }
 }

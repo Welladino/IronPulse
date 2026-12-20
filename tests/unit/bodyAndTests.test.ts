@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bodyFatNavy, bodyNumbers, buildNotes, estimated1RM, latestBody, waistToHeight } from "../../src/lib/body";
 import { TESTS, areaSummary, athleteNotes, compare, formatResult, hasResult, isLimited, latestMovement, nextTestWeek, parseTime, recordFromSession, testById, testWeeks, withTestDay, DEFAULT_TESTING, FALLBACK_TEST_DAYS, isTestDay, testHistory, testPlanFor } from "../../src/lib/testDay";
-import { sessionOffset } from "../../src/lib/plan";
+import { dayNumbers, dayOffset } from "../../src/lib/plan";
 import { createBlankProfile } from "../../src/lib/storage";
 import type { TestDayRecord } from "../../src/types";
 
@@ -96,7 +96,7 @@ describe("test days", () => {
     assert.deepEqual(m.results.toetouch, { pass: false });
   });
 
-  it("adds the test day on a spare day, or in place of the first session", () => {
+  it("adds the test day on a spare day, and only replaces a session when every day has one", () => {
     const p = createBlankProfile("T", 30, ["Strength"]);
     const day = (id: string) => ({ id, dayName: id, focus: "", exercises: [] });
     const days = [day("a"), day("b"), day("c")];
@@ -109,9 +109,11 @@ describe("test days", () => {
     assert.equal(added[1].exercises.length, FALLBACK_TEST_DAYS[1].tests.length);
     assert.ok(added[1].exercises.every((e) => e.testId));
     p.quarterPlan.testing.mode = "replace";
-    const replaced = withTestDay(p.quarterPlan, days, wd, 4);
-    assert.deepEqual(replaced.map((d) => d.id), ["test_day", "b", "c"]);
-    assert.ok(isTestDay(replaced[0]));
+    assert.deepEqual(withTestDay(p.quarterPlan, days, wd, 4).map((d) => d.id), ["a", "test_day", "b", "c"], "an old 'replace' setting still uses the spare day");
+    const week = [0, 1, 2, 3, 4, 5, 6].map((w) => day(`d${w}`));
+    const full = withTestDay(p.quarterPlan, week, Object.fromEntries(week.map((d, w) => [d.id, w])), 4);
+    assert.equal(full.length, 7, "every day trained: the test takes one session's place");
+    assert.ok(full.some(isTestDay));
   });
 
   it("saves a finished test session as a test day record", () => {
@@ -170,12 +172,19 @@ describe("test days", () => {
     assert.deepEqual(athleteNotes(p), []);
   });
 
-  it("numbers sessions across the quarter", () => {
+  it("numbers training days across the quarter", () => {
     const p = createBlankProfile("T");
     const day = (id: string) => ({ id, dayName: id, focus: "", exercises: [] });
     p.routineDays = [day("a"), day("b"), day("c")];
-    assert.equal(sessionOffset(p.quarterPlan, p.routineDays, 1), 0);
-    assert.equal(sessionOffset(p.quarterPlan, p.routineDays, 12), 33);
+    assert.equal(dayOffset(p.quarterPlan, p.routineDays, 1), 0);
+    assert.equal(dayOffset(p.quarterPlan, p.routineDays, 12), 33);
+  });
+
+  it("gives sessions on the same day one number", () => {
+    const p = createBlankProfile("T");
+    const day = (id: string, weekday: number) => ({ id, dayName: id, focus: "", exercises: [], weekday });
+    const n = dayNumbers(p.quarterPlan, [day("push", 0), day("cardio", 0), day("yoga", 0), day("pull", 2), day("legs", 4)], 10);
+    assert.deepEqual(n, { push: 11, cardio: 11, yoga: 11, pull: 12, legs: 13 });
   });
 });
 

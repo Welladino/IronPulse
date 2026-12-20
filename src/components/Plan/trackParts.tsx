@@ -24,7 +24,7 @@ export type Update = (fn: (p: UserProfile) => UserProfile, affectsRoutine?: bool
 export function summary(t: TrainingTrack, days: number[]) {
   if (!t.enabled) return "Off — not in your week";
   if (!hasOwnDays(t)) return `${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} every session`;
-  return days.length ? `${days.length} day${days.length === 1 ? "" : "s"}: ${dayList(days)}` : "No days picked yet";
+  return days.length ? `${days.length} day${days.length === 1 ? "" : "s"}: ${dayList(days)}${t.alsoEverySession && t.type !== "Strength & Conditioning" && t.type !== "Injury Rehab & Mobility" ? ` · ${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} on other days` : ""}${t.awayDays?.length ? ` · no gym ${dayList(t.awayDays.filter((d) => days.includes(d)))}` : ""}` : "No days picked yet";
 }
 
 /** A bar of the 12 weeks, one coloured segment per phase. */

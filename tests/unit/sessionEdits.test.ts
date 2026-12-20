@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ActiveSession, LoggedWorkout, RoutineDay } from "../../src/types";
 import {
-  addSet, freestyleSession, lastLogged, removeSet, sessionFromDay, setValue, toggleSet, withLoggedEntries,
+  addSet, freestyleSession, lastLogged, removeSet, sessionFromDay, setValue, startClock, toggleSet, withLoggedEntries,
 } from "../../src/components/Workout/sessionEdits";
 import { doneInWeek, restartQuarter } from "../../src/lib/plan";
 import { createBlankProfile } from "../../src/lib/storage";
@@ -20,6 +20,14 @@ const session = (): ActiveSession => ({
 } as ActiveSession);
 
 describe("session edits", () => {
+  it("a day opened to plan starts its clock only when started", () => {
+    const opened = { ...session(), planning: true, startedAt: "2026-01-01T10:00:00.000Z" };
+    const started = startClock(opened);
+    assert.equal(started.planning, undefined);
+    assert.ok(started.startedAt > opened.startedAt, "the clock starts now, not when the day was opened");
+    assert.equal(startClock(started), started, "starting twice changes nothing");
+  });
+
   it("ticking a set starts set rest, and the longer rest once the movement is done", () => {
     let s = session();
     const first = toggleSet(s, "a", "a1");

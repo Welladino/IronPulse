@@ -2,7 +2,7 @@
  * Returns null when the article has nothing to say about this profile. */
 import { PlanSubTab, UserProfile } from "../types";
 import { getPhaseForWeek } from "./storage";
-import { WEEKDAYS, mainSplitOf, trackDays } from "./plan";
+import { WEEKDAYS, hasOwnDays, isAddon, mainSplitOf, trackDays } from "./plan";
 import { watchReadiness } from "./health";
 
 export type AppLink = { tab: "plan"; sub: PlanSubTab } | { tab: "workout" } | { tab: "dashboard" };
@@ -19,8 +19,8 @@ export function inYourPlan(articleId: string, p: UserProfile): InYourPlan | null
   const split = mainSplitOf(qp.tracks ?? []).toLowerCase();
   const methods = (m: string) => tracks.filter((t) => t.trainingMethods.some((x) => x.toLowerCase().includes(m)));
   const sessionLine = (t: (typeof tracks)[number]) =>
-    t.scheduleMode === "daily_addon"
-      ? `adds ${t.addonMinutes ?? 10} minutes ${t.addonWhen === "finisher" ? "at the end of" : "to the start of"} every session`
+    isAddon(t)
+      ? `${hasOwnDays(t) ? `trains on ${days(map[t.id] ?? [])} and ` : ""}adds ${t.addonMinutes ?? 10} minutes ${t.addonWhen === "finisher" ? "at the end of" : "to the start of"} ${hasOwnDays(t) ? "your other sessions" : "every session"}`
       : `trains on ${days(map[t.id] ?? [])}`;
   const toTracks = { label: "Open Plan › Tracks", to: { tab: "plan", sub: "tracks" } as AppLink };
   const toCalendar = { label: "Open Plan › Calendar", to: { tab: "plan", sub: "calendar" } as AppLink };
@@ -52,7 +52,7 @@ export function inYourPlan(articleId: string, p: UserProfile): InYourPlan | null
       return { text: parts.join(" "), link: injuries.length ? { label: "Open Plan › Profile", to: { tab: "plan", sub: "you" } } : toTracks };
     }
     case "warm-up": {
-      const ts = tracks.filter((t) => t.scheduleMode === "daily_addon" && (t.addonWhen ?? "warmup") === "warmup");
+      const ts = tracks.filter((t) => isAddon(t) && (t.addonWhen ?? "warmup") === "warmup");
       if (!ts.length) return null;
       return { text: `Your warm-up includes ${list(ts.map((t) => `${t.addonMinutes ?? 10} min of ${t.name}`))}, before the main lifts.`, link: toTracks };
     }

@@ -57,7 +57,7 @@ describe("routine catalogue", () => {
 
   it("marks staples and timed movements in the prompt", () => {
     const text = String(routinePrompt({ candidateExercises: candidates }).contents);
-    assert.match(text, /\| Plank \| abdominals \| body only \| staple, timed/);
+    assert.match(text, /\| Plank \| Abs \| body only \| staple, timed/);
     assert.match(text, /## Hinge \(block: Compound\)/);
   });
 
@@ -65,7 +65,7 @@ describe("routine catalogue", () => {
     const text = String(routinePrompt({ candidateExercises: candidates }).contents);
     assert.ok(text.includes(`${catalogue.length} movements`));
     const legPress = catalogue.findIndex((c) => c.name === "Leg Press") + 1;
-    assert.ok(text.includes(`\n${legPress} | Leg Press | quadriceps | machine | staple`));
+    assert.ok(text.includes(`\n${legPress} | Leg Press | Quads | machine | staple`));
   });
 
   it("maps numbers, ids and names back to real movements", () => {

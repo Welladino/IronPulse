@@ -49,6 +49,8 @@ export type TrainingMethod =
   | "Drop Sets & Finishers"
   | "HIIT & Zone 2 Cardio";
 
+export type TrackStyle = "Zone 2 base" | "Intervals" | "Mixed cardio" | "Circuits" | "Flow" | "Slow holds" | "Mobility drills" | "Mixed yoga";
+
 export type TrainingTrackType =
   | "Strength & Conditioning"
   | "Yoga & Flexibility"
@@ -67,12 +69,20 @@ export interface TrainingTrack {
   goals: FitnessGoal[];
   splitStyles: SplitStyle[];
   trainingMethods: TrainingMethod[];
+  /** What a cardio or yoga track's sessions are built around (styleOptionsFor in lib/plan.ts). Strength uses
+   *  splitStyles; rehab has none, its body areas come from the injuries. */
+  styles?: TrackStyle[];
   notes?: string;
   /** Weekdays this track trains on (0 = Monday … 6 = Sunday), for tracks with their own days. */
   days?: number[];
-  /** For every-session tracks: before or after the main work, and for how long. */
+  /** For every-session tracks, and own-days tracks with alsoEverySession: before or after the main work, and for how long. */
   addonWhen?: "warmup" | "finisher";
   addonMinutes?: number;
+  /** A cardio or yoga track with its own days that is also a warm-up or finisher in the other sessions (not on its own days). */
+  alsoEverySession?: boolean;
+  /** Which of its own days a cardio, yoga or rehab track does away from the gym: bodyweight, bands, running or skipping.
+   *  Ignored on days with a lifting session, which are at the gym. */
+  awayDays?: number[];
 }
 
 export type EquipmentOption =
@@ -165,6 +175,8 @@ export interface RoutineDay {
   exercises: PlannedExercise[];
   /** Weekday it lands on (0 = Monday … 6 = Sunday). */
   weekday?: number;
+  /** The own-days track this session is for. Tracks that share a weekday get a session each. */
+  track?: string;
 }
 
 export interface QuarterPhase {
@@ -215,7 +227,8 @@ export interface TestingPlan {
   enabled: boolean;
   /** "phase": the first week of each phase. "monthly": weeks 1, 5 and 9. */
   when: "phase" | "monthly";
-  /** "add": on a spare day. "replace": instead of the week's first session. */
+  /** Kept for old saves. Test days always go on a spare day now, and take a session's place only when every
+   *  weekday has one (withTestDay in lib/testDay.ts). */
   mode: "add" | "replace";
   /** The AI's plan for each test week, by week number. A week without one uses a default focus. */
   days?: Record<string, TestDayPlan>;
@@ -305,6 +318,8 @@ export interface ActiveSession {
   weekNumber?: number;
   phaseName?: string;
   startedAt: string;
+  /** Opened to look over and rearrange before training: the clock hasn't started (startClock in Workout/sessionEdits). */
+  planning?: boolean;
   excludedEquipmentToday?: string[];
   exercises: SessionExercise[];
 }
@@ -384,6 +399,19 @@ export interface UserProfile {
   testDays?: TestDayRecord[];
   /** Movement checks done on their own from the Profile step (test days also check movement). */
   movement?: { date: string; results: Record<string, TestResult> };
+  /** Which muscles get extra work, and whether to include stability work (lib/coverage.ts). */
+  muscleFocus?: MuscleFocus;
+}
+
+/** balanced: every area alike. upper / lower: more work for that half. custom: only the muscles picked. */
+export type MuscleEmphasis = "balanced" | "upper" | "lower" | "custom";
+
+export interface MuscleFocus {
+  emphasis: MuscleEmphasis;
+  /** Muscles to give extra work, by id from lib/muscles.ts (e.g. "glute-med", "rotator-cuff"). */
+  muscles: string[];
+  /** A little work each week for the small muscles that steady the joints. On by default. */
+  stability: boolean;
 }
 
 /* ---------- Body check ---------- */

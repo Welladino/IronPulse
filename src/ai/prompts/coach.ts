@@ -1,5 +1,6 @@
 /* Coach chat: answers with the athlete's profile, plan and recent sessions in mind. */
 import { ChatMessage, LoggedWorkout, QuarterPlanConfig, RoutineDay } from "../../types";
+import { GLOSSARY } from "../../lib/glossary";
 import { AiRequest, InjuryInput } from "../types";
 import { setText } from "../../lib/timedSets";
 
@@ -47,6 +48,9 @@ export function coachPrompt({ message, history, context }: CoachInput): AiReques
 
   const system = `You are IronPulse AI Coach, a knowledgeable, pragmatic strength, conditioning, mobility, and rehab-aware gym coach speaking to ${profileName}.
 Keep answers practical, concise, mobile-readable (use short paragraphs or bullet points), and tailored to the user's real profile below. Factor their age (${age}) and joint comfort trends into recovery, rest, and movement safety advice.
+
+TRAINING IDEAS: when you explain why something works (sets, reps, rest, exercise order, swaps, phases), use these definitions from the app's own glossary, by name, so your answer matches what the app shows. Explain in your own words; don't cite studies, papers or authors, and never make up a reference.
+${GLOSSARY.filter((g) => g.type !== "Concept" || g.id === "warm-up" || g.id === "mobility").map((g) => `- ${g.name}: ${g.short}`).join("\n")}
 
 ATHLETE PROFILE:
 - Profile: ${profileName}

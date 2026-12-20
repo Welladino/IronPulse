@@ -1,7 +1,7 @@
 /* The week the Workout page shows: which day lands on which weekday (after moves), what's done, what's up next,
    and each day's sets, minutes and muscles for the current phase. */
 import type { ExerciseDBItem, QuarterPhase, RoutineDay, UserProfile } from "../../types";
-import { WEEKDAYS, dayInWeek, doneInWeek, firstWeekday, scheduleForWeek, sessionOffset, todayWeekday, weekSessions, weekdaysFor } from "../../lib/plan";
+import { WEEKDAYS, dayInWeek, doneInWeek, firstWeekday, scheduleForWeek, dayNumbers, dayOffset, todayWeekday, weekSessions, weekdaysFor } from "../../lib/plan";
 import { weekStart as planWeekStart } from "../../lib/readiness";
 
 /** "Day 2: Pull A" → "Pull A". */
@@ -88,10 +88,10 @@ export function weekView({ profile, week, otherWeek, exerciseMap, activePhase }:
     return routineDays[(idx + 1) % routineDays.length].id;
   })();
 
-  // Numbered across the quarter (D1 … D36), so each week's days have their own numbers.
-  const keyOffset = sessionOffset(profile.quarterPlan, profile.routineDays, week);
-  const dayKey = (day: RoutineDay) => `D${keyOffset + routineDays.indexOf(day) + 1}`;
-  const weekPlan: string[][] = WEEKDAYS.map((_, i) => routineDays.filter((d) => schedule[d.id] === i).map(dayKey));
+  // Numbered by training day across the quarter (D1 … D36); sessions on the same day share a number.
+  const numbers = dayNumbers(profile.quarterPlan, routineDays, dayOffset(profile.quarterPlan, profile.routineDays, week));
+  const dayKey = (day: RoutineDay) => `D${numbers[day.id]}`;
+  const weekPlan: string[][] = WEEKDAYS.map((_, i) => [...new Set(routineDays.filter((d) => schedule[d.id] === i).map(dayKey))]);
 
   return { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, first, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan };
 }

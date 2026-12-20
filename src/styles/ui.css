@@ -44,6 +44,7 @@
 /* Page-specific styles */
 @import "../components/Workout/Workout.css";
 @import "../components/Plan/Plan.css";
+@import "../components/Reasons.css";
 @import "../components/Health/Health.css";
 @import "../components/Welcome/Welcome.css";
 @import "../components/Welcome/Landing.css";

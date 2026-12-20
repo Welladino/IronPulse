@@ -1,12 +1,14 @@
-/* Build a routine the way the Plan page does ("Build my routine"), and report what Gemini sent back.
+/* Build a routine the way the Plan page does ("Build my routine"), and report what the AI (DeepSeek) sent back.
  * Run: npm run test:ai:routine -- --profile big   (profiles: tests/integration/fixtures/profiles.ts)
- * Saves the full Gemini reply and the app's result to tests/integration/output/. */
-import { arg, calls, describeCall, requireKey, save, scriptConstants } from "./harness"; // first: sets up the browser shims
+ * Saves the full AI reply and the app's result to tests/integration/output/. */
+import { TEST_MODEL, arg, calls, describeCall, requireKey, save, scriptConstants } from "./harness"; // first: sets up the browser shims
 import { loadExerciseDatabase } from "../../src/lib/exerciseDb";
 import { requestRoutine } from "../../src/lib/plan";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { buildRotation } from "../../src/lib/rotation";
-import type { RoutineDay } from "../../src/types";
+import type { MuscleEmphasis, RoutineDay } from "../../src/types";
+import { backToBack, clashText, coverageGaps, focusOf, weeklyLoad } from "../../src/lib/coverage";
+import { muscleLabel } from "../../src/lib/muscles";
 import { PROFILES } from "./fixtures/profiles";
 
 requireKey();
@@ -19,12 +21,17 @@ if (!make) {
 const runs = Math.max(1, Number(arg("runs", "1")) || 1);
 
 const profile = make();
+// --focus lower:glute-med,adductors  sets the Profile's muscle focus (emphasis, then muscles to prioritise).
+const focusArg = arg("focus", "");
+if (focusArg) {
+  const [emphasis, muscles = ""] = focusArg.split(":");
+  profile.muscleFocus = { emphasis: emphasis as MuscleEmphasis, muscles: muscles.split(",").filter(Boolean), stability: arg("stability", "on") !== "off" };
+  console.log(`Muscle focus: ${focusArg}${profile.muscleFocus.stability ? " + stability" : ""}`);
+}
 const tracks = (profile.quarterPlan.tracks ?? []).filter((t) => t.enabled);
 console.log(`Profile "${name}": ${profile.goals.length} goals, ${profile.injuries.length} injuries, ${profile.quarterPlan.phases.length} phases`);
 tracks.forEach((t) => console.log(`  · ${t.name}: ${t.scheduleMode === "dedicated_days" ? `${t.days?.length ?? t.daysPerWeek} days/week` : "add-on to every session"}`));
-console.log(process.env.OPENROUTER_API_KEY
-  ? `Script settings: OpenRouter, model ${process.env.OPENROUTER_MODEL || "google/gemini-3.8-flash"}\n`
-  : `Script settings: model ${process.env.GEMINI_MODEL || scriptConstants.DEFAULT_MODEL}, max output ${scriptConstants.MAX_OUTPUT_TOKENS} tokens\n`);
+console.log(`Script settings: OpenRouter, model ${TEST_MODEL}, max output ${scriptConstants.MAX_OUTPUT_TOKENS} tokens\n`);
 
 const { exercises } = await loadExerciseDatabase(true);
 const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
@@ -80,7 +87,14 @@ for (let run = 1; run <= runs; run++) {
     result.phaseDays.forEach((days, i) => {
       const ex = days.reduce((n, d) => n + d.exercises.length, 0);
       console.log(`  Phase ${i + 1}: ${days.length} days, ${ex} exercises`);
+      if (i === 0) days.forEach((d) => console.log(`    ${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d.weekday ?? 0]} · ${d.track ?? "?"} · "${d.dayName}" · ${d.exercises.length} exercises`));
     });
+    result.phaseDays.forEach((days, i) => {
+      const gaps = coverageGaps(weeklyLoad(days, exerciseMap), focusOf(profile));
+      const clashes = backToBack(days, exerciseMap);
+      console.log(`  Phase ${i + 1} coverage: ${gaps.length ? gaps.map((g) => `${muscleLabel(g.muscle)} ${g.have}/${g.want}${g.kind === "main" ? "" : ` (${g.kind})`}`).join(", ") : "every target met"}${clashes.length ? ` · back-to-back: ${clashes.map(clashText).join("; ")}` : ""}`);
+    });
+    console.log(`  Fixed to match the setup: ${result.fixes.length}${result.fixes.length ? ` (e.g. ${result.fixes.slice(0, 4).join(" | ")})` : ""}`);
     reportVariety(result.phaseDays.flat().flatMap((d) => d.exercises.map((e) => e.exerciseName)));
     reportRotation(result.phaseDays);
     const timed = result.phaseDays.flat().flatMap((d) => d.exercises).filter((e) => exerciseMap.has(e.exerciseId) && exerciseTags(exerciseMap.get(e.exerciseId)!).measure === "time");

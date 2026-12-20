@@ -225,9 +225,10 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       setBuild({ status: "idle" });
       toast({
         title: !req ? "Your routine is ready" : scope === "day" ? `D${req.dayIdx + 1} rebuilt` : scope === "week" ? `Week ${req.week} rebuilt` : scope === "month" ? `Weeks ${req.month * 4 + 1}–${req.month * 4 + 4} rebuilt` : "Plan rebuilt",
-        body: !req && built.phaseDays.length > 1
+        body: (!req && built.phaseDays.length > 1
           ? `${built.phaseDays.length} phases · ${all.reduce((a, d) => a + d.exercises.length, 0)} movements`
-          : `${daysForPhase(0).length} days · ${daysForPhase(0).reduce((a, d) => a + d.exercises.length, 0)} movements`,
+          : `${daysForPhase(0).length} days · ${daysForPhase(0).reduce((a, d) => a + d.exercises.length, 0)} movements`
+          ) + (built.fixes.length ? ` · ${built.fixes.length} change${built.fixes.length === 1 ? "" : "s"} made to match your setup` : ""),
         action: req ? { label: "Undo", onClick: () => restore(snap) } : undefined,
       });
     } catch (err) {

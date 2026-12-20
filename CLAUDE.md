@@ -7,7 +7,7 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 - React 19, Vite 8, TypeScript, Tailwind v4 (for the reset only; styling is our own CSS), lucide-react icons, Recharts. npm.
 - `npm run dev`: dev server on port 3000. The user runs it themselves; don't start it.
 - Typecheck: `npx tsc --noEmit --noUnusedLocals --noUnusedParameters`. Build: `npm run build`. Tests: `npm test` (unit and security, offline, a few seconds). Run all three after every change.
-- AI tests call Gemini for real (`npm run test:ai:routine`, `test:ai:coach`, `test:ai:testdays`) with a key in `.env`. Run them after changing a prompt, the model or `apps-script/Code.gs`. See `docs/runbook/02-development/checks-and-tests.md`.
+- AI tests call DeepSeek V4.1 Flash through OpenRouter for real (`npm run test:ai:routine`, `test:ai:coach`, `test:ai:testdays`) with an OpenRouter key in `.env`, never Gemini. Run them after changing a prompt, the model or `apps-script/Code.gs`. See `docs/runbook/02-development/checks-and-tests.md`.
 - Hosting: Cloudflare Workers with static files (`wrangler.jsonc`: serves `dist/` as a one-page app; `worker/index.ts` only handles `/api/feedback`, saved to a D1 database). `public/_headers` holds the security headers and CSP. If the app starts loading from a new host, add it to the CSP there.
 
 ## Where things are

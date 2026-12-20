@@ -1,6 +1,6 @@
 import { PlanHero } from "./Plan/PlanHome";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, ClipboardList, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -29,7 +29,7 @@ import { useRestTimer } from "./Workout/useRestTimer";
 import { AiLogSheet } from "./Workout/AiLogSheet";
 import { stripDayPrefix, weekView } from "./Workout/weekView";
 import {
-  addSet, freestyleSession, lastLogged, newSessionExercise, removeExercise, removeSet, sessionFromDay, setTestResult, setValue,
+  addSet, freestyleSession, lastLogged, newSessionExercise, startClock, removeExercise, removeSet, sessionFromDay, setTestResult, setValue,
   swapExercise, toggleExcluded, toggleSet, withPrehab,
   type SetField,
 } from "./Workout/sessionEdits";
@@ -37,6 +37,9 @@ import { TestLogger } from "./Workout/testDay";
 import { FormCheckModal, YourFormSection } from "./Workout/formCheck";
 import { hasResult, recordFromSession, testById, testVideoUrl, withWeighIn } from "../lib/testDay";
 import { LEGEND, PlanCalendarGrid } from "./Plan/PlanCalendar";
+import { orderReason, prescriptionReasons } from "../lib/rationale";
+import { ReasonList } from "./Reasons";
+import { focusOf } from "../lib/coverage";
 import { setText } from "../lib/timedSets";
 
 interface ActiveWorkoutTabProps {
@@ -147,6 +150,13 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     setViewWeek(null);
   };
 
+  // Open a day to look over and rearrange it before training: the clock starts with "Start session" (or the first set ticked).
+  const handleOpenDay = (day: RoutineDay) => {
+    beginSession({ ...sessionFromDay(day, { exerciseMap, phase: activePhase, week: shownWeek, history: profile.workoutHistory }), planning: true });
+    setViewWeek(null);
+  };
+  const handleStartClock = () => updateSession(startClock);
+
   const handleStartEmpty = () => beginSession(freestyleSession(profile.quarterPlan.currentWeek, activePhase.name));
 
   const handleDiscardSession = () => {
@@ -175,7 +185,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const handleToggleSet = (exUid: string, setId: string) => {
     if (!session) return;
     const next = toggleSet(session, exUid, setId).rest;
-    updateSession((sess) => toggleSet(sess, exUid, setId).session);
+    // Ticking a set while planning starts the session.
+    updateSession((sess) => toggleSet(startClock(sess), exUid, setId).session);
     if (next) rest.start(next.seconds, next.label);
   };
 
@@ -264,8 +275,8 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         ? sessionDayId
         : upNextId;
   const pickedDay = routineDays.find((d) => d.id === pickedId) ?? null;
-  const startPicked = () => (pickedDay ? handleStartDay(pickedDay) : handleStartEmpty());
-  const pickedLabel = pickedDay ? `Start ${dayKey(pickedDay)}` : "Start freestyle";
+  const startPicked = () => (pickedDay ? handleOpenDay(pickedDay) : handleStartEmpty());
+  const pickedLabel = pickedDay ? `Open ${dayKey(pickedDay)}` : "Start freestyle";
 
   const phaseInfo = (
     <InfoSection label="Where you are">
@@ -320,12 +331,12 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     // The main button: start the picked day, resume the session, or ask before replacing it.
     const startButton = session ? (
       pickedId === sessionDayId ? (
-        <Button variant="primary" icon={Play} onClick={() => { setShowDays(false); closeSheet(); closePreview(); }}>Resume session</Button>
+        <Button variant="primary" icon={session.planning ? ClipboardList : Play} onClick={() => { setShowDays(false); closeSheet(); closePreview(); }}>{session.planning ? "Back to your day" : "Resume session"}</Button>
       ) : (
-        <Button variant="primary" icon={Play} onClick={() => { closePreview(); setSheet("replace"); }} aria-haspopup="dialog">{pickedLabel}</Button>
+        <Button variant="primary" icon={pickedDay ? ClipboardList : Play} onClick={() => { closePreview(); setSheet("replace"); }} aria-haspopup="dialog">{pickedLabel}</Button>
       )
     ) : (
-      <Button variant="primary" icon={Play} onClick={() => { closePreview(); startPicked(); }}>{pickedLabel}</Button>
+      <Button variant="primary" icon={pickedDay ? ClipboardList : Play} onClick={() => { closePreview(); startPicked(); }}>{pickedLabel}</Button>
     );
 
     return (
@@ -370,10 +381,10 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             {session && inProgress && (
               <div className="ip-wk-resume">
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <b>In progress: {stripDayPrefix(session.dayName)}</b>
-                  {inProgress.done} of {inProgress.total} sets done
+                  <b>{session.planning ? "Planning" : "In progress"}: {stripDayPrefix(session.dayName)}</b>
+                  {session.planning ? "Not started yet" : `${inProgress.done} of ${inProgress.total} sets done`}
                 </span>
-                <Button variant="primary" size="sm" icon={Play} onClick={() => setShowDays(false)}>Resume</Button>
+                <Button variant="primary" size="sm" icon={session.planning ? ClipboardList : Play} onClick={() => setShowDays(false)}>{session.planning ? "Open" : "Resume"}</Button>
               </div>
             )}
             {routineDays.length === 0 && (
@@ -472,6 +483,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
               firstWeekday={first}
               actions={phone ? undefined : dayActions}
+              reasonsFor={pickedDay ? (i) => [orderReason(pickedDay, i, exerciseMap, focusOf(profile)), ...prescriptionReasons(pickedDay.exercises[i], routineDays, exerciseMap, activePhase, profile)] : undefined}
             />
           </Modal>
           <MoveSessionModal
@@ -523,6 +535,14 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const elapsedSec = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
   const elapsed = `${Math.floor(elapsedSec / 3600) ? `${Math.floor(elapsedSec / 3600)}:` : ""}${String(Math.floor((elapsedSec % 3600) / 60)).padStart(Math.floor(elapsedSec / 3600) ? 2 : 1, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
   const sessionDay = routineDays.find((d) => d.id === session.dayId);
+  // Why the current movement is in the plan, in that place, with those numbers: only for a movement from the planned day.
+  const plannedIdx = sessionDay && currentEx && !currentEx.testId ? sessionDay.exercises.findIndex((e) => e.exerciseId === currentEx.exerciseId) : -1;
+  const whyNow = plannedIdx >= 0 && sessionDay ? (
+    <div className="ip-why-sec">
+      <h4>Why this exercise, and why these numbers</h4>
+      <ReasonList compact reasons={[orderReason(sessionDay, plannedIdx, exerciseMap, focusOf(profile)), ...prescriptionReasons(sessionDay.exercises[plannedIdx], routineDays, exerciseMap, activePhase, profile)]} />
+    </div>
+  ) : undefined;
 
   const goTo = (idx: number) => setActiveExIdx(Math.max(0, Math.min(session.exercises.length - 1, idx)));
 
@@ -564,7 +584,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
       <WorkoutSplit
         head={
           <>
-            <span className="ip-label">In session · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {elapsed}</span>
+            <span className="ip-label">{session.planning ? "Planning" : "In session"} · {sessionDay ? dayKey(sessionDay) : "Freestyle"} · {session.planning ? "not started" : elapsed}</span>
             <div className="ip-wk-titlerow">
               <h1>{stripDayPrefix(session.dayName)}</h1>
               {phone && currentEx && (
@@ -585,7 +605,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         phoneLogFirst
         phoneSticky={
           <>
-            <b>{elapsed}</b>
+            <b>{session.planning ? "Not started" : elapsed}</b>
             <span>{completedSetsCount}/{totalSetsCount} sets</span>
             <span>{currentVolume.toLocaleString()} {profile.unit}</span>
             <i aria-hidden><i style={{ width: `${totalSetsCount ? (completedSetsCount / totalSetsCount) * 100 : 0}%` }} /></i>
@@ -707,9 +727,13 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               </button>
             )}
             <span className="ip-wk-grow" />
-            <Button variant="primary" icon={Check} onClick={() => toggleSheet("finish")} aria-pressed={sheet === "finish" ? "true" : "false"}>
-              Finish
-            </Button>
+            {session.planning ? (
+              <Button variant="primary" icon={Play} onClick={handleStartClock}>Start session</Button>
+            ) : (
+              <Button variant="primary" icon={Check} onClick={() => toggleSheet("finish")} aria-pressed={sheet === "finish" ? "true" : "false"}>
+                Finish
+              </Button>
+            )}
           </>
         }
         rightKey={currentEx?.uid ?? "empty"}
@@ -720,6 +744,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               name={currentEx.exerciseName}
               position={`Form demo · ${safeIdx + 1} of ${session.exercises.length}`}
               primaryMuscles={currentEx.primaryMuscles}
+              why={whyNow}
               yourForm={currentTest ? undefined : <YourFormSection profile={profile} exercise={currentEx} db={currentDb} session={session.exercises} week={session.weekNumber ?? currentWeek} />}
               headAction={
                 <>

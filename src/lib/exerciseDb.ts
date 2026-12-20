@@ -1,5 +1,6 @@
 import type { CandidateExercise } from "../ai/types";
 import { exerciseTags } from "./exerciseTags";
+import { muscleLabel, muscleUse } from "./muscles";
 import {
   EquipmentOption,
   ExerciseDBItem,
@@ -229,6 +230,15 @@ const EQUIPMENT_MAP: Record<Exclude<EquipmentOption, "Full Gym">, string[]> = {
   "EZ Curl Bar": ["e-z curl bar"],
 };
 
+/** Cardio that needs no gym and no bike (the library files these under "other"). */
+const OUTDOOR_CARDIO = new Set(["Rope_Jumping", "Trail_Running_Walking"]);
+
+/** True for movements done away from the gym: bodyweight, resistance bands, running or skipping. No cycling. */
+export function fitsAwayFromGym(ex: ExerciseDBItem): boolean {
+  const eq = (ex.equipment ?? "body only").toLowerCase();
+  return eq === "body only" || eq === "bands" || OUTDOOR_CARDIO.has(ex.id);
+}
+
 export function filterExercisesByUserEquipment(
   exercises: ExerciseDBItem[],
   selectedEquipment: EquipmentOption[],
@@ -439,6 +449,7 @@ export function toCandidate(ex: ExerciseDBItem): CandidateExercise {
     family: t.family,
     tier: t.tier,
     measure: t.measure,
+    targets: muscleUse(ex).direct.map(muscleLabel),
   };
 }
 

@@ -44,7 +44,7 @@ const article: GuideArticle = {
     {
       heading: "Test days",
       paragraphs: [
-        "Test days are optional. Turn them on under Tracks on the Plan page, and pick when (the start of each phase, or every 4 weeks) and whether they go on a spare day or take a session's place. They then show in your plan like any other day.",
+        "Test days are optional. Turn them on under Tracks on the Plan page, and pick when: the start of each phase, or every 4 weeks. Each one goes on a day you don't train, so you don't lose a session, and that week your squat, press and hinge lifts do a set less when the test covers them. Test days show in your plan like any other day.",
         "The AI plans each test day around one focus, such as mobility, flexibility, strength or fitness, to suit your goals, gear and injuries. So one test day might check your ankles and hips, and the next your squat and press. Each test comes back on a later test day.",
         "The tests are movement checks, a hard set of 5 on a squat, press and hinge, push-ups, plank, dead hang, a 1 km row and a weigh-in. Each test shows how to do it, and you record one result instead of sets. Skip any test you can't do safely, or pick another version: a trap-bar deadlift instead of a Romanian deadlift, a run instead of a row.",
         "Each test is compared with the last time you did it, or the first, on the Progress page. A result is only compared with the same version.",

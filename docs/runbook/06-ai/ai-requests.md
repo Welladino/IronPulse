@@ -34,8 +34,7 @@ The routine prompt lists the movements chosen by `pickForRoutine` (`lib/routineP
 |---|---|---|
 | `DEFAULT_MODEL` | `gemini-4-hydrogen` | Override per user with the `GEMINI_MODEL` script property. |
 | `DEFAULT_OPENROUTER_MODEL` | `google/gemini-3.8-flash` | Used when `OPENROUTER_API_KEY` is set. Override with `OPENROUTER_MODEL`. |
-| `OPENROUTER_MAX_TOKENS` | 60,000 | OpenRouter's `max_tokens`, thinking included. Most models allow 64k. |
-| `MAX_OUTPUT_TOKENS` | 100,000 | Answer **and** thinking count towards it. A whole routine used up to about 40k in tests; the old 32,768 cut off about 1 in 3. |
+| `MAX_OUTPUT_TOKENS` | 100,000 | Gemini's `maxOutputTokens` and OpenRouter's `max_tokens`. Answer **and** thinking count towards it. A whole routine used up to about 40k in tests; the old 32,768 cut off about 1 in 3. |
 | `MAX_REQUEST_CHARS` | 400,000 | Refuses oversized requests before calling Gemini. |
 | `AI_PER_HOUR` (property) | 60 | Requests per hour per sheet. |
 | Time | none in our code | Apps Script stops any run after 6 minutes. A whole routine took 1–2 minutes on `gemini-4-hydrogen` and about 3.5 minutes on `gemini-3.8-flash` (17 Dec 2026, big test profile). With the full 887-movement catalogue, `deepseek/deepseek-v4.1-flash-1214` through OpenRouter took about 5 minutes. With the filtered list it took 2–2.5 minutes, and with slots and short notes 1.7–2.1 minutes (answer about 81k characters, down from 120–145k) (18 Dec 2026, big test profile). |

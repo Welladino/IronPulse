@@ -16,13 +16,18 @@ import {
   QuarterPlanConfig,
   RoutineDay,
   SplitStyle,
+  TrackStyle,
   TrainingMethod,
   TrainingTrack,
   TrainingTrackType,
   UserProfile,
 } from "../types";
-import { classifyExerciseBlock, getDefaultRestForBlock, toCandidate } from "./exerciseDb";
+import { classifyExerciseBlock, fitsAwayFromGym, getDefaultRestForBlock, toCandidate } from "./exerciseDb";
+import { exerciseTags } from "./exerciseTags";
 import { pickForRoutine } from "./routinePick";
+import { checkRoutine, type RoutineRules } from "./routineCheck";
+import { TARGETS, focusOf } from "./coverage";
+import { STABILITY_MUSCLES, isMuscle, muscleLabel } from "./muscles";
 import { applyRotation, withSlots } from "./rotation";
 import { uid } from "./storage";
 import { athleteNotes, isTestDay, withTestDay } from "./testDay";
@@ -128,6 +133,46 @@ export const TRACK_PRESETS: { type: TrainingTrackType; label: string; blurb: str
   },
 ];
 
+/** The methods that make sense for each kind of track. */
+const METHODS_BY_TYPE: Record<TrainingTrackType, TrainingMethod[]> = {
+  "Strength & Conditioning": ["Traditional Straight Sets", "Slow Eccentric & Isometric", "Supersets & Circuits", "Drop Sets & Finishers", "Plyometrics & Power"],
+  "Stamina & Cardio": ["HIIT & Zone 2 Cardio", "Supersets & Circuits", "Plyometrics & Power"],
+  "Yoga & Flexibility": ["Yoga Flow & Breathwork", "PNF Stretching (Contract-Relax)"],
+  "Injury Rehab & Mobility": ["Slow Eccentric & Isometric", "PNF Stretching (Contract-Relax)"],
+};
+export const methodOptionsFor = (type: TrainingTrackType) => METHOD_OPTIONS.filter((o) => METHODS_BY_TYPE[type].includes(o.value));
+
+/** Style choices for cardio and yoga tracks. Strength picks splits; rehab has no style. */
+const STYLE_OPTIONS: Partial<Record<TrainingTrackType, { value: TrackStyle; label: string; hint: string }[]>> = {
+  "Stamina & Cardio": [
+    { value: "Zone 2 base", label: "Zone 2 base", hint: "Steady, easy-paced aerobic work" },
+    { value: "Intervals", label: "Intervals", hint: "Short hard efforts with rest" },
+    { value: "Mixed cardio", label: "Mixed", hint: "Mostly steady, some intervals" },
+    { value: "Circuits", label: "Circuits", hint: "Bodyweight and kettlebell rounds" },
+  ],
+  "Yoga & Flexibility": [
+    { value: "Flow", label: "Flow", hint: "Poses linked with breath" },
+    { value: "Slow holds", label: "Slow holds", hint: "Long, relaxed stretches" },
+    { value: "Mobility drills", label: "Mobility drills", hint: "Active range through the joints" },
+    { value: "Mixed yoga", label: "Mixed", hint: "A bit of each" },
+  ],
+};
+export const styleOptionsFor = (type: TrainingTrackType) => STYLE_OPTIONS[type] ?? [];
+const DEFAULT_STYLE: Partial<Record<TrainingTrackType, TrackStyle[]>> = { "Stamina & Cardio": ["Mixed cardio"], "Yoga & Flexibility": ["Flow"] };
+
+/** A track's methods, keeping only those that suit its type (older saves could pick any), or the type's defaults. */
+export function methodsOf(t: TrainingTrack): TrainingMethod[] {
+  const ok = t.trainingMethods.filter((m) => METHODS_BY_TYPE[t.type].includes(m));
+  return ok.length ? ok : presetFor(t.type).defaults.trainingMethods.filter((m) => METHODS_BY_TYPE[t.type].includes(m));
+}
+
+/** A cardio or yoga track's styles, or the type's default; empty for strength and rehab. */
+export function stylesOf(t: TrainingTrack): TrackStyle[] {
+  const opts = styleOptionsFor(t.type).map((o) => o.value);
+  const ok = (t.styles ?? []).filter((s) => opts.includes(s));
+  return ok.length ? ok : DEFAULT_STYLE[t.type] ?? [];
+}
+
 export const presetFor = (type: TrainingTrackType) => TRACK_PRESETS.find((p) => p.type === type) ?? TRACK_PRESETS[0];
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -170,6 +215,18 @@ export function patchSetup(prev: UserProfile, patch: PlanSetup): UserProfile {
 const SPREAD: Record<number, number[]> = { 0: [], 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const hasOwnDays = (t: TrainingTrack) => t.enabled && t.scheduleMode === "dedicated_days";
+
+/** Cardio and yoga tracks can have their own days and also be part of the other sessions. */
+export const canAlsoBeEverySession = (t: TrainingTrack) => t.type === "Stamina & Cardio" || t.type === "Yoga & Flexibility";
+
+/** True when the track adds a warm-up or finisher to sessions: every session, or (with its own days too) the other sessions. */
+export const isAddon = (t: TrainingTrack) => t.enabled && (!hasOwnDays(t) || (!!t.alsoEverySession && canAlsoBeEverySession(t)));
+
+/** Weekdays a lifting session is on: sessions there are at the gym. */
+export function liftingDays(tracks: TrainingTrack[]): Set<number> {
+  const map = trackDays(tracks);
+  return new Set(tracks.filter((t) => hasOwnDays(t) && t.type === "Strength & Conditioning").flatMap((t) => map[t.id] ?? []));
+}
 
 /** Each track's weekdays: the saved ones, else spread out, filling days other tracks left free. */
 export function trackDays(tracks: TrainingTrack[]): Record<string, number[]> {
@@ -216,21 +273,49 @@ export const PROGRESSIONS: { mode: ProgressionMode; name: string; text: string; 
 
 const D = (name: string, weeks: number, split: string, light = false, focus?: string): PhaseDraft => ({ name, weeks, split, light, focus });
 
-/** The phases a progression gives, using the strength track's split for the focused weeks. */
-export function progressionDrafts(prog: Progression | undefined, mainSplit: string): PhaseDraft[] {
-  const split = mainSplit || "Push / Pull / Legs";
+/** Splits from the most general to the most focused: "Ease in" walks through the chosen ones in this order. */
+const SPLIT_RANK = ["Full Body", "Upper / Lower", "Athletic Hybrid", "Push / Pull / Legs", "Arnold Split", "Body-Part (Bro) Split", "Mobility & Rehab Focus"];
+const splitRank = (s: string) => { const i = SPLIT_RANK.indexOf(s); return i < 0 ? SPLIT_RANK.length : i; };
+
+/** Splits `weeks` into `n` near-equal parts, the larger parts first. */
+const shareWeeks = (weeks: number, n: number) => Array.from({ length: n }, (_, i) => Math.floor(weeks / n) + (i < weeks % n ? 1 : 0));
+
+/**
+ * The phases a progression gives. Every preset uses only the splits chosen on the strength track (there is one
+ * place to choose splits), and the number of phases follows how many splits there are.
+ */
+export function progressionDrafts(prog: Progression | undefined, chosen: string[] | string): PhaseDraft[] {
+  const list = [...new Set((Array.isArray(chosen) ? chosen : [chosen]).filter(Boolean))];
+  const splits = list.length ? list : ["Push / Pull / Legs"];
+  const split = splits[0];
   switch (prog?.mode ?? "ease") {
     case "same": return [D("Base", 4, split), D("Build", 3, split), D("Peak", 3, split), D("Lighter weeks", 2, split, true)];
     case "block": return [D("Volume", 4, split, false, "8–12 reps, moderate weights"), D("Strength", 4, split, false, "4–6 reps, heavier"), D("Peak", 3, split, false, "1–3 reps on the main lifts"), D("Test week", 1, split, true, "Test your main lifts")];
     case "switch": {
-      const other = split === "Full Body" ? "Upper / Lower" : "Full Body";
-      return [D("Block A", 3, split), D("Lighter", 1, split, true), D("Block B", 3, other), D("Lighter", 1, other, true), D("Block A again", 3, split), D("Lighter", 1, split, true)];
+      // Three 4-week blocks (3 weeks of work, 1 lighter), taking the chosen splits in turn. With one split there is
+      // nothing to switch to, so the middle block uses a full-body (or upper / lower) week as the change.
+      const turn = splits.length > 1 ? splits : [split, split === "Full Body" ? "Upper / Lower" : "Full Body"];
+      const names = ["Block A", "Block B", "Block C"];
+      return [0, 1, 2].flatMap((b) => {
+        const s = turn[b % turn.length];
+        const name = splits.length > 1 ? names[b] : b === 1 ? "Block B" : b === 2 ? "Block A again" : "Block A";
+        return [D(name, 3, s), D("Lighter", 1, s, true)];
+      });
     }
     case "custom":
     case "ai":
       if (prog?.phases?.length) return prog.phases;
-      return progressionDrafts({ mode: "ease" }, split);
-    default: return [D("Foundation", 3, "Full Body"), D("Build", 4, "Upper / Lower"), D("Peak", 3, split), D("Lighter weeks", 2, "Full Body", true)];
+      return progressionDrafts({ mode: "ease" }, splits);
+    default: {
+      // Ease in: a 3-week foundation in the most general chosen split (full body when only one focused split is
+      // chosen), then each chosen split in turn across 7 weeks, then 2 lighter weeks.
+      const ordered = [...splits].sort((a, b) => splitRank(a) - splitRank(b));
+      const base = ordered.length > 1 || ordered[0] === "Full Body" ? ordered[0] : "Full Body";
+      const build = ordered.length > 1 ? ordered.slice(1) : [ordered[0], ordered[0]];
+      const weeks = shareWeeks(7, Math.min(7, build.length));
+      const names = build.length === 2 ? ["Build", "Peak"] : build.map((_, i) => `Build ${i + 1}`);
+      return [D("Foundation", 3, base), ...weeks.map((w, i) => D(names[i], w, build[i])), D("Lighter weeks", 2, base, true)];
+    }
   }
 }
 
@@ -259,10 +344,18 @@ function draftsToPhases(drafts: PhaseDraft[]): QuarterPhase[] {
   });
 }
 
-export function mainSplitOf(tracks: TrainingTrack[]): string {
+/** The splits chosen on the strength track, in the order picked. */
+export function strengthSplitsOf(tracks: TrainingTrack[]): string[] {
   const strength = tracks.find((t) => t.enabled && t.type === "Strength & Conditioning");
-  return strength?.splitStyles[0] ?? "Push / Pull / Legs";
+  return strength?.splitStyles.length ? [...strength.splitStyles] : ["Push / Pull / Legs"];
 }
+
+export function mainSplitOf(tracks: TrainingTrack[]): string {
+  return strengthSplitsOf(tracks)[0];
+}
+
+/** Most phases a plan can have: one a week. */
+export const MAX_PHASES = 12;
 
 /** The progression in use; older plans map from their rollout setting. */
 export function progressionOf(qp: QuarterPlanConfig): Progression {
@@ -271,7 +364,7 @@ export function progressionOf(qp: QuarterPlanConfig): Progression {
 
 /** The plan with its phases rebuilt from the progression and the strength split. */
 export function syncPhases(qp: QuarterPlanConfig): QuarterPlanConfig {
-  const drafts = progressionDrafts(progressionOf(qp), mainSplitOf(qp.tracks ?? []));
+  const drafts = progressionDrafts(progressionOf(qp), strengthSplitsOf(qp.tracks ?? []));
   return { ...qp, phases: draftsToPhases(drafts) };
 }
 
@@ -294,12 +387,24 @@ export function routineForWeek(qp: QuarterPlanConfig, base: RoutineDay[], week: 
   return byPhase && byPhase.length ? applyRotation(qp.rotation, byPhase, week) : base;
 }
 
-/** Sessions are numbered across the quarter: 3 days a week gives D1–D3 in week 1 and D34–D36 in week 12.
- * This is how many sessions come before the given week. */
-export function sessionOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: number): number {
+/**
+ * Training days are numbered across the quarter: 3 days a week gives D1–D3 in week 1 and D34–D36 in week 12.
+ * Sessions planned on the same weekday (strength, cardio and yoga on Monday) share one number. This is how many
+ * training days come before the given week.
+ */
+export function dayOffset(qp: QuarterPlanConfig, base: RoutineDay[], week: number): number {
   let n = 0;
-  for (let w = 1; w < week; w++) n += weekSessions(qp, base, w).length;
+  for (let w = 1; w < week; w++) n += new Set(Object.values(weekdaysFor(qp, weekSessions(qp, base, w)))).size;
   return n;
+}
+
+/** Each session's day number within a week (plus `offset`): sessions on the same planned weekday share it, and
+ *  days count in the plan's week order. */
+export function dayNumbers(qp: QuarterPlanConfig, days: RoutineDay[], offset = 0): Record<string, number> {
+  const wd = weekdaysFor(qp, days);
+  const first = firstWeekday(qp);
+  const order = [...new Set(days.map((d) => wd[d.id]))].sort((a, b) => dayInWeek(first, a) - dayInWeek(first, b));
+  return Object.fromEntries(days.map((d) => [d.id, offset + order.indexOf(wd[d.id]) + 1]));
 }
 
 /** What's trained in a week: its routine days plus the test day on a test week. For showing and doing, not editing. */
@@ -368,16 +473,40 @@ export function plannedFromExercise(ex: ExerciseDBItem, goals: FitnessGoal[], by
   };
 }
 
-/** Empty days to fill by hand, one per training weekday. */
-export function blankDays(p: UserProfile): RoutineDay[] {
-  const tracks = p.quarterPlan.tracks ?? [];
+/** The order sessions go in when tracks share a weekday: lifting first, then cardio, then stretching. */
+const SESSION_ORDER: TrainingTrackType[] = ["Strength & Conditioning", "Stamina & Cardio", "Injury Rehab & Mobility", "Yoga & Flexibility"];
+
+export interface WeeklySession {
+  weekday: number;
+  track: TrainingTrack;
+  /** Done away from the gym: the athlete marked this day "No gym" and nothing is lifted that day. */
+  away?: boolean;
+}
+
+/** Tracks that can be done away from the gym on their own days. */
+export const canBeAway = (t: TrainingTrack) => t.type !== "Strength & Conditioning" && hasOwnDays(t);
+
+/**
+ * A week's sessions: one for each track with its own days, on each of its days. Tracks that share a weekday get a
+ * session each, in SESSION_ORDER. Every-session tracks go inside these, so they add none.
+ */
+export function weeklySessions(tracks: TrainingTrack[]): WeeklySession[] {
   const map = trackDays(tracks);
-  const days = trainingWeekdays(tracks);
-  const list = days.length ? days : [0, 2, 4];
-  return list.map((wd, i) => {
-    const t = tracks.find((x) => hasOwnDays(x) && map[x.id].includes(wd));
-    return { id: uid("day"), dayName: t ? t.name : `Day ${i + 1}`, focus: "", exercises: [], weekday: wd };
-  });
+  const lifting = liftingDays(tracks);
+  return tracks
+    .filter((t) => t.enabled && hasOwnDays(t))
+    .flatMap((t) => (map[t.id] ?? []).map((weekday) => ({ weekday, track: t, ...(canBeAway(t) && (t.awayDays ?? []).includes(weekday) && !lifting.has(weekday) ? { away: true } : {}) })))
+    .sort((a, b) => a.weekday - b.weekday || SESSION_ORDER.indexOf(a.track.type) - SESSION_ORDER.indexOf(b.track.type));
+}
+
+/** Empty days to fill by hand, one per session. */
+export function blankDays(p: UserProfile): RoutineDay[] {
+  const sessions = weeklySessions(p.quarterPlan.tracks ?? []);
+  if (!sessions.length) return [0, 2, 4].map((wd, i) => ({ id: uid("day"), dayName: `Day ${i + 1}`, focus: "", exercises: [], weekday: wd }));
+  const shared = (wd: number) => sessions.filter((s) => s.weekday === wd).length > 1;
+  return sessions.map((s) => ({
+    id: uid("day"), dayName: shared(s.weekday) ? `${WEEKDAYS[s.weekday]} · ${s.track.name}` : s.track.name, focus: "", exercises: [], weekday: s.weekday, track: s.track.name,
+  }));
 }
 
 /** Carry movements added or swapped by hand into the matching new day. */
@@ -390,13 +519,19 @@ export function keepHandEdits(oldDays: RoutineDay[], newDays: RoutineDay[]): Rou
 
 /* ---------- AI ---------- */
 
-type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string };
+type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string; fixes: string[] };
+
+/** What the routine has to respect, from the athlete's tracks and equipment (lib/routineCheck.ts). */
+export function routineRules(p: UserProfile, exerciseMap: Map<string, ExerciseDBItem>): RoutineRules {
+  const tracks = p.quarterPlan.tracks ?? [];
+  return { sessions: weeklySessions(tracks), addons: tracks.filter(isAddon), equipment: p.equipment, exerciseMap };
+}
 
 const BLOCKS: LiftingBlock[] = ["Rehab & Mobility", "Compound", "Targeted Isolation", "Core", "Stamina & Cardio", "Flexibility", "Yoga"];
 const SECTIONS = ["warmup", "main", "finisher"] as const;
 
 type RawExercise = { exerciseId: string; exerciseName: string; block?: string; targetSets: number; targetReps: string; restSeconds: number; transitionRestSeconds?: number; notes?: string; section?: string; track?: string };
-type RawDay = { dayName: string; focus: string; weekday?: number; exercises?: RawExercise[] };
+type RawDay = { dayName: string; focus: string; weekday?: number; track?: string; exercises?: RawExercise[] };
 type RawPhase = { name?: string; days?: RawDay[] };
 
 /** What the AI needs to know about each track, in plain words. */
@@ -404,10 +539,14 @@ function trackBrief(tracks: TrainingTrack[]) {
   const map = trackDays(tracks);
   return tracks.filter((t) => t.enabled).map((t) => ({
     ...t,
+    // Splits only mean something for strength; other tracks send their own style and the methods that suit them.
+    splitStyles: t.type === "Strength & Conditioning" ? t.splitStyles : [],
+    trainingMethods: methodsOf(t),
+    styles: stylesOf(t),
     days: hasOwnDays(t) ? map[t.id] : undefined,
     daysPerWeek: hasOwnDays(t) ? map[t.id].length : t.daysPerWeek,
     schedule: hasOwnDays(t)
-      ? `own days: ${dayList(map[t.id])}`
+      ? `own days: ${dayList(map[t.id])}${isAddon(t) ? `; also the ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} of the other sessions, about ${t.addonMinutes ?? 10} minutes` : ""}`
       : `${t.addonWhen === "finisher" ? "finisher at the end" : "warm-up at the start"} of every session, about ${t.addonMinutes ?? 10} minutes`,
   }));
 }
@@ -439,7 +578,23 @@ export async function requestRoutine(
     injuries: p.injuries,
     recentIds,
     seed: `${p.id}:${p.quarterPlan.startDate ?? ""}`,
+    focus: focusOf(p),
   }).map(toCandidate);
+  // Sessions away from the gym need movements done with bodyweight, bands, running or skipping: add some of their kind.
+  const awayTypes = new Set(weeklySessions(p.quarterPlan.tracks ?? []).filter((s) => s.away).map((s) => s.track.type));
+  if (awayTypes.size) {
+    const families: string[] = [
+      ...(awayTypes.has("Stamina & Cardio") ? ["cardio", "plyo", "carry"] : []),
+      ...(awayTypes.has("Yoga & Flexibility") || awayTypes.has("Injury Rehab & Mobility") ? ["stretch", "mobility", "yoga", "core"] : []),
+    ];
+    const have = new Set(candidateExercises.map((c) => c.id));
+    // The same picker with bodyweight and bands only, so injuries and level still apply; plus cardio done outside.
+    const home = pickForRoutine(exercises, { equipment: ["Bodyweight", "Bands"], experienceLevel: p.experienceLevel, goals: p.goals, injuries: p.injuries, recentIds, seed: `${p.id}:away` });
+    const outside = awayTypes.has("Stamina & Cardio") ? exercises.filter((e) => fitsAwayFromGym(e) && (e.equipment ?? "").toLowerCase() === "other") : [];
+    const extra = [...outside, ...home].filter((e, i, all) => !have.has(e.id) && fitsAwayFromGym(e) && families.includes(exerciseTags(e).family) && all.findIndex((x) => x.id === e.id) === i).slice(0, 24);
+    candidateExercises.push(...extra.map(toCandidate));
+  }
+  const focus = focusOf(p);
   if (candidateExercises.length === 0) throw new Error("The movement list hasn't loaded yet. Try again in a moment.");
   const tracks = p.quarterPlan.tracks ?? [];
   const phases = p.quarterPlan.phases;
@@ -451,24 +606,33 @@ export async function requestRoutine(
     goals: p.goals,
     tracks: trackBrief(tracks),
     trainingWeekdays: trainingWeekdays(tracks),
+    weeklySessions: weeklySessions(tracks).map((s) => ({ weekday: s.weekday, track: s.track.name, away: s.away })),
     phasePlan: phases.map((ph) => ({ name: ph.name, startWeek: ph.startWeek, endWeek: ph.endWeek, splitName: ph.splitName, focus: ph.focus, light: ph.setsDelta < 0 })),
     splitProgressionMode: "planned",
     targetPhaseSplit: opts.targetPhaseSplit ?? "",
     extraInstructions: opts.extraInstructions ?? "",
     athleteNotes: athleteNotes(p),
     trainingHistory: trainingSummary(p),
+    muscleFocus: {
+      emphasis: focus.emphasis,
+      priorities: focus.muscles.filter(isMuscle).map(muscleLabel),
+      stability: focus.stability,
+      stabilityMuscles: STABILITY_MUSCLES.map(muscleLabel),
+      weeklySets: { priority: TARGETS.priority, main: TARGETS.main, maintain: TARGETS.maintain },
+    },
     candidateExercises,
   });
 
   const byName = new Map<string, ExerciseDBItem>();
   exercises.forEach((e) => byName.set(e.name.toLowerCase(), e));
-  const weekdays = trainingWeekdays(tracks);
+  const sessions = weeklySessions(tracks);
 
   const toDays = (raw: RawDay[]): RoutineDay[] => raw.map((d, i) => ({
     id: uid("day"),
     dayName: d.dayName,
     focus: d.focus,
-    weekday: Number.isInteger(d.weekday) && d.weekday! >= 0 && d.weekday! <= 6 ? d.weekday : weekdays[i % Math.max(1, weekdays.length)],
+    weekday: Number.isInteger(d.weekday) && d.weekday! >= 0 && d.weekday! <= 6 ? d.weekday : sessions[i % Math.max(1, sessions.length)]?.weekday,
+    track: d.track || undefined,
     exercises: (d.exercises ?? []).map((ex) => {
       const matched = exerciseMap.get(ex.exerciseId) ?? byName.get((ex.exerciseName || "").toLowerCase());
       const block: LiftingBlock = BLOCKS.includes(ex.block as LiftingBlock) ? (ex.block as LiftingBlock) : classifyExerciseBlock(matched);
@@ -491,11 +655,14 @@ export async function requestRoutine(
   }));
 
   const rawPhases = data.phases as unknown as RawPhase[];
+  let rawDays = rawPhases.map((ph) => toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []));
+  if (!rawDays.some((d) => d.length) && data.days.length) rawDays = [toDays(data.days as unknown as RawDay[])];
+  // Fix what doesn't match their setup: weekdays, equipment, where rehab and stretching go (lib/routineCheck.ts).
+  const checked = checkRoutine(rawDays, routineRules(p, exerciseMap), phases.map((ph) => ph.name));
   // Each movement the AI picked becomes a slot, so the weekly rotation can change it (lib/rotation.ts).
-  let phaseDays = rawPhases.map((ph) => withSlots(toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []), exerciseMap));
-  if (!phaseDays.some((d) => d.length) && data.days.length) phaseDays = [withSlots(toDays(data.days as unknown as RawDay[]), exerciseMap)];
+  const phaseDays = checked.phaseDays.map((d) => withSlots(d, exerciseMap));
   if (!phaseDays.some((d) => d.length)) throw new Error("The AI sent back an empty routine.");
-  if (looksCutShort(phaseDays, weekdays.length)) throw new Error("The AI's answer stopped part way through. Try again.");
+  if (looksCutShort(phaseDays, sessions.length || 3)) throw new Error("The AI's answer stopped part way through. Try again.");
   // One entry per phase: a phase the AI left empty borrows the one before it.
   const filled = phases.map((_, i) => {
     const own = phaseDays[i];
@@ -503,14 +670,15 @@ export async function requestRoutine(
     const prev = phaseDays.slice(0, i).reverse().find((d) => d && d.length) ?? phaseDays.find((d) => d.length)!;
     return prev.map((d) => ({ ...d, id: uid("day"), exercises: d.exercises.map((e) => ({ ...e, uid: uid("px") })) }));
   });
-  return { phaseDays: filled.length ? filled : [phaseDays[0]], title: data.quarterTitle, summary: data.routineSummary };
+  return { phaseDays: filled.length ? filled : [phaseDays[0]], title: data.quarterTitle, summary: data.routineSummary, fixes: checked.fixes };
 }
 
 /** Ask the AI to plan the 12 weeks from a description. */
 export async function requestProgression(p: UserProfile, prompt: string): Promise<{ phases: PhaseDraft[]; summary: string }> {
-  const data = await aiPlanProgression({ prompt, goals: p.goals, experienceLevel: p.experienceLevel, injuries: p.injuries.filter((i) => i.active), tracks: trackBrief(p.quarterPlan.tracks ?? []) });
+  const splits = strengthSplitsOf(p.quarterPlan.tracks ?? []);
+  const data = await aiPlanProgression({ prompt, goals: p.goals, experienceLevel: p.experienceLevel, injuries: p.injuries.filter((i) => i.active), tracks: trackBrief(p.quarterPlan.tracks ?? []), splits });
   const raw = data.phases;
-  let drafts = raw.map((r) => D(r.name || "Phase", Math.max(1, Math.round(Number(r.weeks) || 1)), r.splitName || "Full Body", !!r.light, r.focus)).slice(0, 8);
+  let drafts = raw.map((r) => D(r.name || "Phase", Math.max(1, Math.round(Number(r.weeks) || 1)), r.splitName || splits[0], !!r.light, r.focus)).slice(0, MAX_PHASES);
   if (!drafts.length) throw new Error("The AI sent back no phases.");
   // Make the weeks add up to 12 by trimming or stretching the last phases.
   let total = draftWeeks(drafts);

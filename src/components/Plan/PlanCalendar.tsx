@@ -3,10 +3,13 @@ import React, { useState } from "react";
 import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { getPhaseForWeek } from "../../lib/storage";
-import { WEEKDAYS, dateInWeek, doneInWeek, firstWeekday, nextMonday, weekOrder, phaseClass, weekSessions, scheduleForWeek, sessionOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
+import { WEEKDAYS, dateInWeek, doneInWeek, firstWeekday, nextMonday, weekOrder, phaseClass, weekSessions, scheduleForWeek, dayNumbers, dayOffset, hasOwnDays, weeklySessions, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../lib/plan";
 import { useIsPhone } from "../../lib/useIsPhone";
+import { KIND } from "./trackParts";
+import { stripDayPrefix } from "../Workout/weekView";
 import { isTestDay, testById } from "../../lib/testDay";
-import { Button, Modal, Tag, Term, TermText, cx } from "../ui";
+import { Button, Callout, Modal, Tag, Term, TermText, cx } from "../ui";
+import { isDemo } from "../../demo/mode";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -23,10 +26,45 @@ function weekLayout(profile: UserProfile, week: number) {
   const qp = profile.quarterPlan;
   const days = weekSessions(qp, profile.routineDays, week);
   const sched = scheduleForWeek(qp, days, week);
-  const offset = sessionOffset(qp, profile.routineDays, week);
+  // Sessions planned on the same weekday share a day number (D1 for Monday's strength, cardio and yoga).
+  const numbers = dayNumbers(qp, days, dayOffset(qp, profile.routineDays, week));
   const byWeekday: { day: RoutineDay; key: string }[][] = WEEKDAYS.map(() => []);
-  days.forEach((d, k) => { const wd = sched[d.id]; if (wd !== "skip" && wd !== undefined) byWeekday[wd].push({ day: d, key: `D${offset + k + 1}` }); });
+  days.forEach((d) => { const wd = sched[d.id]; if (wd !== "skip" && wd !== undefined) byWeekday[wd].push({ day: d, key: `D${numbers[d.id]}` }); });
   return { byWeekday };
+}
+
+/** Sessions done away from the gym, as "weekday:track name" (lib/plan.ts weeklySessions). */
+function awaySet(qp: UserProfile["quarterPlan"]): Set<string> {
+  return new Set(weeklySessions(qp.tracks ?? []).filter((s) => s.away).map((s) => `${s.weekday}:${s.track.name}`));
+}
+
+/** Another track's warm-up or finisher inside a session, as "Yoga finisher". */
+function addonsIn(day: RoutineDay): string[] {
+  const out = new Set<string>();
+  for (const e of day.exercises) if (e.track && e.track !== day.track && (e.section === "warmup" || e.section === "finisher")) out.add(`${e.track} ${e.section === "warmup" ? "warm-up" : "finisher"}`);
+  return [...out];
+}
+
+const TRACK_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", y: "Yoga", m: "Rehab" };
+
+/** Under the grid, when the plan has more than one kind of session or a no-gym day: what the strips and outline mean. */
+function SessionLegend({ qp }: { qp: UserProfile["quarterPlan"] }) {
+  const kinds = [...new Set((qp.tracks ?? []).filter(hasOwnDays).map((t) => KIND[t.type]))];
+  const away = awaySet(qp).size > 0;
+  if (kinds.length < 2 && !away) return null;
+  return (
+    <span className="ip-pl-legend ip-pl-legend-sess">
+      {kinds.length > 1 && kinds.map((k) => <span key={k}><i className={`is-strip is-${k}`} />{TRACK_LABEL[k]}</span>)}
+      {kinds.length > 1 && <span className="ip-pl-hint">One strip per session on a day</span>}
+      {away && <span><i className="is-away" />No gym</span>}
+    </span>
+  );
+}
+
+/** A session's track colour key (KIND in trackParts.tsx): from its track, or strength when it has none. */
+function trackKind(qp: UserProfile["quarterPlan"], day: RoutineDay): string {
+  const t = (qp.tracks ?? []).find((x) => x.name === day.track);
+  return t ? KIND[t.type] : "s";
 }
 
 export const LEGEND = (own: boolean) => (
@@ -44,9 +82,11 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
   const phone = useIsPhone();
   const qp = profile.quarterPlan;
   const own = new Set(weeksWithOwnRoutine(qp));
+  const away = awaySet(qp);
   // Columns run in the plan's week order: Friday to Thursday when week 1 starts on a Friday.
   const order = weekOrder(firstWeekday(qp));
   return (
+    <>
     <div className="ip-pl-cal" role="grid" aria-label="12-week calendar">
       <span />
       {order.map((wd) => <span key={wd} className="ip-pl-cal-hd">{WEEKDAYS[wd]}</span>)}
@@ -62,18 +102,28 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
             {order.map((i) => {
               const keys = byWeekday[i];
               const test = keys.some((k) => isTestDay(k.day));
-              const label = keys.map((k) => (isTestDay(k.day) ? `${k.key} Test` : k.key)).join(" + ");
+              // One label per day number; a day with several sessions shows one strip per session.
+              const label = [...new Set(keys.map((k) => (isTestDay(k.day) ? `${k.key} Test` : k.key)))].join(" + ");
+              const names = keys.map((k) => (isTestDay(k.day) ? "Test day" : stripDayPrefix(k.day.dayName))).join(", ");
               const done = keys.length > 0 && keys.every((k) => doneInWeek(profile.workoutHistory, w, k.day.dayName, qp.startedAt));
-              const cls = cx("ip-pl-cal-c", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own", test && "is-test", done && "is-done");
+              const isAway = (k: { day: RoutineDay }) => away.has(`${i}:${k.day.track}`);
+              const anyAway = keys.some(isAway);
+              const cls = cx("ip-pl-cal-c", anyAway && "is-away", keys.length > 0 && (deload ? "is-deload" : "is-train"), w === qp.currentWeek && "is-now", own.has(w) && keys.length > 0 && "is-own", test && "is-test", done && "is-done");
               return keys.length > 0 ? (
                 <button
                   key={i}
                   type="button"
                   className={cls}
-                  aria-label={`Week ${w}, ${WEEKDAYS[i]}: ${label}${done ? ", done" : ""}`}
+                  aria-label={`Week ${w}, ${WEEKDAYS[i]}: ${label}${keys.length > 1 ? ` (${keys.length} sessions: ${names})` : ""}${anyAway ? ", no gym" : ""}${done ? ", done" : ""}`}
+                  title={keys.length > 1 ? names : undefined}
                   onClick={() => onPick({ week: w, weekday: i, days: keys })}
                 >
                   {phone && test ? "Test" : label}
+                  {keys.length > 1 && (
+                    <span className="ip-pl-cal-parts" aria-hidden>
+                      {keys.map((k) => <i key={k.day.id} className={cx(`is-${isTestDay(k.day) ? "t" : trackKind(qp, k.day)}`, isAway(k) && "is-away")} />)}
+                    </span>
+                  )}
                 </button>
               ) : <span key={i} className={cls} />;
             })}
@@ -81,6 +131,13 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
         );
       })}
     </div>
+    <SessionLegend qp={qp} />
+    {isDemo() && (
+      <div className="ip-pl-cal-demo">
+        <Callout tone="tip">Demo: this calendar is an example. It shows one mix of tracks, days and test days, and doesn't change when you edit the tracks.</Callout>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -111,12 +168,14 @@ function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: Us
         <Tag><TermText text={ph.name} /></Tag>
         <Tag><TermText text={ph.intensityGuidance} /></Tag>
         {doneInWeek(profile.workoutHistory, pick.week, shown.day.dayName, profile.quarterPlan.startedAt) && <Tag tone="ready" dot>Done</Tag>}
+        {!isTestDay(shown.day) && awaySet(qp).size > 0 && (awaySet(qp).has(`${pick.weekday}:${shown.day.track}`) ? <Tag tone="info" dot>No gym</Tag> : <Tag dot>At the gym</Tag>)}
+        {addonsIn(shown.day).map((a) => <Tag key={a} tone="volt">+ {a}</Tag>)}
       </div>
       {(
         <>
           {pick.days.length > 1 && (
             <div className="ip-pl-tags">
-              {pick.days.map((d, i) => <Button key={d.key} size="sm" variant={i === tab ? "primary" : "secondary"} onClick={() => setTab(i)}>{d.key}</Button>)}
+              {pick.days.map((d, i) => <Button key={d.day.id} size="sm" variant={i === tab ? "primary" : "secondary"} onClick={() => setTab(i)}>{isTestDay(d.day) ? "Test day" : stripDayPrefix(d.day.dayName)}</Button>)}
             </div>
           )}
           {shown.day.focus && <p className="ip-modal-lede"><TermText text={shown.day.focus} /></p>}

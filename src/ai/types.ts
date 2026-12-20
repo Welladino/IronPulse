@@ -34,6 +34,8 @@ export interface CandidateExercise {
   family?: string;
   tier?: string;
   measure?: string;
+  /** Muscles it trains directly, in the finer names of lib/muscles.ts (e.g. "Rotator cuff"). */
+  targets?: string[];
 }
 
 export interface InjuryInput {

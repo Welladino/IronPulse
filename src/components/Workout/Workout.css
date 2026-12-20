@@ -396,3 +396,5 @@
 /* A day already done this week: a "Done" tag instead of Up next / readiness, and a green key. */
 .ip-tag-done { display: inline-flex; align-items: center; gap: 4px; }
 .ip-wk-day.is-done:not([aria-pressed="true"]) .ip-wk-day-k { background: var(--success); color: var(--bg); box-shadow: none; }
+
+

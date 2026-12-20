@@ -2,12 +2,17 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Hand, Pencil, Play, PlayCircle, Plus, RefreshCw, Repeat, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../../types";
-import { WEEKDAYS, dayList, hasOwnDays, mainSplitOf, phaseClass, progressionDrafts, progressionOf, shortSplit, trackDays } from "../../lib/plan";
+import { WEEKDAYS, dayList, dayNumbers, hasOwnDays, phaseClass, strengthSplitsOf, progressionDrafts, progressionOf, shortSplit, trackDays } from "../../lib/plan";
 import { PhaseBar } from "./trackParts";
 import { Button, Callout, IconButton, Modal, Select, Tag, TermText, TextField } from "../ui";
 import { cx } from "../ui/utils";
 import { ExerciseThumb } from "../ExerciseThumb";
 import { Banner, PlanCard } from "./parts";
+import { CoverageCard } from "./CoverageCard";
+import { WhyCard } from "./WhyCard";
+import { ReasonList } from "../Reasons";
+import { orderReason, orderWarnings, prescriptionReasons } from "../../lib/rationale";
+import { focusOf } from "../../lib/coverage";
 
 import type { BuildState } from "./buildStore";
 export type { BuildState } from "./buildStore";
@@ -89,7 +94,7 @@ export function StepRoutine(p: Props) {
             {tracks.map((t) => <Tag key={t.id} tone="info">{t.name}{hasOwnDays(t) ? ` · ${dayList(trackMap[t.id] ?? [])}` : " · every session"}</Tag>)}
           </div>
           <div style={{ width: "100%", maxWidth: 520 }}>
-            <PhaseBar drafts={progressionDrafts(progressionOf(profile.quarterPlan), mainSplitOf(profile.quarterPlan.tracks ?? []))} />
+            <PhaseBar drafts={progressionDrafts(progressionOf(profile.quarterPlan), strengthSplitsOf(profile.quarterPlan.tracks ?? []))} />
             <p className="ip-pl-hint" style={{ marginTop: 6 }}>Each phase gets its own days, so the split changes as the weeks go on.</p>
           </div>
           <div className="ip-pl-row-c">
@@ -103,7 +108,9 @@ export function StepRoutine(p: Props) {
 
   const i = Math.min(p.dayIdx, days.length - 1);
   const day = days[i];
-  const key = (n: number) => `D${n + 1}`;
+  // Sessions on the same weekday share a day number (D1 for Monday's strength, cardio and yoga).
+  const numbers = dayNumbers(profile.quarterPlan, days.map((d) => ({ ...d, weekday: p.weekdayOf[d.id] ?? d.weekday })));
+  const key = (n: number) => `D${numbers[days[n]?.id] ?? n + 1}`;
   const setDay = (fn: (d: RoutineDay) => RoutineDay) => p.onSetDays((list) => list.map((d, n) => (n === i ? fn(d) : d)));
   const reorder = (from: number, dir: -1 | 1) => setDay((d) => {
     const to = from + dir;
@@ -113,6 +120,10 @@ export function StepRoutine(p: Props) {
     list.splice(to, 0, x);
     return { ...d, exercises: list };
   });
+
+  const focus = focusOf(profile);
+  const warnings = orderWarnings(day, p.exerciseMap, focus);
+  const phase = p.phases.find((ph) => ph.id === p.phaseId);
 
   // Group warm-up, main work and finisher when the AI marked them; keep the order otherwise.
   const grouped = day.exercises.some((e) => e.section && e.section !== "main");
@@ -138,6 +149,7 @@ export function StepRoutine(p: Props) {
         <Banner tone="err" icon={AlertTriangle} title="The rebuild didn't work">{build.error} Nothing was changed.</Banner>
       )}
       {profile.quarterPlan.summary && p.editWeek === null && <Callout tone="tip">{profile.quarterPlan.summary}</Callout>}
+      {p.editWeek === null && <WhyCard profile={profile} />}
 
       {p.phases.length > 0 && p.phaseId && p.editWeek === null && (
         <>
@@ -206,7 +218,7 @@ export function StepRoutine(p: Props) {
       </div>
 
       <PlanCard
-        title={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}D${i + 1} · ${day.dayName}`}
+        title={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}${key(i)} · ${day.dayName}`}
         sub={[day.focus, WEEKDAYS[p.weekdayOf[day.id] ?? -1] ? `lands on ${WEEKDAYS[p.weekdayOf[day.id] ?? 0]}` : ""].filter(Boolean).join(" · ") || "No focus set"}
         aside={<Button size="sm" variant="primary" icon={Pencil} onClick={() => setDayOpen(true)}>Edit day</Button>}
         flush
@@ -219,6 +231,7 @@ export function StepRoutine(p: Props) {
           </>
         }
       >
+        {warnings.length > 0 && <div className="ip-pl-orderwarn"><Callout tone="caution">{warnings.map((w) => w.text).join(" ")}</Callout></div>}
         {day.exercises.length === 0 ? (
           <div className="ip-pl-empty-row">
             Nothing on {key(i)} yet.
@@ -257,6 +270,8 @@ export function StepRoutine(p: Props) {
         )}
       </PlanCard>
 
+      <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
+
       <Modal
         open={!!move}
         onClose={() => setMoveUid(null)}
@@ -287,6 +302,10 @@ export function StepRoutine(p: Props) {
               <Select<string> block label="Rest before the next movement" value={String(move.transitionRestSeconds)} options={restOptions(move.transitionRestSeconds)} onChange={(v) => patchMove({ transitionRestSeconds: Number(v) })} />
             </div>
             <TextField label="Notes" value={move.notes ?? ""} placeholder="e.g. Pause at the bottom" onChange={(v) => patchMove({ notes: v })} />
+            <section className="ip-why-sec ip-pl-movewhy">
+              <h4>Why this exercise, and why these numbers</h4>
+              <ReasonList compact reasons={[orderReason(day, moveIdx, p.exerciseMap, focus), ...prescriptionReasons(move, days, p.exerciseMap, phase, profile)]} />
+            </section>
             <div className="ip-pl-field">
               <span className="ip-select-label">Order</span>
               <div className="ip-pl-row-wrap" style={{ display: "flex", gap: 8 }}>

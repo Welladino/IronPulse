@@ -32,10 +32,9 @@ var APP_ORIGIN = 'https://ironpulse.ironpulse-b51.workers.dev';
 var SESSION_HOURS = 12;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.8-flash';
-/** OpenRouter counts the model's thinking in this too; most models allow 64k. */
-var OPENROUTER_MAX_TOKENS = 60000;
 var AI_PER_HOUR_DEFAULT = 60;
 var SYNC_PER_HOUR = 600;
+/** Answer and thinking together, for Gemini and OpenRouter alike. */
 var MAX_OUTPUT_TOKENS = 100000;
 var MAX_REQUEST_CHARS = 400000;
 /** Google Sheets cells hold 50,000 characters; long JSON is split across cells below that. */
@@ -824,7 +823,7 @@ function openRouter_(req, contents, key, model) {
   var messages = [];
   if (typeof req.system === 'string' && req.system) messages.push({ role: 'system', content: req.system.slice(0, 20000) });
   contents.forEach(function (c) { messages.push({ role: c.role === 'model' ? 'assistant' : 'user', content: c.parts[0].text }); });
-  var payload = { model: model, messages: messages, max_tokens: OPENROUTER_MAX_TOKENS };
+  var payload = { model: model, messages: messages, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof req.temperature === 'number') payload.temperature = Math.max(0, Math.min(2, req.temperature));
   if (req.schema && typeof req.schema === 'object') {
     payload.response_format = { type: 'json_schema', json_schema: { name: 'answer', strict: false, schema: jsonSchema_(req.schema, 0) } };

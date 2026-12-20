@@ -26,7 +26,7 @@ export function swapPrompt(input: SwapInput): AiRequest {
   const { currentExercise: cur, reason = "Equipment taken", age = 30, goals = ["Hypertrophy"], injuries = [], equipment = [], excludedEquipmentToday = [], completedExerciseNames = [], candidateExercises } = input;
   const activeInjuries = injuries.filter((i) => i.active);
   return {
-    system: "You are a sports physical therapist and strength coach at the gym. Suggest 3 safe, practical exercise swaps from the exact catalog provided with crisp 1-sentence explanations.",
+    system: "You are a sports physical therapist and strength coach at the gym. Suggest 3 safe, practical exercise swaps from the exact catalog provided with crisp 1-sentence explanations. Do not cite studies, papers or authors.",
     contents: `The user (Age ${age}, Goals: ${goals.join(", ")}) needs to swap out: "${cur.name}" (Block: ${cur.block || "Strength"}, Primary muscles: ${(cur.primaryMuscles || []).join(", ")}, Equipment: ${cur.equipment || "body only"}).
 Swap Reason: ${reason}
 Available Equipment: ${equipment.length ? equipment.join(", ") : "Full Gym"}

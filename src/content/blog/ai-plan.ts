@@ -16,7 +16,7 @@ const post: BlogPost = {
     {
       type: "flow",
       nodes: [
-        { title: "1 · Profile", body: "Age, experience, units. Goals, the gear you have, and any injuries in your own words.", tone: "mine" },
+        { title: "1 · Profile", body: "Age, experience, units. Goals, the gear you have, which muscles to give extra work, and any injuries in your own words.", tone: "mine" },
         { title: "2 · Tracks", body: "The kinds of training you want (strength, yoga, cardio, rehab) and how the 12 weeks split into phases." },
         { title: "3 · Routine", body: "The AI builds the days and exercises for every phase. You can edit any of it." },
         { title: "4 · Calendar", body: "The 12 weeks by date: which day trains what, and moving or skipping a day." },
@@ -24,34 +24,34 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "Tracks and phases" },
-    { type: "p", text: "A **track** is a kind of training. A track can have its own days (yoga on Saturdays) or be an add-on that adds a block to every session (prehab before each lift). The app spreads dedicated days through the week so no two tracks land on the same day." },
-    { type: "p", text: "Then the 12 weeks are split into phases. You pick a pattern, or describe what you want and let the AI suggest one. Whatever you choose, the app makes sure the phases cover weeks 1 to 12 with no gaps or overlaps. Here's the recommended pattern, **Ease in**:" },
+    { type: "p", text: "A **track** is a kind of training. A track can have its own days (yoga on Saturdays) or be an add-on that adds a block to every session (prehab before each lift). The app spreads dedicated days through the week. You can also put two tracks on one day, say strength and cardio on Monday: each gets its own session that day, lifting first. Cardio and yoga tracks pick a style (steady zone 2 or intervals, flowing yoga or slow holds), and rehab is built around your injuries." },
+    { type: "p", text: "You choose your splits once, on the strength track (say Upper / Lower and Push / Pull / Legs). Then the 12 weeks are split into phases that use only those splits. You pick a pattern, or describe what you want and let the AI suggest one. Whatever you choose, the app makes sure the phases cover weeks 1 to 12 with no gaps or overlaps. Here's the recommended pattern, **Ease in**:" },
     {
       type: "timeline",
       weeks: 12,
       spans: [
         { from: 1, to: 3, label: "Foundation", note: "Full body" },
         { from: 4, to: 7, label: "Build", note: "Upper / Lower" },
-        { from: 8, to: 10, label: "Peak", note: "Your chosen split" },
+        { from: 8, to: 10, label: "Peak", note: "Push / Pull / Legs" },
         { from: 11, to: 12, label: "Lighter weeks", note: "Full body, easier", light: true },
       ],
-      caption: "**Ease in**: full-body days first, then more focused splits as you get fitter, and two lighter weeks to finish. Each phase gets its own days.",
+      caption: "**Ease in** with Full body, Upper / Lower and Push / Pull / Legs chosen: the most general split first, then the more focused ones as you get fitter, and two lighter weeks to finish. Each phase gets its own days.",
     },
     {
       type: "table",
       head: ["Pattern", "What it does"],
       rows: [
-        ["Ease in (recommended)", "Full-body days first, then more focused splits as you get fitter."],
-        ["Same split all quarter", "Your chosen split from week 1. Only sets and rest change by phase."],
+        ["Ease in (recommended)", "Your most general split first, then the more focused ones as you get fitter."],
+        ["Same split all quarter", "Your first split from week 1. Only sets and rest change by phase."],
         ["Strength block", "Same split; reps drop and weights climb each phase, then a test week."],
-        ["Switch every 4 weeks", "Swap between two splits to keep it fresh, with a lighter week after each."],
+        ["Switch every 4 weeks", "Take each of your splits in turn to keep it fresh, with a lighter week after each."],
         ["Custom", "Set each phase yourself: how many weeks, which split, and lighter weeks."],
         ["Ask the AI", "Describe what you want in your own words, and the AI plans the 12 weeks."],
       ],
     },
 
     { type: "h", text: "What happens when you press Build my routine" },
-    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, a short summary of your last 12 weeks if you have logged any (sessions a week, days you missed, how your joints felt, how your main lifts moved, test day results), plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to your AI provider (Google AI Studio or OpenRouter) with your key." },
+    { type: "p", text: "Your browser writes the whole request. It gathers your profile, tracks, phases and injuries, your muscle focus with a weekly set target for each muscle, a short summary of your last 12 weeks if you have logged any (sessions a week, days you missed, how your joints felt, how your main lifts moved, test day results), plus a shortlist of exercises from the library that match your gear, and sends it to **your** script, which passes it to your AI provider (Google AI Studio or OpenRouter) with your key." },
     {
       type: "lanes",
       lanes: ["Your browser", "Your script", "The AI"],
@@ -112,6 +112,9 @@ const post: BlogPost = {
         "**The shape is enforced.** The AI must answer in the structure above, and the app reads it strictly.",
         "**Every exercise must exist.** An exercise the library doesn't know is dropped, so you never get a made-up movement with no pictures or instructions.",
         "**Names are matched to the library**, so each exercise has its form demo and the right muscles for your charts.",
+        "**It must fit your setup.** Days go on the days you train, one session per track, movements that need equipment you don't have are removed, and rehab or stretching only goes where you put it (warm-up or finisher), for about the minutes you gave.",
+        "**Coverage is counted, not assumed.** The app knows which muscles each exercise trains directly, which it only helps, and which it holds steady. Under each week it adds up the sets per muscle across all your tracks, and shows which muscles are short of target and which get hammered on back-to-back days.",
+        "**It explains itself.** \"How we built your plan\" covers the split, phases and weekly sets; each exercise says why it sits where it does and why its sets, reps and rest; each swap says what it changes. Those reasons come from rules in the app, not the AI, and link to the glossary we wrote. The coach explains with the same glossary.",
         "**A cut-off answer is refused.** If the AI runs out of room mid-answer, your script says so plainly instead of passing on half a plan.",
         "**Nothing is lost on failure.** If the answer can't be used, you see why, and your profile and tracks stay saved.",
       ],

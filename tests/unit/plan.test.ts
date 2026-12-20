@@ -15,7 +15,8 @@ describe("track days", () => {
       const tracks = (p.quarterPlan.tracks ?? []).filter(hasOwnDays);
       const map = trackDays(tracks);
       const all = tracks.flatMap((t) => map[t.id]);
-      assert.equal(new Set(all).size, all.length, "no weekday used twice");
+      // The "shared" fixture puts tracks on the same days on purpose; days picked automatically never overlap.
+      if (name !== "shared") assert.equal(new Set(all).size, all.length, "no weekday used twice");
       for (const t of tracks) {
         assert.equal(map[t.id].length, t.daysPerWeek, t.name);
         assert.ok(map[t.id].every((d) => d >= 0 && d <= 6));
