@@ -103,7 +103,8 @@ Bug reports and ideas are welcome as issues, or through **Settings → Feedback*
 
 IronPulse is open source under the [MIT License](LICENSE).
 
-- Exercises and their pictures: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain (the Unlicense). Loaded from that project, not copied into this repo.
+- Exercise metadata and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (JSON under the Unlicense), shipped as a versioned snapshot. Existing photos are externally linked, not bundled; their separate rights have not been verified.
+- Yoga pose names and categories: [Yoga API](https://github.com/alexcumplido/yoga-api), with locally derived tags and no copied pose descriptions or benefits. Original IronPulse stabiliser movements ship without photos. See [catalogue maintenance](docs/runbook/04-features/exercise-catalogue.md).
 - Yoga poses: [yoga-api](https://yoga-api-nzy4.onrender.com), loaded at run time.
 - Fonts: Barlow Condensed and Plus Jakarta Sans, from Google Fonts.
 

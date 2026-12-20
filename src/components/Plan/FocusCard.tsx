@@ -58,7 +58,7 @@ export function FocusCard({ profile, onUpdate }: { profile: UserProfile; onUpdat
       <div className="ip-pl-focusswitch">
         <div className="ip-pl-grow">
           <b>Stability work</b>
-          <span>A few sets a week for the rotator cuff, glute medius, hip adductors and obliques, fitted into your sessions. Keeps shoulders, hips and knees steady under load.</span>
+          <span>Foundational shoulder, hip and core work, plus relevant ankle, foot and other stability exercises as time allows. Pick a muscle above for focused work.</span>
         </div>
         <Switch on={f.stability} label="Stability work" onChange={(v) => set({ stability: v })} />
       </div>

@@ -23,8 +23,8 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
  │ · reads Apple Health exports │
  └──────────────────────────────┘
         │ also fetches, read-only:
-        ├─ exercise library (cdn.jsdelivr.net, free-exercise-db)
-        ├─ yoga poses (yoga-api-nzy4.onrender.com)
+        ├─ exercise and yoga catalogue (same-origin static files)
+        ├─ backup catalogue APIs / existing remote demo photos
         └─ fonts (Google Fonts)
 ```
 
@@ -41,7 +41,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 | Gemini key | Script Properties of the user's script | Never in the browser or the sheet. |
 | Sign-in session | The browser tab (`sessionStorage`) | Lasts 12 hours. Signed with a secret in Script Properties. |
 | Script address | Browser (`localStorage`) | So the user doesn't paste it again. |
-| Exercise library | Browser cache (`localStorage`) | Downloaded once, refreshed now and then. |
+| Exercise library | Static website assets + browser cache (`localStorage`) | Versioned snapshots; upstream APIs only if the relevant asset fails. |
 | Guide articles, glossary, prompts, skills | The website's code | Ship with each deploy. Users never edit their script for these. |
 
 ## A typical day

@@ -1,15 +1,16 @@
 /* Every movement's muscles as a CSV, for checking them by eye: npm run muscles:report
- * No key or network needed: uses the library copy in tests/fixtures. Writes tests/integration/output/exercise-muscles.csv
+ * No key or network needed: uses the shipped catalogue. Writes tests/integration/output/exercise-muscles.csv
  * (git-ignored): direct, indirect and stabiliser muscles from lib/muscles.ts, sorted by pattern and name, then a count
  * of movements that work each muscle directly. */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { FUNCTIONAL_EXERCISES } from "../../src/data/functionalExercises";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { MUSCLES, muscleUse } from "../../src/lib/muscles";
 import type { ExerciseDBItem } from "../../src/types";
 import { OUT_DIR, ROOT } from "./harness";
 
-const library = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/exercise-library.json"), "utf8")) as ExerciseDBItem[];
+const library = [...JSON.parse(readFileSync(join(ROOT, "public/catalogue/gym-v1.json"), "utf8")) as ExerciseDBItem[], ...JSON.parse(readFileSync(join(ROOT, "public/catalogue/yoga-v1.json"), "utf8")) as ExerciseDBItem[], ...FUNCTIONAL_EXERCISES];
 const rows = library
   .filter((ex) => exerciseTags(ex).tier !== "skip")
   .map((ex) => ({ ex, u: muscleUse(ex), t: exerciseTags(ex) }))

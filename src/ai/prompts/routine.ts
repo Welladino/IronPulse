@@ -91,7 +91,7 @@ export interface RoutineInput {
   trainingHistory?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean; weeklySets?: { priority: number; main: number; maintain: number } }[];
   /** From the Profile's muscle focus (lib/coverage.ts), with muscle names in words. */
-  muscleFocus?: { emphasis: string; priorities: string[]; stability: boolean; stabilityMuscles: string[]; weeklySets: { priority: number; main: number; maintain: number } };
+  muscleFocus?: { emphasis: string; priorities: string[]; stability: boolean; stabilityMuscles: string[]; optionalStabilityMuscles?: string[]; stabilityPriorities?: string[]; weeklySets: { priority: number; main: number; maintain: number } };
   trainingWeekdays?: number[];
   /** The week's sessions: a weekday and the own-days track it's for. Two tracks on one weekday are two sessions. */
   weeklySessions?: { weekday: number; track: string; away?: boolean }[];
@@ -214,8 +214,10 @@ export function focusText(f: RoutineInput["muscleFocus"]): string {
     if (f.priorities.length) lines.push(`   - Priority muscles, about ${sets.priority} sets a week each, using exercises that train them directly (see the muscles column): ${f.priorities.join(", ")}.`);
     lines.push(`   - Every other main muscle aims for about ${f.emphasis === "upper" || f.emphasis === "lower" ? sets.maintain : sets.main} sets a week.`);
   }
+  if (f?.stabilityPriorities?.length && sets.main > 0) lines.push(`   - Targeted stabilisers: ${f.stabilityPriorities.join(", ")}. Use less volume than major muscle priorities, about ${sets.main} sets or fewer, reduced further in lighter phases. Avoid painful or contraindicated work.`);
   if (f?.stability && sets.main > 0) {
     lines.push(`   - Stability work: across the week, 2 to 3 sets each for ${f.stabilityMuscles.join(", ")}, using exercises that train them directly. Fit it in as one or two accessory exercises per lifting day, or inside an every-session warm-up track, without making sessions longer than about 10 minutes. Single-leg work (lunges, split squats, step-ups) also counts for the hip muscles.`);
+    if (f.optionalStabilityMuscles?.length) lines.push(`   - Additional functional areas: ${f.optionalStabilityMuscles.join(", ")}. Pick a few matching the athlete’s goals and available time, rotating across phases. Do not force weekly targets for every area.`);
   }
   return lines.join("\n");
 }

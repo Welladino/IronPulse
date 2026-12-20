@@ -10,7 +10,7 @@ const post: BlogPost = {
   title: "How IronPulse picks from 900 exercises",
   summary: "The library has close to 900 movements. Here's how the app sorts them, which ones it shows the AI, how the AI picks, and how your exercises change from week to week without the AI writing every week.",
   blocks: [
-    { type: "p", text: "IronPulse uses a free, public-domain exercise library: **887 gym movements** with pictures, plus yoga poses. That's far more than one plan needs, and most of it is fine for some people and wrong for others. A cable crossover is no use with only dumbbells, and a snatch is the wrong first lift for a beginner. So the app never just hands the AI a list and hopes. It sorts the library, filters it for you, lets the AI choose, then checks and rotates what it chose." },
+    { type: "p", text: "IronPulse uses a bundled exercise catalogue: **887 gym movements**, 47 yoga poses and 23 original stabiliser exercises. Existing demo photos remain external; the new exercises have written instructions and YouTube search links. That's far more than one plan needs, and most of it is fine for some people and wrong for others. A cable crossover is no use with only dumbbells, and a snatch is the wrong first lift for a beginner. So the app never just hands the AI a list and hopes. It sorts the library, filters it for you, lets the AI choose, then checks and rotates what it chose." },
     {
       type: "flow",
       nodes: [

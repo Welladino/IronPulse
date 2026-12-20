@@ -25,7 +25,7 @@ const post: BlogPost = {
       type: "table",
       head: ["The browser also fetches (read-only)", "From"],
       rows: [
-        ["Exercise library: names, pictures, instructions", "free-exercise-db, via cdn.jsdelivr.net"],
+        ["Exercise library: names, pictures, instructions", "Versioned static catalogue, external photos and backup APIs"],
         ["Yoga poses", "A public yoga pose API"],
         ["Fonts", "Google Fonts"],
       ],

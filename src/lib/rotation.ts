@@ -65,7 +65,7 @@ export function rotationSignature(p: UserProfile): string {
   const qp = p.quarterPlan;
   const slots = qp.phases.map((ph) => [ph.id, ph.startWeek, ph.endWeek, (qp.phaseRoutines?.[ph.id] ?? []).map((d) => [d.id, d.weekday, d.track, d.exercises.filter(rotates).map((e) => `${e.uid}:${e.exerciseId}:${e.slot!.family}:${e.slot!.muscle}:${e.slot!.main ? 1 : 0}`)])]);
   const injuries = p.injuries.filter((i) => i.active).map((i) => `${i.area}:${i.severity}`);
-  return hash(JSON.stringify(["training-intelligence-v2", p.muscleFocus, qp.tracks, qp.dayWeekdays, qp.startDate ?? "", qp.progression?.mode ?? "", p.experienceLevel ?? "", p.equipment, injuries, slots])).toString(36);
+  return hash(JSON.stringify(["training-intelligence-v3", p.muscleFocus, qp.tracks, qp.dayWeekdays, qp.startDate ?? "", qp.progression?.mode ?? "", p.experienceLevel ?? "", p.equipment, injuries, slots])).toString(36);
 }
 
 /** True when the plan has slots and its saved rotation was built from something else. */

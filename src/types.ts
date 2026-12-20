@@ -1,3 +1,6 @@
+import type { Muscle } from "./lib/muscles";
+import type { MovementFamily, Measure, Joint } from "./lib/exerciseTags";
+
 export type TabId = "workout" | "plan" | "guide" | "dashboard" | "coach";
 /** The Plan page steps, in order. */
 export type PlanSubTab = "you" | "tracks" | "routine" | "calendar";
@@ -108,6 +111,8 @@ export interface ExerciseDBItem {
   instructions: string[];
   category: string;
   images: string[];
+  /** Explicitly curated IronPulse metadata. Existing upstream exercises use the library heuristics. */
+  training?: { direct: Muscle[]; indirect: Muscle[]; stabilisers: Muscle[]; family: MovementFamily; measure: Measure; joints: Joint[] };
 }
 
 export interface Injury {

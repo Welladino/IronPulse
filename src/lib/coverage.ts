@@ -3,7 +3,7 @@
  * falls short, and days that load the same muscles back to back. Counts every track, so strength, cardio, rehab and
  * yoga days are judged together. Muscle detail comes from lib/muscles.ts. */
 import type { ExerciseDBItem, MuscleFocus, RoutineDay, UserProfile, QuarterPhase } from "../types";
-import { MUSCLES, STABILITY_MUSCLES, isMuscle, muscleLabel, muscleRegion, muscleUse, type Muscle } from "./muscles";
+import { MUSCLES, STABILITY_MUSCLES, FOUNDATIONAL_STABILITY_MUSCLES, isMuscle, muscleLabel, muscleRegion, muscleUse, type Muscle } from "./muscles";
 
 export const DEFAULT_FOCUS: MuscleFocus = { emphasis: "balanced", muscles: [], stability: true };
 
@@ -100,19 +100,19 @@ export function targetsFor(p: Pick<UserProfile, "experienceLevel" | "goals" | "i
 
 /** One target definition shared by the planner, coverage and educational explanations. */
 export function muscleTarget(m: Muscle, f: MuscleFocus, targets = TARGETS): number {
-  if (priorityMuscles(f).includes(m)) return targets.priority;
+  if (priorityMuscles(f).includes(m)) return STABILITY_MUSCLES.includes(m) ? Math.min(targets.priority, Math.max(targets.stability, targets.main)) : targets.priority;
   if (MAIN_MUSCLES.includes(m)) {
     const other = (f.emphasis === "upper" || f.emphasis === "lower") && muscleRegion(m) !== f.emphasis && muscleRegion(m) !== "core";
     return other ? targets.maintain : targets.main;
   }
-  return f.stability && STABILITY_MUSCLES.includes(m) ? targets.stability : 0;
+  return f.stability && FOUNDATIONAL_STABILITY_MUSCLES.includes(m) ? targets.stability : 0;
 }
 
 /** Muscles below their weekly target. */
 export function coverageGaps(load: Record<Muscle, MuscleLoad>, f: MuscleFocus, targets = TARGETS): CoverageGap[] {
   const prio = new Set(priorityMuscles(f));
   const gaps: CoverageGap[] = [];
-  for (const m of new Set<Muscle>([...MAIN_MUSCLES, ...prio, ...(f.stability ? STABILITY_MUSCLES : [])])) {
+  for (const m of new Set<Muscle>([...MAIN_MUSCLES, ...prio, ...(f.stability ? FOUNDATIONAL_STABILITY_MUSCLES : [])])) {
     const want = muscleTarget(m, f, targets);
     const have = effectiveSets(load[m]);
     const kind = prio.has(m) ? "priority" : MAIN_MUSCLES.includes(m) ? "main" : "stability";

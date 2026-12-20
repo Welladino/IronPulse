@@ -199,6 +199,9 @@ export function DemoFrames({ exercise, name }: { exercise?: ExerciseDBItem; name
         <div className="ip-wk-frames-empty">
           <Dumbbell aria-hidden />
           <span>No demo photo for this movement</span>
+          <a className="ip-btn ip-btn-ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(name + " proper form")}`} target="_blank" rel="noopener noreferrer">
+            Watch on YouTube
+          </a>
         </div>
       )}
       {shown.map((i, pos) => (

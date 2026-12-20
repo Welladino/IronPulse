@@ -2,7 +2,9 @@
  * Run: npm run test:ai:routine -- --profile big   (profiles: tests/integration/fixtures/profiles.ts)
  * Saves the full AI reply and the app's result to tests/integration/output/. */
 import { TEST_MODEL, arg, calls, describeCall, requireKey, save, scriptConstants } from "./harness"; // first: sets up the browser shims
-import { loadExerciseDatabase } from "../../src/lib/exerciseDb";
+import { mergeCatalogue } from "../../src/lib/exerciseDb";
+import { readFileSync } from "node:fs";
+import type { ExerciseDBItem } from "../../src/types";
 import { requestRoutine } from "../../src/lib/plan";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { buildRotation } from "../../src/lib/rotation";
@@ -33,7 +35,8 @@ console.log(`Profile "${name}": ${profile.goals.length} goals, ${profile.injurie
 tracks.forEach((t) => console.log(`  · ${t.name}: ${t.scheduleMode === "dedicated_days" ? `${t.days?.length ?? t.daysPerWeek} days/week` : "add-on to every session"}`));
 console.log(`Script settings: OpenRouter, model ${TEST_MODEL}, max output ${scriptConstants.MAX_OUTPUT_TOKENS} tokens\n`);
 
-const { exercises } = await loadExerciseDatabase(true);
+const snapshot = (name: string) => JSON.parse(readFileSync(new URL(`../../public/catalogue/${name}-v1.json`, import.meta.url), "utf8")) as ExerciseDBItem[];
+const exercises = mergeCatalogue(snapshot("gym"), snapshot("yoga"));
 const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
 console.log(`Exercise catalogue: ${exercises.length} movements\n`);
 

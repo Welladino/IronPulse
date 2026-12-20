@@ -1,3 +1,4 @@
+import { FUNCTIONAL_EXERCISES } from "../data/functionalExercises";
 import type { CandidateExercise } from "../ai/types";
 import { exerciseTags } from "./exerciseTags";
 import { muscleLabel, muscleUse } from "./muscles";
@@ -16,9 +17,10 @@ const EXERCISE_IMAGE_BASE =
 const YOGA_CATEGORIES_URL =
   "https://yoga-api-nzy4.onrender.com/v1/categories";
 
-const CACHE_KEY = "ironpulse_exercise_db_v2";
-const CACHE_TIME_KEY = "ironpulse_exercise_db_ts_v2";
-const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+export const GYM_CATALOGUE_URL = "/catalogue/gym-v1.json";
+export const YOGA_CATALOGUE_URL = "/catalogue/yoga-v1.json";
+const CACHE_KEY = "ironpulse_exercise_db_v3";
+const OLD_CACHE_KEY = "ironpulse_exercise_db_v2";
 
 /** GitHub serves the same photos; the CDN refuses a few of them (e.g. the bench press ones). */
 const EXERCISE_IMAGE_FALLBACK_BASE =
@@ -129,9 +131,7 @@ async function fetchYogaAsExercises(): Promise<ExerciseDBItem[]> {
         .replace(/^_|_$/g, "");
       const img = pose.url_png || pose.url_svg;
       const instructions: string[] = [];
-      if (pose.pose_description) instructions.push(pose.pose_description.trim());
-      if (pose.pose_benefits) instructions.push(`Benefits: ${pose.pose_benefits.trim()}`);
-      if (categoryNames.length) instructions.push(`Yoga Focus: ${categoryNames.join(", ")}`);
+      if (categoryNames.length) instructions.push(`Yoga focus: ${categoryNames.join(", ")}. See the tutorial link for the movement.`);
 
       const muscles = mapYogaCategoryToMuscles(categoryNames);
       const isHard = categoryNames.some(
@@ -160,63 +160,60 @@ async function fetchYogaAsExercises(): Promise<ExerciseDBItem[]> {
   }
 }
 
-export async function loadExerciseDatabase(forceRefresh = false): Promise<{
-  exercises: ExerciseDBItem[];
-  fromCache: boolean;
-}> {
-  if (!forceRefresh) {
-    try {
-      const cachedRaw = localStorage.getItem(CACHE_KEY);
-      const cachedTs = Number(localStorage.getItem(CACHE_TIME_KEY) || "0");
-      if (cachedRaw && Date.now() - cachedTs < CACHE_TTL_MS) {
-        const parsed = JSON.parse(cachedRaw) as ExerciseDBItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return { exercises: parsed, fromCache: true };
-        }
-      }
-    } catch {
-      // Ignore cache read error and fetch remotely
-    }
-  }
+/** Prefer static versioned assets on the app's own origin; APIs are used only on failure.
+ * A previously downloaded copy is the last resort. Our own exercises never depend on network access. */
+export function mergeCatalogue(gym: ExerciseDBItem[], yoga: ExerciseDBItem[]): ExerciseDBItem[] {
+  const byId = new Map<string, ExerciseDBItem>();
+  for (const ex of [...gym, ...yoga, ...FUNCTIONAL_EXERCISES]) byId.set(ex.id, ex);
+  return [...byId.values()];
+}
 
+function validCatalogue(data: unknown): data is ExerciseDBItem[] {
+  return Array.isArray(data) && data.length > 0 && data.every((e) => e && typeof e.id === "string" && typeof e.name === "string" && Array.isArray(e.primaryMuscles) && Array.isArray(e.secondaryMuscles) && Array.isArray(e.instructions) && Array.isArray(e.images));
+}
+
+async function fetchCatalogue(url: string, force: boolean): Promise<ExerciseDBItem[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
   try {
-    const [gymRes, yogaExercises] = await Promise.all([
-      fetch(EXERCISE_DB_URL),
-      fetchYogaAsExercises(),
-    ]);
+    const res = await fetch(url, { signal: controller.signal, cache: force ? "reload" : "default" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data: unknown = await res.json();
+    if (!validCatalogue(data)) throw new Error("Invalid exercise catalogue");
+    return data;
+  } finally { clearTimeout(timeout); }
+}
 
-    if (!gymRes.ok) {
-      throw new Error(`HTTP ${gymRes.status}`);
-    }
-    const gymData = (await gymRes.json()) as ExerciseDBItem[];
-    if (!Array.isArray(gymData) || gymData.length === 0) {
-      throw new Error("Empty exercise database response");
-    }
-
-    const merged = [...gymData, ...yogaExercises];
-
+function cachedCatalogue(): ExerciseDBItem[] {
+  for (const key of [CACHE_KEY, OLD_CACHE_KEY]) {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
-      localStorage.setItem(CACHE_TIME_KEY, String(Date.now()));
-    } catch {
-      // localStorage quota exceeded — keep in memory
-    }
-
-    return { exercises: merged, fromCache: false };
-  } catch (err) {
-    try {
-      const stale = localStorage.getItem(CACHE_KEY);
-      if (stale) {
-        const parsed = JSON.parse(stale) as ExerciseDBItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return { exercises: parsed, fromCache: true };
-        }
-      }
-    } catch {
-      // ignore
-    }
-    throw err instanceof Error ? err : new Error("Failed to load exercise database");
+      const data: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+      if (validCatalogue(data)) return data;
+    } catch { /* storage unavailable */ }
   }
+  return [];
+}
+
+export async function loadExerciseDatabase(forceRefresh = false): Promise<{ exercises: ExerciseDBItem[]; fromCache: boolean }> {
+  const cached = cachedCatalogue();
+  const cachedGym = cached.filter((e) => e.category !== "yoga" && !e.id.startsWith("ip_"));
+  const cachedYoga = cached.filter((e) => e.category === "yoga");
+  let fromCache = false;
+  const gymPromise = fetchCatalogue(GYM_CATALOGUE_URL, forceRefresh).catch(async () => {
+    try { return await fetchCatalogue(EXERCISE_DB_URL, forceRefresh); }
+    catch { fromCache = true; return cachedGym; }
+  });
+  const yogaPromise = fetchCatalogue(YOGA_CATALOGUE_URL, forceRefresh).catch(async () => {
+    const yoga = await fetchYogaAsExercises();
+    if (yoga.length) return yoga;
+    if (cachedYoga.length) fromCache = true;
+    return cachedYoga;
+  });
+  const [gym, yoga] = await Promise.all([gymPromise, yogaPromise]);
+  if (!gym.length) throw new Error("Exercise catalogue unavailable. Try again when connected.");
+  const exercises = mergeCatalogue(gym, yoga);
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(exercises)); } catch { /* quota or privacy settings */ }
+  return { exercises, fromCache };
 }
 
 const EQUIPMENT_MAP: Record<Exclude<EquipmentOption, "Full Gym">, string[]> = {

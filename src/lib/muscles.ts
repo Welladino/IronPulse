@@ -16,6 +16,8 @@ export const MUSCLES = [
   { id: "rotator-cuff", label: "Rotator cuff", region: "upper", stability: true },
   { id: "upper-back", label: "Upper back", region: "upper" },
   { id: "lats", label: "Lats", region: "upper" },
+  { id: "serratus-anterior", label: "Serratus anterior", region: "upper", stability: true },
+  { id: "lower-traps", label: "Lower trapezius", region: "upper", stability: true },
   { id: "traps", label: "Traps", region: "upper" },
   { id: "biceps", label: "Biceps", region: "upper" },
   { id: "triceps", label: "Triceps", region: "upper" },
@@ -23,14 +25,20 @@ export const MUSCLES = [
   { id: "neck", label: "Neck", region: "upper" },
   { id: "abs", label: "Abs", region: "core" },
   { id: "obliques", label: "Obliques", region: "core", stability: true },
+  { id: "deep-core", label: "Deep core", region: "core", stability: true },
   { id: "lower-back", label: "Lower back", region: "core" },
   { id: "glutes", label: "Glutes", region: "lower" },
   { id: "glute-med", label: "Glute medius", region: "lower", stability: true },
   { id: "adductors", label: "Hip adductors", region: "lower", stability: true },
+  { id: "hip-rotators", label: "Hip rotators", region: "lower", stability: true },
   { id: "hip-flexors", label: "Hip flexors", region: "lower" },
   { id: "quads", label: "Quads", region: "lower" },
   { id: "hamstrings", label: "Hamstrings", region: "lower" },
   { id: "calves", label: "Calves", region: "lower" },
+  { id: "tibialis-anterior", label: "Tibialis anterior", region: "lower", stability: true },
+  { id: "fibularis", label: "Fibularis (peroneals)", region: "lower", stability: true },
+  { id: "posterior-tibialis", label: "Posterior tibialis", region: "lower", stability: true },
+  { id: "intrinsic-foot", label: "Intrinsic foot muscles", region: "lower", stability: true },
 ] as const satisfies readonly { id: string; label: string; region: MuscleRegion; stability?: boolean }[];
 
 export type Muscle = (typeof MUSCLES)[number]["id"];
@@ -42,6 +50,8 @@ export const muscleLabel = (m: Muscle) => INFO.get(m)?.label ?? m;
 export const muscleRegion = (m: Muscle) => INFO.get(m)?.region ?? "upper";
 /** Small muscles that keep joints steady and are often left out: what "stability work" covers. */
 export const STABILITY_MUSCLES: Muscle[] = MUSCLES.filter((m) => "stability" in m && m.stability).map((m) => m.id);
+/** Default weekly targets stay small. The additional areas are available as explicit priorities or optional accessories. */
+export const FOUNDATIONAL_STABILITY_MUSCLES: Muscle[] = ["rotator-cuff", "obliques", "glute-med", "adductors"];
 export const isMuscle = (s: string): s is Muscle => INFO.has(s as Muscle);
 
 /** How a movement works each muscle. A muscle appears in one list only, the strongest. */
@@ -149,6 +159,7 @@ const cache = new Map<string, MuscleUse>();
 
 /** How a movement works each muscle, worked out once and kept. */
 export function muscleUse(ex: ExerciseDBItem): MuscleUse {
+  if (ex.training) return { direct: ex.training.direct, indirect: ex.training.indirect, stabilisers: ex.training.stabilisers, pattern: ex.training.family };
   const hit = cache.get(ex.id);
   if (hit) return hit;
   const family = exerciseTags(ex).family;

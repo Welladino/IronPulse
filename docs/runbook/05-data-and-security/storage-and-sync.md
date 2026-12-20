@@ -10,7 +10,7 @@ Everything the app shows comes from one store in the browser (`lib/storage.ts`).
 | `ironpulse_synced_v1` | localStorage | What the sheet held at the last sync, used to tell new from deleted (`lib/sync.ts`). |
 | `ironpulse_bridge_url` | localStorage | The user's script address. |
 | `ironpulse_session` | sessionStorage | The sign-in session. This tab only, gone when it closes. |
-| `ironpulse_exercise_db_v2`, `…_ts_v2` | localStorage | The cached exercise library and when it was fetched. |
+| `ironpulse_exercise_db_v3` (legacy v2 fallback) | localStorage | Last usable catalogue, a fallback for static assets and upstream APIs. |
 | `ironpulse-theme` | localStorage | Sun or Night. Read by the inline script in `index.html` before the page paints. |
 
 ## Syncing with the sheet

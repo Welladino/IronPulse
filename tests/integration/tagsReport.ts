@@ -1,13 +1,14 @@
 /* Every movement's tags as a CSV, for checking them by eye: npm run tags:report
- * No key or network needed: uses the library copy in tests/fixtures. Writes tests/integration/output/exercise-tags.csv
+ * No key or network needed: uses the shipped catalogue. Writes tests/integration/output/exercise-tags.csv
  * (git-ignored), sorted by family, then staples first, then muscle and name. */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { FUNCTIONAL_EXERCISES } from "../../src/data/functionalExercises";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import type { ExerciseDBItem } from "../../src/types";
 import { OUT_DIR, ROOT } from "./harness";
 
-const library = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/exercise-library.json"), "utf8")) as ExerciseDBItem[];
+const library = [...JSON.parse(readFileSync(join(ROOT, "public/catalogue/gym-v1.json"), "utf8")) as ExerciseDBItem[], ...JSON.parse(readFileSync(join(ROOT, "public/catalogue/yoga-v1.json"), "utf8")) as ExerciseDBItem[], ...FUNCTIONAL_EXERCISES];
 const tierRank = { staple: 0, niche: 1, skip: 2 };
 const rows = library
   .map((ex) => ({ ex, t: exerciseTags(ex) }))

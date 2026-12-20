@@ -27,7 +27,7 @@ import { exerciseTags } from "./exerciseTags";
 import { pickForRoutine, allowedForUser } from "./routinePick";
 import { checkRoutine, routineProblems, type RoutineRules } from "./routineCheck";
 import { targetsFor, priorityMuscles, focusOf } from "./coverage";
-import { STABILITY_MUSCLES, muscleLabel } from "./muscles";
+import { STABILITY_MUSCLES, FOUNDATIONAL_STABILITY_MUSCLES, muscleLabel } from "./muscles";
 import { applyRotation, withSlots } from "./rotation";
 import { uid } from "./storage";
 import { athleteNotes, isTestDay, withTestDay } from "./testDay";
@@ -608,9 +608,11 @@ export async function requestRoutine(
     trainingHistory: trainingSummary(p),
     muscleFocus: {
       emphasis: focus.emphasis,
-      priorities: priorityMuscles(focus).map(muscleLabel),
+      priorities: priorityMuscles(focus).filter((m) => !STABILITY_MUSCLES.includes(m)).map(muscleLabel),
       stability: focus.stability,
-      stabilityMuscles: STABILITY_MUSCLES.map(muscleLabel),
+      stabilityMuscles: FOUNDATIONAL_STABILITY_MUSCLES.map(muscleLabel),
+      optionalStabilityMuscles: STABILITY_MUSCLES.filter((m) => !FOUNDATIONAL_STABILITY_MUSCLES.includes(m)).map(muscleLabel),
+      stabilityPriorities: priorityMuscles(focus).filter((m) => STABILITY_MUSCLES.includes(m)).map(muscleLabel),
       weeklySets: targetsFor(p),
     },
     candidateExercises,

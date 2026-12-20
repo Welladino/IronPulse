@@ -12,7 +12,7 @@ export type MovementFamily =
 
 /** staple: common in real gyms, plans lean on these. niche: fine now and then. skip: never offered to the AI. */
 export type Tier = "staple" | "niche" | "skip";
-export type Joint = "knee" | "back" | "shoulder" | "wrist" | "elbow";
+export type Joint = "knee" | "back" | "shoulder" | "wrist" | "elbow" | "hip" | "ankle" | "foot";
 /** reps: sets × reps. time: held or done for seconds or minutes (stretches, foam rolling, planks, cardio, carries). */
 export type Measure = "reps" | "time";
 /** main: can lead a session as its big lift. accessory: supporting lift. prep: warm-up and cool-down. conditioning: cardio and power work. */
@@ -238,6 +238,7 @@ const cache = new Map<string, ExerciseTags>();
 
 /** The tags for one movement, worked out once and kept. */
 export function exerciseTags(ex: ExerciseDBItem): ExerciseTags {
+  if (ex.training) return { family: ex.training.family, muscle: (ex.primaryMuscles[0] || "other").toLowerCase(), tier: "staple", joints: ex.training.joints, measure: ex.training.measure, role: "accessory" };
   const hit = cache.get(ex.id);
   if (hit) return hit;
   const family = familyOf(ex);

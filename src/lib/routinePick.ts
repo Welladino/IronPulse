@@ -54,6 +54,9 @@ export function injuredJoints(inj: Pick<Injury, "area" | "notes" | "details">): 
   if (/shoulder|rotator|impinge|delt|labrum|ac joint/.test(text)) out.push("shoulder");
   if (/wrist|carpal|hand/.test(text)) out.push("wrist");
   if (/elbow|tennis|golfer|epicondyl/.test(text)) out.push("elbow");
+  if (/\bhip\b|groin|adductor|glute/.test(text)) out.push("hip");
+  if (/ankle|atfl|cfl|achilles|tibialis|peroneal|fibularis/.test(text)) out.push("ankle");
+  if (/\bfoot\b|\bfeet\b|toe|plantar/.test(text)) out.push("foot");
   return out;
 }
 
@@ -88,10 +91,10 @@ export function allowedForUser(exercises: ExerciseDBItem[], input: Omit<RoutineP
     const t = exerciseTags(ex);
     if (t.tier === "skip") return false;
     const lvl = (ex.level || "").toLowerCase();
-    if (level === "Beginner" && (t.family === "olympic" || lvl === "expert")) return false;
+    if (level === "Beginner" && (t.family === "olympic" || lvl === "expert" || (ex.training && lvl === "intermediate"))) return false;
     if (level === "Intermediate" && lvl === "expert" && t.tier !== "staple") return false;
     if (t.role !== "prep" && t.joints.some((j) => severe.has(j))) return false;
-    if (t.tier !== "staple" && t.joints.some((j) => moderate.has(j))) return false;
+    if ((t.tier !== "staple" || ex.training) && t.joints.some((j) => moderate.has(j))) return false;
     return true;
   });
 }

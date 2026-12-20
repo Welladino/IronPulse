@@ -3,6 +3,7 @@ import "../helpers/browser";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { FUNCTIONAL_EXERCISES } from "../../src/data/functionalExercises";
 import { MUSCLES, STABILITY_MUSCLES, muscleUse, type Muscle } from "../../src/lib/muscles";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { pickForRoutine } from "../../src/lib/routinePick";
@@ -11,7 +12,7 @@ import { focusText } from "../../src/ai/prompts/routine";
 import { createBlankProfile } from "../../src/lib/storage";
 import type { ExerciseDBItem, MuscleFocus, PlannedExercise, RoutineDay } from "../../src/types";
 
-const library = JSON.parse(readFileSync(new URL("../fixtures/exercise-library.json", import.meta.url), "utf8")) as ExerciseDBItem[];
+const library = [...JSON.parse(readFileSync(new URL("../fixtures/exercise-library.json", import.meta.url), "utf8")) as ExerciseDBItem[], ...FUNCTIONAL_EXERCISES];
 const byName = (n: string) => library.find((e) => e.name === n)!;
 const map = new Map(library.map((e) => [e.id, e]));
 const PREP = ["mobility", "stretch", "smr", "yoga"];
