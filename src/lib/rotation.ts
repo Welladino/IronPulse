@@ -8,12 +8,16 @@
  *    naturally: they change week to week when they can, may come back after one week off, and a repeat isn't flagged.
  *  - When the user's equipment runs out, bodyweight movements of the same family and muscle come in; only then a
  *    movement repeats early, and that slot-week is listed in `repeats`. A slot with nothing the user may do (a new
- *    severe injury) keeps its planned movement and is listed in `blocked`, for a rebuild.
+ *    severe injury) is listed in `blocked` and omitted from the displayed week, for a rebuild.
  * It is saved with the plan (QuarterPlanConfig.rotation) and rebuilt when what it was built from changes, keeping
  * weeks already behind the user. */
 import type { ExerciseDBItem, ExerciseSlot, PlannedExercise, QuarterPlanConfig, Rotation, RoutineDay, UserProfile } from "../types";
 import { exerciseTags } from "./exerciseTags";
 import { allowedForUser } from "./routinePick";
+import { fitsAwayFromGym } from "./exerciseDb";
+import { muscleUse, STABILITY_MUSCLES } from "./muscles";
+import { focusOf, priorityMuscles } from "./coverage";
+import { weeklySessions } from "./plan";
 
 const MAIN_GAP = 2;
 const ACCESSORY_GAP = 4;
@@ -59,9 +63,9 @@ const phaseForWeek = (qp: QuarterPlanConfig, week: number) => qp.phases.find((p)
 /** What the rotation depends on: change any of it and the rotation is built again. */
 export function rotationSignature(p: UserProfile): string {
   const qp = p.quarterPlan;
-  const slots = qp.phases.map((ph) => [ph.id, ph.startWeek, ph.endWeek, (qp.phaseRoutines?.[ph.id] ?? []).map((d) => d.exercises.filter(rotates).map((e) => `${e.uid}:${e.exerciseId}:${e.slot!.family}:${e.slot!.muscle}:${e.slot!.main ? 1 : 0}`))]);
+  const slots = qp.phases.map((ph) => [ph.id, ph.startWeek, ph.endWeek, (qp.phaseRoutines?.[ph.id] ?? []).map((d) => [d.id, d.weekday, d.track, d.exercises.filter(rotates).map((e) => `${e.uid}:${e.exerciseId}:${e.slot!.family}:${e.slot!.muscle}:${e.slot!.main ? 1 : 0}`)])]);
   const injuries = p.injuries.filter((i) => i.active).map((i) => `${i.area}:${i.severity}`);
-  return hash(JSON.stringify([qp.startDate ?? "", qp.progression?.mode ?? "", p.experienceLevel ?? "", p.equipment, injuries, slots])).toString(36);
+  return hash(JSON.stringify(["training-intelligence-v2", p.muscleFocus, qp.tracks, qp.dayWeekdays, qp.startDate ?? "", qp.progression?.mode ?? "", p.experienceLevel ?? "", p.equipment, injuries, slots])).toString(36);
 }
 
 /** True when the plan has slots and its saved rotation was built from something else. */
@@ -79,6 +83,9 @@ export function buildRotation(p: UserProfile, library: ExerciseDBItem[]): Rotati
   const who = { equipment: p.equipment, experienceLevel: p.experienceLevel, injuries: p.injuries };
   const pool = allowedForUser(library, who);
   const bodyweight = allowedForUser(library, who, true);
+  const outside = allowedForUser(library.filter(fitsAwayFromGym), { ...who, equipment: ["Full Gym"] });
+  const sessions = weeklySessions(qp.tracks ?? []);
+  const protectedMuscles = new Set([...priorityMuscles(focusOf(p)), ...STABILITY_MUSCLES]);
   const seed = `${p.id}:${qp.startDate ?? ""}`;
   const beginner = p.experienceLevel === "Beginner";
   const block = qp.progression?.mode === "block";
@@ -113,6 +120,7 @@ export function buildRotation(p: UserProfile, library: ExerciseDBItem[]): Rotati
     const phase = phaseForWeek(qp, week);
     const days = phase ? qp.phaseRoutines?.[phase.id] ?? [] : [];
     const slots = days.flatMap((d) => d.exercises.filter(rotates));
+    const awaySlots = new Set(days.filter((d) => sessions.some((s) => s.away && s.weekday === (qp.dayWeekdays?.[d.id] ?? d.weekday) && s.track.name === (d.track ?? d.exercises.find((e) => (e.section ?? "main") === "main" && e.track)?.track))).flatMap((d) => d.exercises.map((e) => e.uid)));
     if (!slots.length) continue;
     any = true;
     const picks: Record<string, number> = {};
@@ -124,6 +132,7 @@ export function buildRotation(p: UserProfile, library: ExerciseDBItem[]): Rotati
       for (const e of slots) {
         const i = kept[e.uid];
         if (i === undefined || !prev!.ids[i]) continue;
+        if (prev!.blocked?.includes(`${week}:${e.uid}`)) blocked.push(`${week}:${e.uid}`);
         picks[e.uid] = ref({ id: prev!.ids[i], name: prev!.names[i] });
         use(prev!.ids[i], week);
       }
@@ -142,25 +151,34 @@ export function buildRotation(p: UserProfile, library: ExerciseDBItem[]): Rotati
       const slot = e.slot!;
       const template = byId.get(e.exerciseId);
       const measure = template ? exerciseTags(template).measure : undefined;
-
-      // Main lifts that hold: beginners every other week, and in a strength block after its first phase.
-      const holdMain = slot.main && !firstOfPhase && (block ? phaseIndex > 0 : beginner && (week - phase!.startWeek) % 2 === 1);
-      const held = holdMain && lastWeek?.[e.uid] !== undefined ? ids[lastWeek[e.uid]] : undefined;
-      if (held && !usedThisWeek.has(held)) {
-        picks[e.uid] = lastWeek[e.uid];
-        usedThisWeek.add(held);
-        use(held, week);
-        continue;
-      }
+      const away = awaySlots.has(e.uid);
+      const eligible = away ? outside : pool;
+      const fallback = away ? outside : bodyweight;
+      const originalUse = template ? muscleUse(template) : undefined;
+      const steadying = originalUse?.stabilisers.filter((m) => protectedMuscles.has(m)) ?? [];
+      const relevant = originalUse?.direct.filter((m) => slot.family === "isolation" || protectedMuscles.has(m)) ?? [];
 
       const loose = LOOSE.has(slot.family);
       const gap = slot.main ? MAIN_GAP : loose ? LOOSE_GAP : ACCESSORY_GAP;
       const fits = (ex: ExerciseDBItem) => {
         const t = exerciseTags(ex);
         if (t.family !== slot.family || (measure && t.measure !== measure)) return false;
+        if (away && !fitsAwayFromGym(ex)) return false;
+        const use = muscleUse(ex);
+        if (relevant.some((m) => !use.direct.includes(m))) return false;
+        if (steadying.some((m) => !use.stabilisers.includes(m) && !use.direct.includes(m) && !use.indirect.includes(m))) return false;
         // Isolation work, stretches and foam rolling are about one muscle; keep it.
         return !["isolation", "stretch", "smr"].includes(slot.family) || t.muscle === slot.muscle;
       };
+      const holdMain = slot.main && !firstOfPhase && (block ? phaseIndex > 0 : beginner && (week - phase!.startWeek) % 2 === 1);
+      const held = holdMain && lastWeek?.[e.uid] !== undefined ? ids[lastWeek[e.uid]] : undefined;
+      if (held && !usedThisWeek.has(held) && [...eligible, ...fallback].some((ex) => ex.id === held && fits(ex))) {
+        picks[e.uid] = lastWeek[e.uid];
+        usedThisWeek.add(held);
+        use(held, week);
+        continue;
+      }
+
       const free = (ex: ExerciseDBItem) => !usedThisWeek.has(ex.id) && week - (lastUsed.get(ex.id) ?? -99) >= gap;
       const score = (ex: ExerciseDBItem) => {
         const t = exerciseTags(ex);
@@ -171,17 +189,19 @@ export function buildRotation(p: UserProfile, library: ExerciseDBItem[]): Rotati
       const best = (list: ExerciseDBItem[]) => list.reduce<ExerciseDBItem | undefined>((a, ex) => (!a || score(ex) > score(a) ? ex : a), undefined);
 
       // The first week of a phase keeps the AI's own pick when the rules allow it.
-      let pick = firstOfPhase && template && free(template) && pool.includes(template) ? template : undefined;
-      pick ??= best(pool.filter((ex) => fits(ex) && free(ex)));
-      pick ??= best(bodyweight.filter((ex) => fits(ex) && free(ex)));
+      let pick = firstOfPhase && template && free(template) && eligible.includes(template) && fits(template) ? template : undefined;
+      pick ??= best(eligible.filter((ex) => fits(ex) && free(ex)));
+      pick ??= best(fallback.filter((ex) => fits(ex) && free(ex)));
       if (!pick) {
         // Nothing left that the rules allow: the longest-rested option, or the AI's own pick, and say so.
         // Warm-up work may also repeat within a week (the same drill before two sessions).
-        const options = [...pool, ...bodyweight].filter((ex) => fits(ex) && (loose || !usedThisWeek.has(ex.id)));
+        const options = [...eligible, ...fallback].filter((ex) => fits(ex) && (loose || !usedThisWeek.has(ex.id)));
         pick = options.sort((a, b) => (lastUsed.get(a.id) ?? -99) - (lastUsed.get(b.id) ?? -99))[0];
         if (!pick) {
           pick = template;
-          blocked.push(`${week}:${e.uid}`);
+          if (template && (eligible.includes(template) || fallback.includes(template)) && fits(template)) {
+            if (!loose) repeats.push(`${week}:${e.uid}`);
+          } else blocked.push(`${week}:${e.uid}`);
         } else if (!loose) repeats.push(`${week}:${e.uid}`);
       }
       if (!pick) continue;
@@ -200,7 +220,7 @@ export function applyRotation(rotation: Rotation | undefined, days: RoutineDay[]
   if (!picks) return days;
   return days.map((d) => ({
     ...d,
-    exercises: d.exercises.map((e) => {
+    exercises: d.exercises.filter((e) => !rotation!.blocked?.includes(`${week}:${e.uid}`)).map((e) => {
       const i = rotates(e) ? picks[e.uid] : undefined;
       if (i === undefined || !rotation!.ids[i] || rotation!.ids[i] === e.exerciseId) return e;
       return { ...e, exerciseId: rotation!.ids[i], exerciseName: rotation!.names[i] };

@@ -29,7 +29,7 @@ Injuries: ${injuries.length ? injuries.map((i) => `${i.area} (${i.severity})`).j
 Tracks: ${tracks.map((t) => `${t.name} (${t.schedule ?? ""})`).join("; ")}.
 What the athlete wants: ${ask}
 Splits the athlete chose: ${splits.length ? splits.join(", ") : "Push / Pull / Legs"}.
-For each phase give a short name, its number of weeks, the strength split, whether it is a lighter phase, and a one-line focus. The split must be one of the splits the athlete chose, written exactly as above. Only use something else when their request plainly needs it (for example "Hotel gym: dumbbells + bodyweight" for a travel week). Then a 2-sentence summary in plain words.`,
+For each phase give a short name, its number of weeks, the strength split, whether it is a lighter phase, and a one-line focus. The split must be one of the splits the athlete chose, written exactly as above. Keep requested travel or equipment adaptations in focus, not in splitName. Then a 2-sentence summary in plain words.`,
     schema,
   };
 }

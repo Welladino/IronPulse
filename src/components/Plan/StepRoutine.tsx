@@ -113,11 +113,12 @@ export function StepRoutine(p: Props) {
   const key = (n: number) => `D${numbers[days[n]?.id] ?? n + 1}`;
   const setDay = (fn: (d: RoutineDay) => RoutineDay) => p.onSetDays((list) => list.map((d, n) => (n === i ? fn(d) : d)));
   const reorder = (from: number, dir: -1 | 1) => setDay((d) => {
-    const to = from + dir;
-    if (to < 0 || to >= d.exercises.length) return d;
     const list = [...d.exercises];
-    const [x] = list.splice(from, 1);
-    list.splice(to, 0, x);
+    const source = list.findIndex((e) => e.uid === day.exercises[from]?.uid);
+    const destination = list.findIndex((e) => e.uid === day.exercises[from + dir]?.uid);
+    if (source < 0 || destination < 0) return d;
+    const [x] = list.splice(source, 1);
+    list.splice(destination, 0, x);
     return { ...d, exercises: list };
   });
 
@@ -147,6 +148,11 @@ export function StepRoutine(p: Props) {
       )}
       {build.status === "failed" && (
         <Banner tone="err" icon={AlertTriangle} title="The rebuild didn't work">{build.error} Nothing was changed.</Banner>
+      )}
+      {p.editWeek === null && p.week !== null && profile.quarterPlan.rotation?.blocked?.some((entry) => entry.startsWith(`${p.week}:`)) && (
+        <Banner tone="warn" icon={AlertTriangle} title="Some movements have no suitable replacement" actions={<Button size="sm" onClick={p.onOpenRebuild}>Rebuild…</Button>}>
+          They are omitted from this week's routine. Review your equipment and injuries before rebuilding.
+        </Banner>
       )}
       {profile.quarterPlan.summary && p.editWeek === null && <Callout tone="tip">{profile.quarterPlan.summary}</Callout>}
       {p.editWeek === null && <WhyCard profile={profile} />}

@@ -89,7 +89,7 @@ export interface RoutineInput {
   athleteNotes?: string[];
   /** Recent training, from lib/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
   trainingHistory?: string[];
-  phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean }[];
+  phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean; weeklySets?: { priority: number; main: number; maintain: number } }[];
   /** From the Profile's muscle focus (lib/coverage.ts), with muscle names in words. */
   muscleFocus?: { emphasis: string; priorities: string[]; stability: boolean; stabilityMuscles: string[]; weeklySets: { priority: number; main: number; maintain: number } };
   trainingWeekdays?: number[];
@@ -173,7 +173,7 @@ const day = S.obj(
     track: S.str("The own-days track this session is for"),
     exercises: S.arr(exercise),
   },
-  ["dayName", "focus", "exercises"],
+  ["dayName", "focus", "weekday", "track", "exercises"],
 );
 
 const schema = S.obj(
@@ -186,7 +186,7 @@ const schema = S.obj(
           name: S.str(),
           startWeek: S.int(),
           endWeek: S.int(),
-          splitName: S.str("Split style active in this phase, e.g., Full Body + Yoga or Push / Pull / Legs + Stamina"),
+          splitName: S.str("Exact splitName from the planned phase above, without adding track names"),
           focus: S.str(),
           intensityGuidance: S.str(),
           setsDelta: S.int("0 for baseline, 1 for volume peak, -1 for deload"),
@@ -204,15 +204,17 @@ const schema = S.obj(
 export function focusText(f: RoutineInput["muscleFocus"]): string {
   const sets = f?.weeklySets ?? { priority: 10, main: 6, maintain: 4 };
   const lines = [`6. MUSCLES: count weekly sets per muscle (sets where it is the main target count in full, sets where it only helps count half).`];
-  if (!f || (f.emphasis === "balanced" && !f.priorities.length)) {
-    lines.push(`   - Balanced: about ${sets.main}+ sets a week for each main muscle (chest, upper back, lats, shoulders, arms, abs, glutes, quads, hamstrings, calves).`);
+  lines.push("These are approximate baseline strength-training goals, not minimums to force. Per-phase delivered targets above override the baseline; account for the app’s set adjustment once. Safety, recovery, available sessions and equipment take precedence; don't add work just to hit a number.");
+  if (sets.main === 0) lines.push("No dedicated strength track: do not add lifting to meet muscle-volume targets.");
+  else if (!f || (f.emphasis === "balanced" && !f.priorities.length)) {
+    lines.push(`   - Balanced: about ${sets.main} sets a week for each main muscle (chest, upper back, lats, shoulders, arms, abs, glutes, quads, hamstrings, calves).`);
   } else {
-    if (f.emphasis === "upper") lines.push(`   - Upper body first: more sets for chest, back, shoulders and arms. Lower body gets about ${sets.maintain} sets a week per muscle, enough to keep it.`);
-    if (f.emphasis === "lower") lines.push(`   - Lower body first: more sets for glutes, quads, hamstrings and calves. Upper body gets about ${sets.maintain} sets a week per muscle, enough to keep it.`);
-    if (f.priorities.length) lines.push(`   - Priority muscles, about ${sets.priority}+ sets a week each, using exercises that train them directly (see the muscles column): ${f.priorities.join(", ")}.`);
-    lines.push(`   - Every other main muscle still gets at least ${f.emphasis === "custom" ? sets.main : sets.maintain} sets a week.`);
+    if (f.emphasis === "upper") lines.push(`   - Upper body first: more sets for chest, back, shoulders and arms. Lower body gets about ${sets.maintain} sets a week per muscle, as an approximate maintenance target.`);
+    if (f.emphasis === "lower") lines.push(`   - Lower body first: more sets for glutes, quads, hamstrings and calves. Upper body gets about ${sets.maintain} sets a week per muscle, as an approximate maintenance target.`);
+    if (f.priorities.length) lines.push(`   - Priority muscles, about ${sets.priority} sets a week each, using exercises that train them directly (see the muscles column): ${f.priorities.join(", ")}.`);
+    lines.push(`   - Every other main muscle aims for about ${f.emphasis === "upper" || f.emphasis === "lower" ? sets.maintain : sets.main} sets a week.`);
   }
-  if (f?.stability) {
+  if (f?.stability && sets.main > 0) {
     lines.push(`   - Stability work: across the week, 2 to 3 sets each for ${f.stabilityMuscles.join(", ")}, using exercises that train them directly. Fit it in as one or two accessory exercises per lifting day, or inside an every-session warm-up track, without making sessions longer than about 10 minutes. Single-leg work (lunges, split squats, step-ups) also counts for the hip muscles.`);
   }
   return lines.join("\n");
@@ -269,7 +271,7 @@ export function routinePrompt(input: RoutineInput): AiRequest {
   const weekdayList = trainingWeekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
   const progressionRule = plannedPhases.length
     ? `PHASES ARE ALREADY PLANNED by the athlete. Build a separate set of training days for EACH phase, in this order, so the split really changes from phase to phase:
-${plannedPhases.map((ph, i) => `  ${i + 1}. "${ph.name}" weeks ${ph.startWeek}-${ph.endWeek}: ${ph.splitName ?? "split of your choice"}${ph.focus ? ` (${ph.focus})` : ""}${ph.light ? " — lighter phase: fewer sets, easier loads" : ""}`).join("\n")}
+${plannedPhases.map((ph, i) => `  ${i + 1}. "${ph.name}" weeks ${ph.startWeek}-${ph.endWeek}: ${ph.splitName ?? "split of your choice"}${ph.focus ? ` (${ph.focus})` : ""}${ph.light ? " — lighter phase: easier loads; the app subtracts one set per exercise at execution" : ""}${ph.weeklySets ? ` — approx. delivered weekly targets priority/main/other half: ${ph.weeklySets.priority}/${ph.weeklySets.main}/${ph.weeklySets.maintain}` : ""}`).join("\n")}
 ${sessionsText(weeklySessions, weekdayList)}`
     : splitProgressionMode === "gradual"
       ? `GRADUAL ROLLOUT MODE: Do NOT throw everything in at once. Start Phase 1 (Weeks 1-3) with the gentlest/most foundational of the selected splits (e.g. Full Body or Mobility/Upper-Lower), then gradually introduce the higher-volume or specialized splits (${selectedSplitsText}) across Phase 2 (Weeks 4-7) and Phase 3 (Weeks 8-10), and taper into Phase 4 (Weeks 11-12) Deload & Recovery. For the "days" array, build the ${targetPhaseSplit ? `split for "${targetPhaseSplit}"` : "Phase 1 foundation routine blending all active tracks"}.`

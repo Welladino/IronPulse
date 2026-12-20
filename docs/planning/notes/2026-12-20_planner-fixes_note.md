@@ -135,3 +135,11 @@
 - **Day pop-up "Why the day is built this way"** is plain text: each movement as a heading with its bullets, like the Plan pop-up, not folds.
 - **Demo note:** under the calendar in demo mode, a tip says the calendar is an example and doesn't follow edits to the tracks. Every mix of tracks can't be shown in one demo. The demo data stays as it is.
 - **Checks:** typecheck clean, build OK, `npm test` 273 pass. Not checked in the browser.
+
+### Follow-up: offline review fixes
+- Keep test days on a separate spare day and keep the existing stabiliser catalogue; no changes to either feature.
+- Ease in and Switch use only selected splits. Switch fits all selected splits into 12 weeks. The AI client supports up to 12 phases and the requested number of weekly sessions (including shared weekdays).
+- Routine validation matches by track before moving to other free weekdays; rejects missing phases/sessions, mismatched phase weeks or splits, empty sessions and incompatible session work instead of copying a previous phase. No automatic AI retry.
+- Rotation respects fine isolation muscle targets, priority muscles, existing stabilisers and no-gym sessions. Unavailable slots are omitted and flagged for rebuild. The signature includes muscle preferences, session weekdays and track settings.
+- Volume targets are estimates: reduce baseline targets for lower experience, fewer strength days, non-hypertrophy goals, moderate/severe active injuries and lighter phases. The prompt, coverage and rationale share targets; delivered set counts include phase adjustments. These are conservative heuristics, not individually validated clinical prescriptions.
+- Checks: offline unit/security tests, skills import fixture, TypeScript and production build. Live AI generation intentionally not run (user request). Browser and real Google Sheets sync not checked.

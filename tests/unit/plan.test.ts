@@ -75,11 +75,11 @@ describe("cut-short routines", () => {
   it("flags one day with one movement when six days were planned", () => {
     assert.equal(looksCutShort([[day(1)], [day(1)]], 6), true);
   });
-  it("accepts full phases, and a short phase when another is full", () => {
+  it("accepts full phases and rejects a short phase even when another is full", () => {
     assert.equal(looksCutShort([[day(5), day(6), day(4)]], 3), false);
-    assert.equal(looksCutShort([[day(5), day(6), day(4)], [day(1)]], 3), false);
+    assert.equal(looksCutShort([[day(5), day(6), day(4)], [day(1)]], 3), true);
   });
-  it("flags days with almost nothing in them", () => {
-    assert.equal(looksCutShort([[day(1), day(1), day(1)]], 3), true);
+  it("flags empty days", () => {
+    assert.equal(looksCutShort([[day(1), day(0), day(1)]], 3), true);
   });
 });

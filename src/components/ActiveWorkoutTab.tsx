@@ -18,7 +18,7 @@ import {
 import { calculateVolume, getPhaseForWeek, uid } from "../lib/storage";
 import { SwapExerciseModal } from "./SwapExerciseModal";
 import { ExercisePickerModal } from "./ExercisePickerModal";
-import { Button, Chip, InfoFacts, InfoSection, Modal, PageInfo, Pagination, StatTile, Tag, TermText, cx, useToast } from "./ui";
+import { Button, Callout, Chip, InfoFacts, InfoSection, Modal, PageInfo, Pagination, StatTile, Tag, TermText, cx, useToast } from "./ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./Workout/panels";
 import { WEEKDAYS, dayInWeek, isoDate, nextMonday, weekStartDate } from "../lib/plan";
 import { MoveSessionModal } from "./Workout/MoveSessionModal";
@@ -378,6 +378,9 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             </Modal>
           </div>
           <div className="ip-wk-cards">
+            {!profile.quarterPlan.weekRoutines?.[String(shownWeek)] && profile.quarterPlan.rotation?.blocked?.some((entry) => entry.startsWith(`${shownWeek}:`)) && (
+              <Callout tone="caution">Some movements have no suitable replacement and are omitted this week. Review your routine on the Plan page before training.</Callout>
+            )}
             {session && inProgress && (
               <div className="ip-wk-resume">
                 <span style={{ flex: 1, minWidth: 0 }}>

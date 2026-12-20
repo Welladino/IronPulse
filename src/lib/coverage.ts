@@ -2,7 +2,7 @@
  * the plan (direct sets count in full, indirect ones half, stabiliser work is tracked on its own), where the plan
  * falls short, and days that load the same muscles back to back. Counts every track, so strength, cardio, rehab and
  * yoga days are judged together. Muscle detail comes from lib/muscles.ts. */
-import type { ExerciseDBItem, MuscleFocus, RoutineDay, UserProfile } from "../types";
+import type { ExerciseDBItem, MuscleFocus, RoutineDay, UserProfile, QuarterPhase } from "../types";
 import { MUSCLES, STABILITY_MUSCLES, isMuscle, muscleLabel, muscleRegion, muscleUse, type Muscle } from "./muscles";
 
 export const DEFAULT_FOCUS: MuscleFocus = { emphasis: "balanced", muscles: [], stability: true };
@@ -41,7 +41,7 @@ export interface MuscleLoad {
   stability: number;
 }
 
-const PREP = ["mobility", "stretch", "smr", "yoga"];
+const PREP = ["mobility", "stretch", "smr", "yoga", "cardio"];
 
 /** Direct sets plus half the indirect ones: the usual way to count weekly volume. */
 export const effectiveSets = (l: MuscleLoad) => l.direct + l.indirect / 2;
@@ -50,7 +50,7 @@ const empty = (): Record<Muscle, MuscleLoad> =>
   Object.fromEntries(MUSCLES.map((m) => [m.id, { direct: 0, indirect: 0, stability: 0 }])) as Record<Muscle, MuscleLoad>;
 
 /** Sets per muscle for the given days (one week of a phase). Warm-up stretches, yoga poses and tests don't count. */
-export function weeklyLoad(days: RoutineDay[], exerciseMap: Map<string, ExerciseDBItem>): Record<Muscle, MuscleLoad> {
+export function weeklyLoad(days: RoutineDay[], exerciseMap: Map<string, ExerciseDBItem>, setsDelta = 0): Record<Muscle, MuscleLoad> {
   const out = empty();
   for (const d of days) {
     for (const e of d.exercises) {
@@ -58,7 +58,7 @@ export function weeklyLoad(days: RoutineDay[], exerciseMap: Map<string, Exercise
       if (!ex || e.testId) continue;
       const use = muscleUse(ex);
       if (PREP.includes(use.pattern)) continue;
-      const sets = Math.max(1, e.targetSets || 1);
+      const sets = Math.max(1, (e.targetSets || 1) + setsDelta);
       use.direct.forEach((m) => (out[m].direct += sets));
       use.indirect.forEach((m) => (out[m].indirect += sets));
       use.stabilisers.forEach((m) => (out[m].stability += sets));
@@ -80,22 +80,43 @@ export interface CoverageGap {
  *  stabilising muscles (or plenty of single-leg and pressing work that holds them steady). */
 export const TARGETS = { priority: 10, main: 6, maintain: 4, stability: 2, stabilityBySteadying: 6 };
 
+export type VolumeTargets = typeof TARGETS;
+
+/** Conservative planning estimates, not a universal prescription or medical assessment. */
+export function targetsFor(p: Pick<UserProfile, "experienceLevel" | "goals" | "injuries" | "quarterPlan">, phase?: Pick<QuarterPhase, "setsDelta">): VolumeTargets {
+  const strength = (p.quarterPlan.tracks ?? []).filter((t) => t.enabled && t.type === "Strength & Conditioning");
+  const days = strength.reduce((n, t) => n + (t.days?.length ?? t.daysPerWeek), 0);
+  const goals = strength.length ? strength.flatMap((t) => t.goals) : p.goals;
+  if (p.quarterPlan.tracks?.length && !strength.length) return { ...TARGETS, priority: 0, main: 0, maintain: 0, stability: 0 };
+  let scale = 1;
+  if (p.experienceLevel === "Beginner") scale = Math.min(scale, 0.7);
+  if (!goals.includes("Hypertrophy")) scale = Math.min(scale, 0.8);
+  if (days > 0 && days <= 2) scale = Math.min(scale, days === 1 ? 0.5 : 0.7);
+  if (p.injuries.some((i) => i.active && i.severity !== "Mild")) scale = Math.min(scale, 0.6);
+  if ((phase?.setsDelta ?? 0) < 0) scale *= 0.65;
+  const adjust = (n: number) => Math.max(1, Math.round(n * scale));
+  return { ...TARGETS, priority: adjust(TARGETS.priority), main: adjust(TARGETS.main), maintain: adjust(TARGETS.maintain) };
+}
+
+/** One target definition shared by the planner, coverage and educational explanations. */
+export function muscleTarget(m: Muscle, f: MuscleFocus, targets = TARGETS): number {
+  if (priorityMuscles(f).includes(m)) return targets.priority;
+  if (MAIN_MUSCLES.includes(m)) {
+    const other = (f.emphasis === "upper" || f.emphasis === "lower") && muscleRegion(m) !== f.emphasis && muscleRegion(m) !== "core";
+    return other ? targets.maintain : targets.main;
+  }
+  return f.stability && STABILITY_MUSCLES.includes(m) ? targets.stability : 0;
+}
+
 /** Muscles below their weekly target. */
-export function coverageGaps(load: Record<Muscle, MuscleLoad>, f: MuscleFocus): CoverageGap[] {
+export function coverageGaps(load: Record<Muscle, MuscleLoad>, f: MuscleFocus, targets = TARGETS): CoverageGap[] {
   const prio = new Set(priorityMuscles(f));
   const gaps: CoverageGap[] = [];
-  for (const m of new Set<Muscle>([...MAIN_MUSCLES, ...prio])) {
-    const other = (f.emphasis === "upper" || f.emphasis === "lower") && muscleRegion(m) !== f.emphasis && muscleRegion(m) !== "core";
-    const want = prio.has(m) ? TARGETS.priority : other ? TARGETS.maintain : TARGETS.main;
+  for (const m of new Set<Muscle>([...MAIN_MUSCLES, ...prio, ...(f.stability ? STABILITY_MUSCLES : [])])) {
+    const want = muscleTarget(m, f, targets);
     const have = effectiveSets(load[m]);
-    if (have < want) gaps.push({ muscle: m, have, want, kind: prio.has(m) ? "priority" : "main" });
-  }
-  if (f.stability) {
-    for (const m of STABILITY_MUSCLES) {
-      if (prio.has(m)) continue;
-      const l = load[m];
-      if (effectiveSets(l) < TARGETS.stability && l.stability < TARGETS.stabilityBySteadying) gaps.push({ muscle: m, have: effectiveSets(l), want: TARGETS.stability, kind: "stability" });
-    }
+    const kind = prio.has(m) ? "priority" : MAIN_MUSCLES.includes(m) ? "main" : "stability";
+    if (have < want && !(kind === "stability" && load[m].stability >= targets.stabilityBySteadying)) gaps.push({ muscle: m, have, want, kind });
   }
   return gaps;
 }
@@ -110,12 +131,12 @@ export interface Clash {
 }
 
 /** Hard work for the same muscles on back-to-back days: 4 or more direct sets of a main muscle on both. */
-export function backToBack(days: RoutineDay[], exerciseMap: Map<string, ExerciseDBItem>): Clash[] {
+export function backToBack(days: RoutineDay[], exerciseMap: Map<string, ExerciseDBItem>, setsDelta = 0): Clash[] {
   const byDay = new Map<number, Record<Muscle, MuscleLoad>>();
   // Sessions on the same weekday count together.
   const sameDay = new Map<number, RoutineDay[]>();
   for (const d of days) if (d.weekday !== undefined) sameDay.set(d.weekday, [...(sameDay.get(d.weekday) ?? []), d]);
-  for (const [wd, list] of sameDay) byDay.set(wd, weeklyLoad(list, exerciseMap));
+  for (const [wd, list] of sameDay) byDay.set(wd, weeklyLoad(list, exerciseMap, setsDelta));
   const out: Clash[] = [];
   for (const [wd, load] of byDay) {
     const next = byDay.get((wd + 1) % 7);

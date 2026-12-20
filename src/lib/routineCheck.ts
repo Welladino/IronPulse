@@ -5,6 +5,7 @@
  * models don't always listen, so the app makes sure. */
 import type { EquipmentOption, ExerciseDBItem, LiftingBlock, RoutineDay, TrainingTrack } from "../types";
 import { filterExercisesByUserEquipment, fitsAwayFromGym } from "./exerciseDb";
+import { exerciseTags } from "./exerciseTags";
 
 /** Blocks that are rehab, mobility or stretching work. */
 const PREP_BLOCKS: LiftingBlock[] = ["Rehab & Mobility", "Flexibility", "Yoga"];
@@ -19,6 +20,7 @@ export interface RoutineRules {
   addons: TrainingTrack[];
   equipment: EquipmentOption[];
   exerciseMap: Map<string, ExerciseDBItem>;
+  allowedIds?: ReadonlySet<string>;
 }
 
 /** The track most of a day's main movements are marked with. */
@@ -49,16 +51,18 @@ export function checkDays(days: RoutineDay[], rules: RoutineRules, fixes: string
     }
   };
   pass((d, s) => d.weekday === s.weekday && !!s.track && trackOf(d) === s.track.name);
-  pass((d, s) => d.weekday === s.weekday);
   const late = days.filter((d) => !slotOf.has(d));
   pass((d, s) => !!s.track && trackOf(d) === s.track.name);
-  pass(() => true);
+  // Unlabelled legacy responses may use the remaining slots. Never relabel an explicit track as another.
+  const compatible = (d: RoutineDay, s: (typeof slots)[number]) => !s.track || !trackOf(d) || trackOf(d) === s.track.name;
+  pass((d, s) => d.weekday === s.weekday && compatible(d, s));
+  pass(compatible);
   const placed: RoutineDay[] = [];
   for (const d of days) {
     const k = slotOf.get(d);
     if (k === undefined) { fixes.push(`Removed "${d.dayName}"${at}: you have ${slots.length} sessions a week.`); continue; }
     const s = slots[k];
-    if (late.includes(d) && d.weekday !== undefined) fixes.push(`Moved "${d.dayName}"${at} from ${WD[d.weekday] ?? "?"} to ${WD[s.weekday]}, one of your ${s.track ? `${s.track.name} ` : "training "}days.`);
+    if (late.includes(d) && d.weekday !== undefined && d.weekday !== s.weekday) fixes.push(`Moved "${d.dayName}"${at} from ${WD[d.weekday] ?? "?"} to ${WD[s.weekday]}, one of your ${s.track ? `${s.track.name} ` : "training "}days.`);
     placed.push({ ...d, weekday: s.weekday, track: s.track?.name ?? d.track });
   }
   placed.sort((a, b) => slotOf.get(days.find((x) => x.id === a.id)!)! - slotOf.get(days.find((x) => x.id === b.id)!)!);
@@ -89,12 +93,20 @@ export function checkDays(days: RoutineDay[], rules: RoutineRules, fixes: string
       }
       seen.add(e.exerciseId);
       const item = rules.exerciseMap.get(e.exerciseId);
-      if (item && !filterExercisesByUserEquipment([item], rules.equipment).length) {
+      if (rules.allowedIds && (!item || !rules.allowedIds.has(e.exerciseId))) {
+        fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: not in the allowed exercise list.`);
+        return [];
+      }
+      if (item && !session?.away && !filterExercisesByUserEquipment([item], rules.equipment).length) {
         fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: it needs ${item.equipment}, which isn't in your equipment.`);
         return [];
       }
       if (item && session?.away && !fitsAwayFromGym(item)) {
         fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: it needs ${item.equipment}, and that session is away from the gym.`);
+        return [];
+      }
+      if (owner && (e.section ?? "main") === "main" && !PREP_BLOCKS.includes(e.block) && e.track && e.track !== owner.name && !e.byHand) {
+        fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: it belongs to another track.`);
         return [];
       }
       if (prepDay || !PREP_BLOCKS.includes(e.block) || e.byHand) return [e];
@@ -127,4 +139,40 @@ export function checkRoutine(phaseDays: RoutineDay[][], rules: RoutineRules, pha
   const fixes: string[] = [];
   const out = phaseDays.map((days, i) => checkDays(days, rules, fixes, phaseNames[i] ?? ""));
   return { phaseDays: out, fixes };
+}
+
+/** Reject rather than save a partial plan or silently borrow a different phase's split. */
+export function routineProblems(phaseDays: RoutineDay[][], rules: RoutineRules, phaseNames: string[]): string[] {
+  const problems: string[] = [];
+  const sessions = rules.sessions.length ? rules.sessions : [0, 2, 4].map((weekday) => ({ weekday, track: undefined }));
+  if (phaseDays.length !== phaseNames.length) problems.push(`expected ${phaseNames.length} phases, received ${phaseDays.length}`);
+  phaseNames.forEach((name, i) => {
+    const days = phaseDays[i] ?? [];
+    for (const slot of sessions) {
+      const day = days.find((d) => d.weekday === slot.weekday && (!slot.track || d.track === slot.track.name));
+      const label = `${name}, ${WD[slot.weekday]}${slot.track ? " " + slot.track.name : ""}`;
+      if (!day) { problems.push(`missing ${label}`); continue; }
+      const main = day.exercises.filter((e) => (e.section ?? "main") === "main");
+      // A dedicated recovery/yoga session may consist entirely of preparatory or stretching work.
+      if (!(slot.track && PREP_TRACKS.includes(slot.track.type) ? day.exercises.length : main.length)) {
+        problems.push(`no usable exercises in ${label}`);
+      }
+      const families = main.map((e) => {
+        const item = rules.exerciseMap.get(e.exerciseId);
+        return item && exerciseTags(item).family;
+      });
+      const strength = families.some((f) => f && ["squat", "lunge", "hinge", "h-push", "v-push", "h-pull", "v-pull", "olympic", "isolation", "core", "carry"].includes(f));
+      const cardio = families.some((f) => f && ["cardio", "plyo", "carry"].includes(f));
+      if (slot.track?.type === "Yoga & Flexibility" && (main.some((e) => ![...PREP_BLOCKS, "Core"].includes(e.block)) || families.some((f) => f && !["yoga", "stretch", "mobility", "smr", "core"].includes(f)))) {
+        problems.push(`incorrect exercise type in ${label}`);
+      }
+      if (slot.track?.type === "Stamina & Cardio" && !(rules.allowedIds ? cardio : main.some((e) => e.block === "Stamina & Cardio")) && !slot.track.styles?.includes("Circuits")) {
+        problems.push(`no cardio work in ${label}`);
+      }
+      if (slot.track?.type === "Strength & Conditioning" && !(rules.allowedIds ? strength : main.some((e) => ["Compound", "Targeted Isolation", "Core"].includes(e.block)))) {
+        problems.push(`no strength work in ${label}`);
+      }
+    }
+  });
+  return problems;
 }

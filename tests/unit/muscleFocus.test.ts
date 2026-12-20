@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 import { MUSCLES, STABILITY_MUSCLES, muscleUse, type Muscle } from "../../src/lib/muscles";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { pickForRoutine } from "../../src/lib/routinePick";
-import { backToBack, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS } from "../../src/lib/coverage";
+import { backToBack, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS, muscleTarget, targetsFor } from "../../src/lib/coverage";
 import { focusText } from "../../src/ai/prompts/routine";
+import { createBlankProfile } from "../../src/lib/storage";
 import type { ExerciseDBItem, MuscleFocus, PlannedExercise, RoutineDay } from "../../src/types";
 
 const library = JSON.parse(readFileSync(new URL("../fixtures/exercise-library.json", import.meta.url), "utf8")) as ExerciseDBItem[];
@@ -99,6 +100,23 @@ describe("coverage", () => {
     assert.ok(gaps.some((g) => g.muscle === "rotator-cuff" && g.kind === "stability"));
     const fixed = weeklyLoad([day("a", 0, [ex("Face Pull", 3)])], map);
     assert.ok(!coverageGaps(fixed, f).some((g) => g.muscle === "rotator-cuff"));
+  });
+
+  it("uses the same lower-body maintenance target in the UI and gap check, and lowers targets in a lighter phase", () => {
+    const p = createBlankProfile("T", 30, ["Hypertrophy"]);
+    const normal = { ...p, experienceLevel: "Intermediate" as const };
+    const t = targetsFor(normal);
+    const light = targetsFor(normal, { setsDelta: -1 });
+    const beginner = targetsFor({ ...normal, experienceLevel: "Beginner" });
+    assert.ok(light.priority < t.priority);
+    assert.ok(beginner.priority < t.priority);
+    const f: MuscleFocus = { emphasis: "lower", muscles: [], stability: false };
+    const load = weeklyLoad([day("a", 0, [ex("Barbell Bench Press - Medium Grip", 4)])], map, -1);
+    assert.equal(load.chest.direct, 3);
+    assert.equal(muscleTarget("chest", f, t), t.maintain);
+    const gap = coverageGaps(load, f, t).find((g) => g.muscle === "chest");
+    if (gap) assert.equal(gap.want, t.maintain);
+    assert.equal(muscleTarget("rotator-cuff", f, t), 0);
   });
 
   it("flags the same muscles worked hard on back-to-back days", () => {

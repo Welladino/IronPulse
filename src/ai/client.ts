@@ -76,8 +76,8 @@ export async function aiGenerateRoutine(input: RoutineInput) {
   return {
     quarterTitle: typeof data.quarterTitle === "string" ? data.quarterTitle : undefined,
     routineSummary: typeof data.routineSummary === "string" ? data.routineSummary : undefined,
-    phases: arr<RawPhase>(data.phases).slice(0, 8).map((ph) => ({ ...ph, days: arr<RawDay>(ph.days).slice(0, 7).map(cleanDay) })),
-    days: arr<RawDay>(data.days).slice(0, 7).map(cleanDay),
+    phases: arr<RawPhase>(data.phases).slice(0, 12).map((ph) => ({ ...ph, days: arr<RawDay>(ph.days).slice(0, Math.max(7, input.weeklySessions?.length ?? 0)).map(cleanDay) })),
+    days: arr<RawDay>(data.days).slice(0, Math.max(7, input.weeklySessions?.length ?? 0)).map(cleanDay),
   };
 }
 
@@ -86,7 +86,7 @@ export async function aiPlanProgression(input: ProgressionInput) {
   const data = await askJson<{ summary?: string; phases?: unknown[] }>(progressionPrompt(input));
   return {
     summary: typeof data.summary === "string" ? data.summary : "",
-    phases: arr<{ name?: string; weeks?: number; splitName?: string; light?: boolean; focus?: string }>(data.phases).slice(0, 8),
+    phases: arr<{ name?: string; weeks?: number; splitName?: string; light?: boolean; focus?: string }>(data.phases).slice(0, 12),
   };
 }
 

@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESSIONS, draftWeeks, isAddon, progressionDrafts, weeklySessions } from "../../src/lib/plan";
 import { placementRules } from "../../src/ai/prompts/routine";
-import { addonCap, checkDays, type RoutineRules } from "../../src/lib/routineCheck";
+import { addonCap, checkDays, routineProblems, type RoutineRules } from "../../src/lib/routineCheck";
 import { DEFAULT_TESTING, rebalance, withTestDay } from "../../src/lib/testDay";
 import { createBlankProfile } from "../../src/lib/storage";
 import type { ExerciseDBItem, LiftingBlock, PlannedExercise, RoutineDay, TrainingTrack } from "../../src/types";
@@ -33,6 +33,18 @@ describe("phases use the splits chosen on the strength track", () => {
     const three = ["Full Body", "Upper / Lower", "Push / Pull / Legs"];
     const splits = progressionDrafts({ mode: "switch" }, three).filter((d) => !d.light).map((d) => d.split);
     assert.deepEqual(splits, three);
+  });
+
+  it("never invents a second split and uses all selected switches within 12 weeks", () => {
+    for (const mode of ["ease", "switch"] as const) {
+      const single = progressionDrafts({ mode }, ["Push / Pull / Legs"]);
+      assert.ok(single.every((d) => d.split === "Push / Pull / Legs"));
+      const seven = ["Full Body", "Upper / Lower", "Athletic Hybrid", "Push / Pull / Legs", "Arnold Split", "Body-Part (Bro) Split", "Mobility & Rehab Focus"];
+      const many = progressionDrafts({ mode }, seven);
+      assert.equal(draftWeeks(many), 12);
+      assert.ok(many.length <= 12);
+      assert.deepEqual(new Set(many.filter((d) => !d.light).map((d) => d.split)), new Set(seven));
+    }
   });
 
   it("eases in from the most general chosen split to the most focused", () => {
@@ -66,6 +78,23 @@ describe("checking the AI's routine", () => {
   const mobility = track({ name: "Mobility", type: "Injury Rehab & Mobility", scheduleMode: "daily_addon", addonWhen: "warmup", addonMinutes: 6 });
   const rules = (over: Partial<RoutineRules> = {}): RoutineRules => ({
     sessions: [0, 2, 4].map((weekday) => ({ weekday, track: strength })), addons: [mobility], equipment: ["Full Gym"], exerciseMap: new Map(), ...over,
+  });
+
+  it("never relabels an explicit strength session as yoga to fill a missing slot", () => {
+    const yoga = track({ name: "Yoga", type: "Yoga & Flexibility", days: [2] });
+    const r = rules({ sessions: [{ weekday: 0, track: strength }, { weekday: 2, track: yoga }] });
+    const out = checkDays([day("a", 0, [ex("bench", "Compound")]), day("b", 2, [ex("squat", "Compound")])], r, []);
+    assert.equal(out.length, 1);
+    assert.ok(routineProblems([out], r, ["Phase 1"]).some((p) => p.includes("missing Phase 1, Wed Yoga")));
+  });
+
+  it("rejects empty sessions and missing phases after filtering", () => {
+    const r = rules({ sessions: [{ weekday: 0, track: strength }], allowedIds: new Set() });
+    const out = checkDays([day("a", 0, [ex("unknown", "Compound")])], r, []);
+    assert.equal(out[0].exercises.length, 0);
+    const problems = routineProblems([out], r, ["Phase 1", "Phase 2"]);
+    assert.ok(problems.some((p) => p.includes("no usable exercises")));
+    assert.ok(problems.some((p) => p.includes("missing Phase 2")));
   });
 
   it("keeps two sessions on a weekday two tracks share, each for its own track", () => {

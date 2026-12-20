@@ -24,10 +24,10 @@ import {
 } from "../types";
 import { classifyExerciseBlock, fitsAwayFromGym, getDefaultRestForBlock, toCandidate } from "./exerciseDb";
 import { exerciseTags } from "./exerciseTags";
-import { pickForRoutine } from "./routinePick";
-import { checkRoutine, type RoutineRules } from "./routineCheck";
-import { TARGETS, focusOf } from "./coverage";
-import { STABILITY_MUSCLES, isMuscle, muscleLabel } from "./muscles";
+import { pickForRoutine, allowedForUser } from "./routinePick";
+import { checkRoutine, routineProblems, type RoutineRules } from "./routineCheck";
+import { targetsFor, priorityMuscles, focusOf } from "./coverage";
+import { STABILITY_MUSCLES, muscleLabel } from "./muscles";
 import { applyRotation, withSlots } from "./rotation";
 import { uid } from "./storage";
 import { athleteNotes, isTestDay, withTestDay } from "./testDay";
@@ -263,10 +263,10 @@ export const dayList = (days: number[]) => days.map((d) => WEEKDAYS[d]).join(", 
 /* ---------- Progression ---------- */
 
 export const PROGRESSIONS: { mode: ProgressionMode; name: string; text: string; tag?: string }[] = [
-  { mode: "ease", name: "Ease in", tag: "Recommended", text: "Full-body days first, then more focused splits as you get fitter." },
+  { mode: "ease", name: "Ease in", tag: "Recommended", text: "Start with your most general chosen split, then move through the others." },
   { mode: "same", name: "Same split all quarter", text: "Your chosen split from week 1. Only sets and rest change by phase." },
   { mode: "block", name: "Strength block", text: "Same split; reps drop and weights climb each phase, then a test week." },
-  { mode: "switch", name: "Switch every 4 weeks", text: "Swap between two splits to keep it fresh, with a lighter week after each." },
+  { mode: "switch", name: "Switch splits", text: "Cycle through your chosen splits, with lighter weeks between blocks." },
   { mode: "custom", name: "Custom", text: "Set each phase yourself: how many weeks, which split, and lighter weeks." },
   { mode: "ai", name: "Ask the AI", text: "Describe what you want in your own words, and the AI plans the 12 weeks." },
 ];
@@ -292,14 +292,13 @@ export function progressionDrafts(prog: Progression | undefined, chosen: string[
     case "same": return [D("Base", 4, split), D("Build", 3, split), D("Peak", 3, split), D("Lighter weeks", 2, split, true)];
     case "block": return [D("Volume", 4, split, false, "8–12 reps, moderate weights"), D("Strength", 4, split, false, "4–6 reps, heavier"), D("Peak", 3, split, false, "1–3 reps on the main lifts"), D("Test week", 1, split, true, "Test your main lifts")];
     case "switch": {
-      // Three 4-week blocks (3 weeks of work, 1 lighter), taking the chosen splits in turn. With one split there is
-      // nothing to switch to, so the middle block uses a full-body (or upper / lower) week as the change.
-      const turn = splits.length > 1 ? splits : [split, split === "Full Body" ? "Upper / Lower" : "Full Body"];
-      const names = ["Block A", "Block B", "Block C"];
-      return [0, 1, 2].flatMap((b) => {
-        const s = turn[b % turn.length];
-        const name = splits.length > 1 ? names[b] : b === 1 ? "Block B" : b === 2 ? "Block A again" : "Block A";
-        return [D(name, 3, s), D("Lighter", 1, s, true)];
+      // Use every chosen split. Three blocks for up to three splits; more choices mean shorter blocks.
+      const count = Math.max(3, splits.length);
+      const lengths = shareWeeks(12, count);
+      return lengths.flatMap((weeks, i) => {
+        const split = splits[i % splits.length];
+        const name = `Block ${String.fromCharCode(65 + i)}`;
+        return weeks > 1 ? [D(name, weeks - 1, split), D("Lighter", 1, split, true)] : [D(name, 1, split, false)];
       });
     }
     case "custom":
@@ -307,10 +306,9 @@ export function progressionDrafts(prog: Progression | undefined, chosen: string[
       if (prog?.phases?.length) return prog.phases;
       return progressionDrafts({ mode: "ease" }, splits);
     default: {
-      // Ease in: a 3-week foundation in the most general chosen split (full body when only one focused split is
-      // chosen), then each chosen split in turn across 7 weeks, then 2 lighter weeks.
+      // Ease in: a 3-week foundation in the most general chosen split, then the remaining choices and 2 lighter weeks.
       const ordered = [...splits].sort((a, b) => splitRank(a) - splitRank(b));
-      const base = ordered.length > 1 || ordered[0] === "Full Body" ? ordered[0] : "Full Body";
+      const base = ordered[0];
       const build = ordered.length > 1 ? ordered.slice(1) : [ordered[0], ordered[0]];
       const weeks = shareWeeks(7, Math.min(7, build.length));
       const names = build.length === 2 ? ["Build", "Peak"] : build.map((_, i) => `Build ${i + 1}`);
@@ -532,7 +530,7 @@ const SECTIONS = ["warmup", "main", "finisher"] as const;
 
 type RawExercise = { exerciseId: string; exerciseName: string; block?: string; targetSets: number; targetReps: string; restSeconds: number; transitionRestSeconds?: number; notes?: string; section?: string; track?: string };
 type RawDay = { dayName: string; focus: string; weekday?: number; track?: string; exercises?: RawExercise[] };
-type RawPhase = { name?: string; days?: RawDay[] };
+type RawPhase = { name?: string; startWeek?: number; endWeek?: number; splitName?: string; days?: RawDay[] };
 
 /** What the AI needs to know about each track, in plain words. */
 function trackBrief(tracks: TrainingTrack[]) {
@@ -551,14 +549,9 @@ function trackBrief(tracks: TrainingTrack[]) {
   }));
 }
 
-/**
- * True when even the fullest phase has under half the training days, or under 2 movements a day: the model gave up
- * part way (seen with DeepSeek on 18 Dec 2026: one day with one movement per phase), so it shouldn't be saved.
- */
+/** True when any phase is missing sessions or has an empty session. */
 export function looksCutShort(phaseDays: RoutineDay[][], trainingDays: number): boolean {
-  const best = phaseDays.reduce((a, d) => (d.length > a.length ? d : a), [] as RoutineDay[]);
-  const moves = best.reduce((n, d) => n + d.exercises.length, 0);
-  return best.length < Math.ceil(Math.max(1, trainingDays) / 2) || moves < 2 * best.length;
+  return !phaseDays.length || phaseDays.some((days) => days.length !== trainingDays || days.some((d) => !d.exercises.length));
 }
 
 /** Ask the AI (through the user's script) for days for every phase. Throws with a readable message. */
@@ -590,7 +583,7 @@ export async function requestRoutine(
     const have = new Set(candidateExercises.map((c) => c.id));
     // The same picker with bodyweight and bands only, so injuries and level still apply; plus cardio done outside.
     const home = pickForRoutine(exercises, { equipment: ["Bodyweight", "Bands"], experienceLevel: p.experienceLevel, goals: p.goals, injuries: p.injuries, recentIds, seed: `${p.id}:away` });
-    const outside = awayTypes.has("Stamina & Cardio") ? exercises.filter((e) => fitsAwayFromGym(e) && (e.equipment ?? "").toLowerCase() === "other") : [];
+    const outside = awayTypes.has("Stamina & Cardio") ? allowedForUser(exercises.filter((e) => fitsAwayFromGym(e) && (e.equipment ?? "").toLowerCase() === "other"), { equipment: ["Full Gym"], experienceLevel: p.experienceLevel, injuries: p.injuries }) : [];
     const extra = [...outside, ...home].filter((e, i, all) => !have.has(e.id) && fitsAwayFromGym(e) && families.includes(exerciseTags(e).family) && all.findIndex((x) => x.id === e.id) === i).slice(0, 24);
     candidateExercises.push(...extra.map(toCandidate));
   }
@@ -607,7 +600,7 @@ export async function requestRoutine(
     tracks: trackBrief(tracks),
     trainingWeekdays: trainingWeekdays(tracks),
     weeklySessions: weeklySessions(tracks).map((s) => ({ weekday: s.weekday, track: s.track.name, away: s.away })),
-    phasePlan: phases.map((ph) => ({ name: ph.name, startWeek: ph.startWeek, endWeek: ph.endWeek, splitName: ph.splitName, focus: ph.focus, light: ph.setsDelta < 0 })),
+    phasePlan: phases.map((ph) => ({ name: ph.name, startWeek: ph.startWeek, endWeek: ph.endWeek, splitName: ph.splitName, focus: ph.focus, light: ph.setsDelta < 0, weeklySets: targetsFor(p, ph) })),
     splitProgressionMode: "planned",
     targetPhaseSplit: opts.targetPhaseSplit ?? "",
     extraInstructions: opts.extraInstructions ?? "",
@@ -615,10 +608,10 @@ export async function requestRoutine(
     trainingHistory: trainingSummary(p),
     muscleFocus: {
       emphasis: focus.emphasis,
-      priorities: focus.muscles.filter(isMuscle).map(muscleLabel),
+      priorities: priorityMuscles(focus).map(muscleLabel),
       stability: focus.stability,
       stabilityMuscles: STABILITY_MUSCLES.map(muscleLabel),
-      weeklySets: { priority: TARGETS.priority, main: TARGETS.main, maintain: TARGETS.maintain },
+      weeklySets: targetsFor(p),
     },
     candidateExercises,
   });
@@ -655,22 +648,19 @@ export async function requestRoutine(
   }));
 
   const rawPhases = data.phases as unknown as RawPhase[];
+  if (rawPhases.some((ph, i) => phases[i] && ((ph.startWeek !== undefined && ph.startWeek !== phases[i].startWeek) || (ph.endWeek !== undefined && ph.endWeek !== phases[i].endWeek) || (ph.splitName && phases[i].splitName && ph.splitName !== phases[i].splitName)))) {
+    throw new Error("The AI returned phases in the wrong order or with different weeks or splits. Your previous routine has not changed.");
+  }
   let rawDays = rawPhases.map((ph) => toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []));
   if (!rawDays.some((d) => d.length) && data.days.length) rawDays = [toDays(data.days as unknown as RawDay[])];
   // Fix what doesn't match their setup: weekdays, equipment, where rehab and stretching go (lib/routineCheck.ts).
-  const checked = checkRoutine(rawDays, routineRules(p, exerciseMap), phases.map((ph) => ph.name));
+  const rules = { ...routineRules(p, exerciseMap), allowedIds: new Set(candidateExercises.map((e) => e.id)) };
+  const checked = checkRoutine(rawDays, rules, phases.map((ph) => ph.name));
+  const problems = routineProblems(checked.phaseDays, rules, phases.map((ph) => ph.name));
+  if (problems.length) throw new Error(`The AI routine did not match your setup: ${problems.slice(0, 3).join("; ")}. Your previous routine has not changed.`);
   // Each movement the AI picked becomes a slot, so the weekly rotation can change it (lib/rotation.ts).
   const phaseDays = checked.phaseDays.map((d) => withSlots(d, exerciseMap));
-  if (!phaseDays.some((d) => d.length)) throw new Error("The AI sent back an empty routine.");
-  if (looksCutShort(phaseDays, sessions.length || 3)) throw new Error("The AI's answer stopped part way through. Try again.");
-  // One entry per phase: a phase the AI left empty borrows the one before it.
-  const filled = phases.map((_, i) => {
-    const own = phaseDays[i];
-    if (own && own.length) return own;
-    const prev = phaseDays.slice(0, i).reverse().find((d) => d && d.length) ?? phaseDays.find((d) => d.length)!;
-    return prev.map((d) => ({ ...d, id: uid("day"), exercises: d.exercises.map((e) => ({ ...e, uid: uid("px") })) }));
-  });
-  return { phaseDays: filled.length ? filled : [phaseDays[0]], title: data.quarterTitle, summary: data.routineSummary, fixes: checked.fixes };
+  return { phaseDays, title: data.quarterTitle, summary: data.routineSummary, fixes: checked.fixes };
 }
 
 /** Ask the AI to plan the 12 weeks from a description. */
@@ -678,7 +668,8 @@ export async function requestProgression(p: UserProfile, prompt: string): Promis
   const splits = strengthSplitsOf(p.quarterPlan.tracks ?? []);
   const data = await aiPlanProgression({ prompt, goals: p.goals, experienceLevel: p.experienceLevel, injuries: p.injuries.filter((i) => i.active), tracks: trackBrief(p.quarterPlan.tracks ?? []), splits });
   const raw = data.phases;
-  let drafts = raw.map((r) => D(r.name || "Phase", Math.max(1, Math.round(Number(r.weeks) || 1)), r.splitName || splits[0], !!r.light, r.focus)).slice(0, MAX_PHASES);
+  if (raw.some((r) => r.splitName && !splits.includes(r.splitName))) throw new Error("The AI suggested an unselected split. Add that split to your Strength track or ask again.");
+  let drafts = raw.map((r) => D(r.name || "Phase", Math.max(1, Math.round(Number(r.weeks) || 1)), splits.includes(r.splitName ?? "") ? r.splitName! : splits[0], !!r.light, r.focus)).slice(0, MAX_PHASES);
   if (!drafts.length) throw new Error("The AI sent back no phases.");
   // Make the weeks add up to 12 by trimming or stretching the last phases.
   let total = draftWeeks(drafts);

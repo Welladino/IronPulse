@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applyRotation, buildRotation, rotates, rotationOutOfDate, withRotation, withSlots } from "../../src/lib/rotation";
+import { fitsAwayFromGym } from "../../src/lib/exerciseDb";
+import { muscleUse } from "../../src/lib/muscles";
 import { exerciseTags } from "../../src/lib/exerciseTags";
 import { plannedFromExercise, routineForWeek, syncPhases } from "../../src/lib/plan";
 import { createBlankProfile } from "../../src/lib/storage";
@@ -110,6 +112,29 @@ describe("weekly rotation", () => {
       const t = exerciseTags(byId.get(id)!);
       assert.equal(t.family, e.slot!.family, `${e.exerciseName} → ${byId.get(id)!.name}`);
       if (e.slot!.family === "isolation") assert.equal(t.muscle, e.slot!.muscle, `${e.exerciseName} → ${byId.get(id)!.name}`);
+    }
+  });
+
+  it("preserves refined direct muscles through all rotations", () => {
+    for (const day of days()) for (const e of day.exercises) {
+      if (e.slot?.family !== "isolation" && e.exerciseName !== "Face Pull") continue;
+      const targets = muscleUse(byId.get(e.exerciseId)!).direct;
+      for (const id of out.get(e.uid)!) assert.ok(targets.every((m) => muscleUse(byId.get(id)!).direct.includes(m)), e.exerciseName);
+    }
+  });
+
+  it("rotates outdoor cardio only into no-gym movements", () => {
+    const p = profile();
+    const t = { ...p.quarterPlan.tracks![0], id: "cardio", name: "Cardio", type: "Stamina & Cardio" as const, days: [5], awayDays: [5], daysPerWeek: 1 };
+    const exercise = plannedFromExercise(byId.get("Trail_Running_Walking")!, ["Stamina & Cardio"], false);
+    const d = withSlots([{ id: "outdoor", dayName: "Outdoor", track: "Cardio", weekday: 5, focus: "", exercises: [{ ...exercise, uid: "run" }] }], byId);
+    p.quarterPlan.tracks = [t];
+    p.quarterPlan.phaseRoutines = Object.fromEntries(p.quarterPlan.phases.map((ph) => [ph.id, d]));
+    const r = buildRotation(p, library)!;
+    for (let w = 1; w <= 12; w++) {
+      const [day] = applyRotation(r, d, w);
+      assert.equal(day.exercises.length, 1);
+      assert.ok(fitsAwayFromGym(byId.get(day.exercises[0].exerciseId)!));
     }
   });
 

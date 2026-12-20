@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
-import { TARGETS, backToBack, clashText, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad, MAIN_MUSCLES } from "../../lib/coverage";
+import { targetsFor, muscleTarget, backToBack, clashText, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad } from "../../lib/coverage";
 import { MUSCLES, STABILITY_MUSCLES, muscleLabel, type Muscle } from "../../lib/muscles";
 import { Callout, Tag } from "../ui";
 import { cx } from "../ui/utils";
@@ -22,12 +22,14 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
   const f = focusOf(profile);
   const prio = new Set(priorityMuscles(f));
   const placed = days.map((d) => ({ ...d, weekday: weekdayOf[d.id] ?? d.weekday }));
-  const load = weeklyLoad(placed, exerciseMap);
-  const gaps = coverageGaps(load, f);
-  const clashes = backToBack(placed, exerciseMap);
+  const phase = profile.quarterPlan.phases.find((ph) => (week ?? profile.quarterPlan.currentWeek) >= ph.startWeek && (week ?? profile.quarterPlan.currentWeek) <= ph.endWeek);
+  const targets = targetsFor(profile, phase);
+  const load = weeklyLoad(placed, exerciseMap, phase?.setsDelta);
+  const gaps = coverageGaps(load, f, targets);
+  const clashes = backToBack(placed, exerciseMap, phase?.setsDelta);
   const gapOf = new Map(gaps.map((g) => [g.muscle, g]));
 
-  const want = (m: Muscle) => gapOf.get(m)?.want ?? (prio.has(m) ? TARGETS.priority : MAIN_MUSCLES.includes(m) ? TARGETS.main : STABILITY_MUSCLES.includes(m) ? TARGETS.stability : 0);
+  const want = (m: Muscle) => muscleTarget(m, f, targets);
   const shown = MUSCLES.filter((m) => all || prio.has(m.id) || gapOf.has(m.id));
 
   return (
@@ -35,7 +37,7 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
       <div className="ip-pl-covsec-h">
         <div>
           <h3 id="ip-pl-cov-h">Muscles worked {week ? `in week ${week}` : "this week"}</h3>
-          <p className="ip-pl-hint">Sets each muscle gets across all your sessions, against what it needs.</p>
+          <p className="ip-pl-hint">Sets each muscle gets across all your sessions, against estimated weekly targets.</p>
         </div>
         <div className="ip-pl-covsec-tags">
           {gaps.length ? <Tag tone="tired" dot>{gaps.length} below target</Tag> : <Tag tone="ready" dot>Every target met</Tag>}
@@ -46,22 +48,23 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
         <Callout tone="caution">{clashes.map(clashText).join(". ")}. Muscles need a day or two between hard sessions.</Callout>
       )}
       {shown.length === 0 ? (
-        <p className="ip-pl-hint">Every muscle gets its weekly sets. Show every muscle to see them.</p>
+        <p className="ip-pl-hint">All tracked targets are met. Show every muscle to see them.</p>
       ) : (
         <ul className="ip-pl-cov">
           {shown.map((m) => {
             const l = load[m.id];
             const have = effectiveSets(l);
             const target = want(m.id);
+            const steadyCovered = f.stability && !prio.has(m.id) && STABILITY_MUSCLES.includes(m.id) && l.stability >= targets.stabilityBySteadying && target > 0;
             const gap = gapOf.get(m.id);
-            const pct = target ? Math.min(100, (have / target) * 100) : have ? 100 : 0;
+            const pct = steadyCovered ? 100 : target ? Math.min(100, (have / target) * 100) : have ? 100 : 0;
             return (
               <li key={m.id} className={cx(gap && "is-gap")}>
                 <span className="ip-pl-cov-name">
                   {m.label}
                   {prio.has(m.id) && <Tag size="sm" tone="volt">Priority</Tag>}
                 </span>
-                <span className="ip-pl-cov-n">{fmt(have)}{target ? ` / ${target}` : ""} sets</span>
+                <span className="ip-pl-cov-n">{fmt(have)}{target ? ` / ${target}` : ""} sets{steadyCovered && have < target ? " · steadying coverage met" : ""}</span>
                 <span className="ip-pl-cov-bar" aria-hidden><i style={{ width: `${pct}%` }} /></span>
                 <small className="ip-pl-cov-sub">{l.direct} direct · {l.indirect} helping{l.stability ? ` · ${l.stability} steadying` : ""}</small>
               </li>
@@ -74,7 +77,7 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
       </button>
       <p className="ip-pl-hint">
         Sets where the muscle is the target count in full; sets where it helps count half. Steadying sets (holding a joint still) are shown but not counted, except for{" "}
-        {STABILITY_MUSCLES.map(muscleLabel).join(", ").toLowerCase()}, where plenty of them counts as covered. Every track counts. Stretches and yoga poses don't.
+        {STABILITY_MUSCLES.map(muscleLabel).join(", ").toLowerCase()}, where plenty of them counts as covered. Resistance work in every track counts. Cardio, stretches and yoga poses don't.
       </p>
     </section>
   );

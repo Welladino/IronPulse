@@ -44,7 +44,7 @@ const post: BlogPost = {
         ["Ease in (recommended)", "Your most general split first, then the more focused ones as you get fitter."],
         ["Same split all quarter", "Your first split from week 1. Only sets and rest change by phase."],
         ["Strength block", "Same split; reps drop and weights climb each phase, then a test week."],
-        ["Switch every 4 weeks", "Take each of your splits in turn to keep it fresh, with a lighter week after each."],
+        ["Switch splits", "Take each of your chosen splits in turn, with lighter weeks between blocks."],
         ["Custom", "Set each phase yourself: how many weeks, which split, and lighter weeks."],
         ["Ask the AI", "Describe what you want in your own words, and the AI plans the 12 weeks."],
       ],

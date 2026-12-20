@@ -74,7 +74,7 @@ const groupOf = (ex: ExerciseDBItem) => {
  *  above their level, nothing on a severely injured joint and only staples on a moderately injured one. */
 export function allowedForUser(exercises: ExerciseDBItem[], input: Omit<RoutinePickInput, "goals" | "recentIds" | "seed">, bodyweight = false): ExerciseDBItem[] {
   const filtered = bodyweight ? exercises.filter((e) => !e.equipment || e.equipment === "body only") : filterExercisesByUserEquipment(exercises, input.equipment);
-  const pool = filtered.length || bodyweight ? filtered : exercises;
+  const pool = filtered;
   const level = input.experienceLevel ?? "Intermediate";
 
   // Joints to protect: severe means nothing loading it (warm-up and cool-down work is fine); moderate keeps only staples.

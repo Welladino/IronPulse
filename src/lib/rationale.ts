@@ -2,7 +2,7 @@
  * exercise's sets, reps and rest. Worked out from the plan itself by rules, not by the AI. Each reason names the
  * idea behind it (PRINCIPLES), which links to our own glossary entry. Swaps are explained in lib/swapImpact.ts. */
 import type { ExerciseDBItem, MuscleFocus, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../types";
-import { TARGETS, effectiveSets, focusOf, priorityMuscles, weeklyLoad } from "./coverage";
+import { TARGETS, targetsFor, muscleTarget, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS } from "./coverage";
 import { muscleLabel, muscleUse, type Muscle, type MuscleUse } from "./muscles";
 import { hasOwnDays, isAddon, progressionOf, PROGRESSIONS, trackDays } from "./plan";
 
@@ -98,12 +98,13 @@ export function planRationale(p: UserProfile): RationaleSection[] {
   // Weekly sets from the muscle focus.
   const f = focusOf(p);
   const prio = priorityMuscles(f).map(muscleLabel);
+  const targets = targetsFor(p);
   const volume: Reason[] = [{
-    text: `Each main muscle aims for at least ${TARGETS.main} sets a week${prio.length ? `, and your priorities (${list(prio).toLowerCase()}) aim for ${TARGETS.priority} or more` : ""}. More weekly sets go with more growth, up to a point you can recover from.`,
+    text: !targets.main ? "No dedicated strength track is selected, so there are no weekly lifting-volume targets." : `Approximate weekly targets: ${targets.main} sets for main muscles${prio.length ? `, and ${targets.priority} for your priorities (${list(prio).toLowerCase()})` : ""}. Targets reflect your experience, goals, strength days and recovery; lighter phases use less. Do not push through pain to hit a number.`,
     principle: "volume",
   }];
-  if (f.emphasis === "upper" || f.emphasis === "lower") volume.push({ text: `The ${f.emphasis === "upper" ? "lower" : "upper"} body gets about ${TARGETS.maintain} sets a week per muscle: enough to keep what you have while the extra work goes to the ${f.emphasis} body.`, principle: "volume" });
-  if (f.stability) volume.push({ text: "A few sets a week go to the rotator cuff, glute medius, hip adductors and obliques. Strong ones help keep shoulders, hips and knees out of trouble.", principle: "stability" });
+  if (targets.main && (f.emphasis === "upper" || f.emphasis === "lower")) volume.push({ text: `The ${f.emphasis === "upper" ? "lower" : "upper"} body gets about ${targets.maintain} sets a week per muscle as a maintenance estimate while the extra work goes to the ${f.emphasis} body.`, principle: "volume" });
+  if (f.stability && targets.stability) volume.push({ text: "A few sets a week go to the rotator cuff, glute medius, hip adductors and obliques. Strong ones help keep shoulders, hips and knees out of trouble.", principle: "stability" });
   out.push({ heading: "How much work", reasons: volume });
 
   // Tracks working together.
@@ -206,13 +207,12 @@ export function prescriptionReasons(e: PlannedExercise, week: RoutineDay[], exer
     else out.push({ text: `${e.targetReps} reps: lighter weights for more reps still build muscle when sets are hard, and are easier on joints.`, principle: "loadReps" });
   }
   if (use && !PREP.includes(use.pattern) && use.direct.length) {
-    const load = weeklyLoad(week, exerciseMap);
+    const load = weeklyLoad(week, exerciseMap, phase?.setsDelta);
     const m: Muscle = use.direct[0];
     const total = effectiveSets(load[m]);
-    const prio = p ? priorityMuscles(focusOf(p)).includes(m) : false;
-    const target = prio ? TARGETS.priority : TARGETS.main;
+    const target = muscleTarget(m, p ? focusOf(p) : DEFAULT_FOCUS, p ? targetsFor(p, phase) : TARGETS);
     out.push({
-      text: `${e.targetSets} sets here. Across the week your ${lower(muscleLabel(m))} gets about ${Number.isInteger(total) ? total : total.toFixed(1)} sets${total >= target ? `, at or above the ${target} it aims for` : `, under the ${target} it aims for`}${phase && phase.setsDelta < 0 ? ". This is a lighter phase, so one set fewer than usual" : ""}.`,
+      text: `${Math.max(1, e.targetSets + (phase?.setsDelta ?? 0))} sets here. Across the week your ${lower(muscleLabel(m))} gets about ${Number.isInteger(total) ? total : total.toFixed(1)} sets${!target ? "" : total >= target ? `, at or above the ${target} it aims for` : `, under the ${target} it aims for`}${phase && phase.setsDelta < 0 ? ". This is a lighter phase, so one set fewer than usual" : ""}.`,
       principle: "volume",
     });
   }
