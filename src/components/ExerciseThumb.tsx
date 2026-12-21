@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Dumbbell } from "lucide-react";
 import { ExerciseDBItem } from "../types";
-import { getExerciseImageFallbackUrl, getExerciseImageUrl } from "../lib/exerciseDb";
+import { getExerciseImageFallbackUrl, getExerciseImageUrl } from "../catalogue/load";
 
 interface ExerciseThumbProps {
   exercise?: ExerciseDBItem;
@@ -31,11 +31,9 @@ export const ExerciseThumb: React.FC<ExerciseThumbProps> = ({
     );
   }
 
-  const isYoga = exercise?.category === "yoga";
-
   return (
     <div
-      className={`${sizeClass} shrink-0 rounded-xl overflow-hidden border border-[var(--line)] relative bg-white ${isYoga ? "p-1" : ""}`}
+      className={`${sizeClass} shrink-0 rounded-xl overflow-hidden border border-[var(--line)] relative bg-white`}
     >
       <img
         src={url}
@@ -43,7 +41,7 @@ export const ExerciseThumb: React.FC<ExerciseThumbProps> = ({
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => (!useFallback && fallbackUrl ? setUseFallback(true) : setFailed(true))}
-        className={`w-full h-full ${isYoga ? "object-contain" : "object-cover"} object-center`}
+        className="w-full h-full object-cover object-center"
       />
     </div>
   );

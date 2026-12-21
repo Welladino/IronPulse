@@ -14,7 +14,7 @@ export interface TestDaysInput {
   goals?: string[];
   equipment?: string[];
   injuries?: InjuryInput[];
-  /** Body and movement notes (lib/testDay.ts athleteNotes). */
+  /** Body and movement notes (planning/testDays.ts athleteNotes). */
   athleteNotes?: string[];
   /** The test weeks, with the phase each one starts. */
   weeks: { week: number; phase: string; focus?: string; light?: boolean }[];

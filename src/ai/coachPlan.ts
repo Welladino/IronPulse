@@ -2,10 +2,8 @@
  * with what's done), and every week of the 12 with its phase and exercises (each phase's days, with that week's
  * rotation or the week's own version). Plain text for the coach prompt, capped in size. */
 import type { UserProfile } from "../types";
-import { getPhaseForWeek } from "../lib/storage";
-import {
-  WEEKDAYS, dateInWeek, dayInWeek, doneInWeek, firstWeekday, scheduleForWeek, shortDate, todayWeekday, weekSessions, weekStartDate,
-} from "../lib/plan";
+import { getPhaseForWeek } from "../data/storage";
+import { WEEKDAYS, dateInWeek, dayInWeek, doneInWeek, firstWeekday, scheduleForWeek, shortDate, todayWeekday, weekSessions, weekStartDate } from "../planning/weeks";
 
 const MAX = 14_000;
 

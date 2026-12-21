@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/05-data-and-security/sign-in-and-security.md, 06-ai/ai-requests.md. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/05-data-and-security/sign-in-and-security.md, 06-ai/ai-requests.md. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "gemini-key",

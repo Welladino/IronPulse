@@ -1,8 +1,8 @@
 /* Coach chat: answers with the athlete's profile, plan and recent sessions in mind. */
 import { ChatMessage, LoggedWorkout, QuarterPlanConfig, RoutineDay } from "../../types";
-import { GLOSSARY } from "../../lib/glossary";
+import { GLOSSARY } from "../../content/glossary";
 import { AiRequest, InjuryInput } from "../types";
-import { setText } from "../../lib/timedSets";
+import { setText } from "../../training/timedSets";
 
 export interface CoachInput {
   message: string;

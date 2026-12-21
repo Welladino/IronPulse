@@ -12,17 +12,23 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 
 ## Where things are
 
-- `src/App.tsx`: the app shell. Navigation is state-based (`activeTab`, `planSubTab`), with no URL routes.
-- `src/components/`: the pages (`ActiveWorkoutTab`, `Plan/`, `DashboardTab`, `TrainingGuideTab`, `AiCoachTab`), the frame (`AppFrame/`), and the landing and setup screens (`Welcome/`).
+- `src/app/App.tsx`: the app shell. Navigation is state-based (`activeTab`, `planSubTab`), with no URL routes.
+- `src/pages/`: one folder per tab (`workout/`, `plan/`, `progress/`, `guide/`, `coach/`, `welcome/`).
+- `src/components/`: pieces shared between pages, the frame (`frame/`) and the UI kit.
 - `src/components/ui/`: the UI kit, one folder per component with its own `.css`. Exported from `ui/index.ts`; stylesheets are listed in `src/styles/ui.css`.
 - `src/styles/tokens.css`: colours, spacing and sizes for the Sun and Night themes. Use tokens, not hard-coded colours.
-- `src/lib/`: logic (plan, storage, sync, bridge to Apps Script, health import, glossary, guide).
-- `src/content/guide/`: Guide articles, one file per article, collected automatically. Glossary terms are in `src/lib/glossary.ts`.
-- `src/content/blog/`: public blog posts, one file each, collected automatically (`src/lib/blog.ts`, pages in `src/components/Blog/`). Posts are the user-facing version of `docs/runbook/`; when a change makes a post wrong, fix it in the same commit.
+- Logic, by question (each folder has a README):
+  - `src/catalogue/`: where exercises come from (loading, tags, muscles, the list for the AI). The data is one file, `public/catalogue/exercises-v2.json` (free-exercise-db plus our own `ip_` movements).
+  - `src/planning/`: building the 12 weeks (tracks, phases, the AI request and checks, rotation, coverage, each week's days).
+  - `src/training/`: doing and recording workouts (timed sets, recovery, body and form checks, Apple Health import).
+  - `src/data/`: saving and syncing with the user's sheet (storage, bridge to Apps Script, sync, training file).
+  - `src/hooks/`: React hooks.
+- `src/content/guide/`: Guide articles, one file per article, collected automatically. Glossary terms are in `src/content/glossary.ts`.
+- `src/content/blog/`: public blog posts, one file each, collected automatically (`src/content/blogPosts.ts`, pages in `src/pages/guide/`). Posts are the user-facing version of `docs/runbook/`; when a change makes a post wrong, fix it in the same commit.
 - `src/ai/prompts/`: AI prompts. They ship with the app; users never edit their script for them.
 - `src/demo/`: sample data for demo mode.
 - `apps-script/`: the script each user copies into their sheet.
-- `tests/`: `unit/`, `security/` (loads the real `Code.gs` offline), `integration/` (real Gemini calls), `helpers/`.
+- `tests/`: `unit/` (same folders as `src/`), `security/` (loads the real `Code.gs` offline), `integration/` (real Gemini calls), `helpers/`.
 - `docs/runbook/`: how the whole app works and how to run, test, deploy and support it, one subfolder per area. Fix a page in the same commit when a change makes it wrong.
 
 ## Conventions

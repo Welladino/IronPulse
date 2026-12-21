@@ -1,6 +1,6 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/04-features/plan.md, 06-ai/ai-requests.md,
- * and the code in lib/exerciseTags.ts, lib/routinePick.ts and lib/rotation.ts. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/04-features/plan.md, 06-ai/ai-requests.md,
+ * and the code in catalogue/tags.ts, planning/pick.ts and planning/rotation.ts. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "exercise-library",
@@ -10,7 +10,7 @@ const post: BlogPost = {
   title: "How IronPulse picks from 900 exercises",
   summary: "The library has close to 900 movements. Here's how the app sorts them, which ones it shows the AI, how the AI picks, and how your exercises change from week to week without the AI writing every week.",
   blocks: [
-    { type: "p", text: "IronPulse uses a bundled exercise catalogue: **887 gym movements**, 47 yoga poses and 23 original stabiliser exercises. Existing demo photos remain external; the new exercises have written instructions and YouTube search links. That's far more than one plan needs, and most of it is fine for some people and wrong for others. A cable crossover is no use with only dumbbells, and a snatch is the wrong first lift for a beginner. So the app never just hands the AI a list and hopes. It sorts the library, filters it for you, lets the AI choose, then checks and rotates what it chose." },
+    { type: "p", text: "IronPulse uses a bundled exercise catalogue: **887 gym movements** and 23 original stabiliser exercises. Existing demo photos remain external; the new exercises have our own written steps, and movements without a photo get a YouTube search link. That's far more than one plan needs, and most of it is fine for some people and wrong for others. A cable crossover is no use with only dumbbells, and a snatch is the wrong first lift for a beginner. So the app never just hands the AI a list and hopes. It sorts the library, filters it for you, lets the AI choose, then checks and rotates what it chose." },
     {
       type: "flow",
       nodes: [
@@ -27,9 +27,9 @@ const post: BlogPost = {
       type: "table",
       head: ["Tag", "What it says", "Example"],
       rows: [
-        ["Pattern", "Squat, hinge, push, pull, lunge, core, carry, cardio, stretch, yoga and so on", "Romanian deadlift → hinge"],
+        ["Pattern", "Squat, hinge, push, pull, lunge, core, carry, cardio, stretch and so on", "Romanian deadlift → hinge"],
         ["Tier", "**Staple** (common and proven), **niche** (fine, less common) or **skip**", "Back squat → staple"],
-        ["Joints", "Which joints it loads: knee, back, shoulder, wrist, elbow", "Overhead press → shoulder"],
+        ["Joints", "Which joints it loads: knee, back, shoulder, wrist, elbow, hip, ankle, foot", "Overhead press → shoulder"],
         ["Measured in", "Reps, or time", "Plank → time"],
         ["Role", "Can it lead a session, or is it an accessory, a warm-up, or conditioning", "Deadlift → main lift"],
       ],
@@ -54,7 +54,7 @@ const post: BlogPost = {
         "**Your level.** Beginners get no olympic lifts and no expert-only movements. Advanced lifters get everything.",
         "**Your injuries,** read from your own words. A severe knee injury removes everything that loads the knee, except gentle warm-up and cool-down work. A moderate one leaves only the staples, and the AI is told about the injury so it can choose among them.",
         "**A fair mix of each pattern.** A set number per pattern (around 12 squats, 12 hinges, 12 pushes and so on), so one pattern can't crowd out the others. Every staple is always kept, plus anything you've done recently.",
-        "**Your goals add room.** Strength adds main lifts, hypertrophy adds isolation work, flexibility adds stretches and yoga, and so on.",
+        "**Your goals add room.** Strength adds main lifts, hypertrophy adds isolation work, flexibility adds stretches and mobility drills, and so on.",
       ],
     },
     { type: "p", text: "The rest of each pattern is filled in a mixed order that depends on your profile, so two people with the same answers don't get the same list. Rebuilding your own plan gives the same list again." },

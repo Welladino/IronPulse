@@ -1,5 +1,5 @@
-import type { Muscle } from "./lib/muscles";
-import type { MovementFamily, Measure, Joint } from "./lib/exerciseTags";
+import type { Muscle } from "./catalogue/muscles";
+import type { MovementFamily, Measure, Joint } from "./catalogue/tags";
 
 export type TabId = "workout" | "plan" | "guide" | "dashboard" | "coach";
 /** The Plan page steps, in order. */
@@ -28,8 +28,7 @@ export type LiftingBlock =
   | "Targeted Isolation"
   | "Core"
   | "Stamina & Cardio"
-  | "Flexibility"
-  | "Yoga";
+  | "Flexibility";
 
 export type SplitStyle =
   | "Full Body"
@@ -45,18 +44,17 @@ type SplitProgressionMode = "immediate" | "gradual";
 export type TrainingMethod =
   | "Traditional Straight Sets"
   | "PNF Stretching (Contract-Relax)"
-  | "Yoga Flow & Breathwork"
   | "Slow Eccentric & Isometric"
   | "Supersets & Circuits"
   | "Plyometrics & Power"
   | "Drop Sets & Finishers"
   | "HIIT & Zone 2 Cardio";
 
-export type TrackStyle = "Zone 2 base" | "Intervals" | "Mixed cardio" | "Circuits" | "Flow" | "Slow holds" | "Mobility drills" | "Mixed yoga";
+export type TrackStyle = "Zone 2 base" | "Intervals" | "Mixed cardio" | "Circuits" | "Slow holds" | "Mobility drills" | "Mixed stretching";
 
 export type TrainingTrackType =
   | "Strength & Conditioning"
-  | "Yoga & Flexibility"
+  | "Stretching & Flexibility"
   | "Stamina & Cardio"
   | "Injury Rehab & Mobility";
 
@@ -72,7 +70,7 @@ export interface TrainingTrack {
   goals: FitnessGoal[];
   splitStyles: SplitStyle[];
   trainingMethods: TrainingMethod[];
-  /** What a cardio or yoga track's sessions are built around (styleOptionsFor in lib/plan.ts). Strength uses
+  /** What a cardio or stretching track's sessions are built around (styleOptionsFor in planning/tracks.ts). Strength uses
    *  splitStyles; rehab has none, its body areas come from the injuries. */
   styles?: TrackStyle[];
   notes?: string;
@@ -81,9 +79,9 @@ export interface TrainingTrack {
   /** For every-session tracks, and own-days tracks with alsoEverySession: before or after the main work, and for how long. */
   addonWhen?: "warmup" | "finisher";
   addonMinutes?: number;
-  /** A cardio or yoga track with its own days that is also a warm-up or finisher in the other sessions (not on its own days). */
+  /** A cardio or stretching track with its own days that is also a warm-up or finisher in the other sessions (not on its own days). */
   alsoEverySession?: boolean;
-  /** Which of its own days a cardio, yoga or rehab track does away from the gym: bodyweight, bands, running or skipping.
+  /** Which of its own days a cardio, stretching or rehab track does away from the gym: bodyweight, bands, running or skipping.
    *  Ignored on days with a lifting session, which are at the gym. */
   awayDays?: number[];
 }
@@ -137,25 +135,25 @@ export interface PlannedExercise {
   notes?: string;
   /** Added or swapped by hand; kept through an AI rebuild when asked. */
   byHand?: boolean;
-  /** Set on a test day's movements: which test it is (see lib/testDay.ts). */
+  /** Set on a test day's movements: which test it is (see planning/testDays.ts). */
   testId?: string;
   /** Where it sits in the session, and which track it comes from. */
   section?: "warmup" | "main" | "finisher";
   track?: string;
   /** What this place in the session trains, so the weekly rotation can put a different movement here each week
-   *  (lib/rotation.ts). Set on movements the AI picks; none on ones added by hand or test-day movements. */
+   *  (planning/rotation.ts). Set on movements the AI picks; none on ones added by hand or test-day movements. */
   slot?: ExerciseSlot;
 }
 
 export interface ExerciseSlot {
-  /** Movement family from lib/exerciseTags.ts, e.g. "squat" or "isolation". */
+  /** Movement family from catalogue/tags.ts, e.g. "squat" or "isolation". */
   family: string;
   muscle: string;
   /** A session's lead lift: rotates on the main-lift rules, not the accessory ones. */
   main?: boolean;
 }
 
-/** The weekly rotation: which movement fills each slot in each week (lib/rotation.ts). Compact: ids and names are
+/** The weekly rotation: which movement fills each slot in each week (planning/rotation.ts). Compact: ids and names are
  *  listed once and weeks point into them. */
 export interface Rotation {
   /** What it was built from; a change rebuilds it. */
@@ -223,7 +221,7 @@ export interface QuarterPlanConfig {
   weekMoves?: Record<string, Record<string, number | "skip">>;
   /** Test days, set on the Tracks page. Off unless turned on. */
   testing?: TestingPlan;
-  /** A different movement in each slot each week, built from the phase days (lib/rotation.ts). */
+  /** A different movement in each slot each week, built from the phase days (planning/rotation.ts). */
   rotation?: Rotation;
 }
 
@@ -233,7 +231,7 @@ export interface TestingPlan {
   /** "phase": the first week of each phase. "monthly": weeks 1, 5 and 9. */
   when: "phase" | "monthly";
   /** Kept for old saves. Test days always go on a spare day now, and take a session's place only when every
-   *  weekday has one (withTestDay in lib/testDay.ts). */
+   *  weekday has one (withTestDay in planning/testDays.ts). */
   mode: "add" | "replace";
   /** The AI's plan for each test week, by week number. A week without one uses a default focus. */
   days?: Record<string, TestDayPlan>;
@@ -241,7 +239,7 @@ export interface TestingPlan {
   plannedAt?: string;
 }
 
-/** One test day: its focus (e.g. mobility, strength) and the tests, by id (see lib/testDay.ts). */
+/** One test day: its focus (e.g. mobility, strength) and the tests, by id (see planning/testDays.ts). */
 export interface TestDayPlan {
   focus: string;
   /** Why these tests, in a sentence. */
@@ -404,7 +402,7 @@ export interface UserProfile {
   testDays?: TestDayRecord[];
   /** Movement checks done on their own from the Profile step (test days also check movement). */
   movement?: { date: string; results: Record<string, TestResult> };
-  /** Which muscles get extra work, and whether to include stability work (lib/coverage.ts). */
+  /** Which muscles get extra work, and whether to include stability work (planning/coverage.ts). */
   muscleFocus?: MuscleFocus;
 }
 
@@ -413,7 +411,7 @@ export type MuscleEmphasis = "balanced" | "upper" | "lower" | "custom";
 
 export interface MuscleFocus {
   emphasis: MuscleEmphasis;
-  /** Muscles to give extra work, by id from lib/muscles.ts (e.g. "glute-med", "rotator-cuff"). */
+  /** Muscles to give extra work, by id from catalogue/muscles.ts (e.g. "glute-med", "rotator-cuff"). */
   muscles: string[];
   /** A little work each week for the small muscles that steady the joints. On by default. */
   stability: boolean;

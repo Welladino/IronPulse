@@ -10,7 +10,7 @@ interface RoutineTrack {
   goals?: string[];
   splitStyles?: string[];
   trainingMethods?: string[];
-  /** Cardio and yoga: what the sessions are built around. */
+  /** Cardio and stretching: what the sessions are built around. */
   styles?: string[];
   notes?: string;
   schedule?: string;
@@ -21,7 +21,7 @@ interface RoutineTrack {
   alsoEverySession?: boolean;
 }
 
-const PREP_TYPES = ["Injury Rehab & Mobility", "Yoga & Flexibility"];
+const PREP_TYPES = ["Injury Rehab & Mobility", "Stretching & Flexibility"];
 
 /** The week's sessions as a rule: which days to build, and how sessions that share a weekday work. */
 export function sessionsText(sessions: { weekday: number; track: string; away?: boolean }[], weekdays: number[]): string {
@@ -30,11 +30,11 @@ export function sessionsText(sessions: { weekday: number; track: string; away?: 
   return `WEEKLY SESSIONS: build exactly these ${sessions.length} days in each phase, in this order, each with its "weekday" (0 = Mon … 6 = Sun) and "track":
 ${sessions.map((s) => `  - "weekday": ${s.weekday} (${WD[s.weekday]}), "track": "${s.track}"${s.away ? " — NO GYM" : ""}`).join("\n")}${sessions.some((s) => s.away) ? `
 Sessions marked NO GYM are done at home or outside: use only movements whose equipment is "body only" or "bands", or running or skipping. No cycling, machines, barbells, dumbbells, cables or kettlebells in them.` : ""}${shared.length ? `
-${shared.map((wd) => WD[wd]).join(", ")} ${shared.length === 1 ? "has" : "have"} more than one session. Those are SEPARATE days with the SAME "weekday" number (do not move one to the next day), not one combined day: build each only for its own track, name it with the weekday and track (e.g. "${WD[shared[0]]} · ${sessions.find((s) => s.weekday === shared[0])!.track}"), and keep each one short. Lifting comes first that day, then cardio, then stretching or yoga, so give the later sessions nothing that tires the muscles the lifting needed.` : ""}
+${shared.map((wd) => WD[wd]).join(", ")} ${shared.length === 1 ? "has" : "have"} more than one session. Those are SEPARATE days with the SAME "weekday" number (do not move one to the next day), not one combined day: build each only for its own track, name it with the weekday and track (e.g. "${WD[shared[0]]} · ${sessions.find((s) => s.weekday === shared[0])!.track}"), and keep each one short. Lifting comes first that day, then cardio, then stretching, so give the later sessions nothing that tires the muscles the lifting needed.` : ""}
 Avoid training the same muscles hard on back-to-back days.`;
 }
 
-/** What a track's sessions are built around: splits for strength, its style for cardio and yoga, and the
+/** What a track's sessions are built around: splits for strength, its style for cardio and stretching, and the
  *  injuries for rehab. */
 export function trackStyleText(t: Pick<RoutineTrack, "type" | "splitStyles" | "styles">): string {
   if (t.type === "Strength & Conditioning") return `Splits: ${(t.splitStyles || []).join(", ") || "N/A"}`;
@@ -65,7 +65,7 @@ export function placementRules(tracks: RoutineTrack[]): string[] {
   for (const t of prepDays) rules.push(`Track "${t.name}" has its own days${t.days?.length ? ` (${t.days.map((d) => WD[d]).join(", ")})` : ""}. Its rehab, mobility and stretching work goes on those days only, not on other days.`);
   const warm = prepAddons.some((t) => t.addonWhen !== "finisher");
   const fin = prepAddons.some((t) => t.addonWhen === "finisher");
-  if (!fin) rules.push(`No rehab, mobility, stretching or yoga finisher on any day${prepDays.length ? ` except the days of ${prepDays.map((t) => `"${t.name}"`).join(", ")}` : ""}. The athlete did not ask for one.`);
+  if (!fin) rules.push(`No rehab, mobility or stretching finisher on any day${prepDays.length ? ` except the days of ${prepDays.map((t) => `"${t.name}"`).join(", ")}` : ""}. The athlete did not ask for one.`);
   if (!warm) rules.push(prepAddons.length
     ? `No rehab or mobility warm-up drills: the athlete put that work at the end of the session. Start lifting days with lighter ramp-up sets of the first lift instead (say so in its notes).`
     : `At most 2 general warm-up drills per lifting day, and only when they prepare the day's main lifts.`);
@@ -87,10 +87,10 @@ export interface RoutineInput {
   extraInstructions?: string;
   /** Build, appetite, body measurements and limited movement from the body check and test days. */
   athleteNotes?: string[];
-  /** Recent training, from lib/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
+  /** Recent training, from training/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
   trainingHistory?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean; weeklySets?: { priority: number; main: number; maintain: number } }[];
-  /** From the Profile's muscle focus (lib/coverage.ts), with muscle names in words. */
+  /** From the Profile's muscle focus (planning/coverage.ts), with muscle names in words. */
   muscleFocus?: { emphasis: string; priorities: string[]; stability: boolean; stabilityMuscles: string[]; optionalStabilityMuscles?: string[]; stabilityPriorities?: string[]; weeklySets: { priority: number; main: number; maintain: number } };
   trainingWeekdays?: number[];
   /** The week's sessions: a weekday and the own-days track it's for. Two tracks on one weekday are two sessions. */
@@ -112,7 +112,7 @@ const FAMILIES: [string, string, string][] = [
   ["h-push", "Horizontal push", "Compound"], ["v-push", "Vertical push", "Compound"], ["h-pull", "Horizontal pull", "Compound"],
   ["v-pull", "Vertical pull", "Compound"], ["olympic", "Olympic lifts", "Compound"], ["isolation", "Isolation", "Targeted Isolation"],
   ["core", "Core", "Core"], ["carry", "Carries", "Stamina & Cardio"], ["plyo", "Plyometrics and power", "Stamina & Cardio"],
-  ["cardio", "Cardio", "Stamina & Cardio"], ["stretch", "Stretches", "Flexibility"], ["yoga", "Yoga poses", "Yoga"],
+  ["cardio", "Cardio", "Stamina & Cardio"], ["stretch", "Stretches", "Flexibility"],
 ];
 const familyRank = (f?: string) => {
   const i = FAMILIES.findIndex(([k]) => k === f);
@@ -153,7 +153,7 @@ const exercise = S.obj(
   {
     exerciseId: S.str("The exercise's number in the catalog, e.g. \"203\""),
     exerciseName: S.str("The exercise's name, exactly as in the catalog"),
-    block: S.str("One of: Rehab & Mobility, Compound, Targeted Isolation, Core, Stamina & Cardio, Flexibility, Yoga"),
+    block: S.str("One of: Rehab & Mobility, Compound, Targeted Isolation, Core, Stamina & Cardio, Flexibility"),
     targetSets: S.int(),
     targetReps: S.str(),
     restSeconds: S.int(),
@@ -167,7 +167,7 @@ const exercise = S.obj(
 
 const day = S.obj(
   {
-    dayName: S.str("e.g., Day 1: Upper Strength & Prehab or Day 4: Yoga & PNF Flow"),
+    dayName: S.str("e.g., Day 1: Upper Strength & Prehab or Day 4: Stretching & PNF"),
     focus: S.str(),
     weekday: S.int("0 = Monday … 6 = Sunday"),
     track: S.str("The own-days track this session is for"),
@@ -179,7 +179,7 @@ const day = S.obj(
 const schema = S.obj(
   {
     quarterTitle: S.str(),
-    routineSummary: S.str("2-sentence overview explaining how the quarter combines all active training tracks, rollout pacing, yoga/PNF, age, and injuries."),
+    routineSummary: S.str("2-sentence overview explaining how the quarter combines all active training tracks, rollout pacing, stretching/PNF, age, and injuries."),
     phases: S.arr(
       S.obj(
         {
@@ -281,7 +281,7 @@ ${sessionsText(weeklySessions, weekdayList)}`
 
   const m = selectedMethodsText.toLowerCase();
   const pnfIncluded = m.includes("pnf");
-  const yogaIncluded = m.includes("yoga") || enabledTracks.some((t) => (t.type || "").toLowerCase().includes("yoga"));
+  const stretchingTrack = enabledTracks.some((t) => t.type === "Stretching & Flexibility");
   const effectiveDaysFinal = weeklySessions.length || weekdayList.length || effectiveDays;
 
   const prompt = `Design a full 12-week (1-quarter) periodized training program with ${effectiveDaysFinal} weekly training days combining ALL active Training Tracks below into one unified weekly routine.
@@ -299,7 +299,7 @@ ${trainingHistory.length ? `RECENT TRAINING (their last 12 weeks in the app; pla
 ${tracksSummary}
 
 TRAINING METHOD RULES:
-${yogaIncluded ? "- Yoga & Mobility: Use real Yoga poses (block: 'Yoga', category: 'yoga') from the catalog on Yoga/Flexibility days or cooldowns with breath-hold targets (e.g. '45s / 5 breaths')." : ""}
+${stretchingTrack ? "- Stretching: build stretching sessions from the catalog's stretches, mobility drills and foam rolling only (block: 'Flexibility' or 'Rehab & Mobility'), no yoga poses. Slow holds of 30-60s, 2-3 per area, with the athlete's tightest areas first." : ""}
 ${pnfIncluded ? "- PNF Stretching (Contract-Relax): For Flexibility / Rehab stretches, prescribe contract-relax protocol in targetReps/notes (e.g., targetReps: '2x (6s contract + 20s stretch)' and notes explaining isometric push then deep exhale stretch)." : ""}
 ${m.includes("eccentric") ? "- Slow Eccentric & Isometric: Add 3-1-1 tempo or 2s pause notes on key lifts for joint/tendon resilience." : ""}
 ${m.includes("superset") ? "- Supersets & Circuits: Pair complementary exercises (e.g. A1/A2 in notes) with shorter restSeconds (30-45s) between paired movements and normal transitionRestSeconds." : ""}
@@ -309,21 +309,21 @@ ${m.includes("hiit") ? "- HIIT & Zone 2 Cardio: Include Stamina & Cardio interva
 
 PROGRAM STRUCTURE REQUIREMENTS:
 1. ${plannedPhases.length ? `Return exactly ${plannedPhases.length} phases, one per planned phase above and in the same order, each with its own "days".` : `Define 4 sequential phases covering Weeks 1 through 12 (startWeek/endWeek contiguous 1..12, e.g. 1-3, 4-7, 8-10, 11-12 deload). Include "splitName" for each phase and its own "days" showing how the split evolves.`}
-2. Allocate the ${effectiveDaysFinal} weekly days cleanly across the dedicated-day tracks (and weave daily_addon tracks into warm-ups or finishers). Name each day clearly with its track focus (e.g., "Day 1: Upper Strength & Prehab", "Day 4: Yoga & PNF Mobility", "Day 5: Stamina & Core").
+2. Allocate the ${effectiveDaysFinal} weekly days cleanly across the dedicated-day tracks (and weave daily_addon tracks into warm-ups or finishers). Name each day clearly with its track focus (e.g., "Day 1: Upper Strength & Prehab", "Day 4: Stretching & PNF", "Day 5: Stamina & Core").
 3. Pick EVERY exercise from the Exercise Catalog below. Put its number in "exerciseId" and its exact name in "exerciseName". Never invent exercises. The catalog is already filtered for this athlete's equipment, level and injuries, and grouped by movement pattern. Build each session mostly from "staple" movements, and use the others for variety. Use each section's block for "block". For movements marked "timed", give "targetReps" as a time, e.g. "45s" or "10 min", never a rep count.
 4. Order exercises in each day logically using "block":
    - Mark each exercise's "section": "warmup" for warm-up/mobility drills (including every-session warm-up tracks), "finisher" for end-of-session work (including every-session finisher tracks), "main" for everything else. Set "track" to the name of the track the exercise serves.
    - Next: Main Compound lifts (or Plyometrics/Power if selected), followed by Targeted Isolation lifts.
    ${includeCoreStamina ? "- Include Core or Stamina & Cardio work matching the active tracks." : ""}
-   ${includeFlexibility || yogaIncluded ? "- Fill Yoga or flexibility days with Yoga poses and stretches." : ""}
+   ${includeFlexibility || stretchingTrack ? "- Fill stretching days with stretches, mobility drills and foam rolling." : ""}
    PLACEMENT (the athlete chose these; follow them exactly, they overrule anything above):
 ${placement.map((r) => `   - ${r}`).join("\n")}
 5. Set TWO distinct rest intervals in seconds for every exercise:
-   - restSeconds: rest between sets of this exercise (e.g. 120-180s for heavy Compound, 60-90s for Targeted Isolation, 20-45s for Core/Stamina/Flexibility/Yoga).
+   - restSeconds: rest between sets of this exercise (e.g. 120-180s for heavy Compound, 60-90s for Targeted Isolation, 20-45s for Core/Stamina/Flexibility).
    - transitionRestSeconds: rest after finishing the last set before transitioning to the NEXT exercise.
 ${focusText(muscleFocus)}
 7. WORK ACROSS TRACKS: plan the week as a whole, counting every track.
-   - Count sets from every track (strength, cardio, rehab, yoga) when judging how much a muscle gets. Don't add a strength exercise for work another track already covers that week.
+   - Count sets from every track (strength, cardio, rehab, stretching) when judging how much a muscle gets. Don't add a strength exercise for work another track already covers that week.
    - Never put the same exercise twice in one day (for example in the warm-up and again in the main part).
    - Don't train the same main muscles hard on back-to-back days. Keep hard intervals, jumps and sprints off the day before a heavy squat or deadlift day.
    - Rehab and stability work supports the lifts: put a muscle's stability work on a day it isn't already tired, or in the warm-up of the day it is trained.
@@ -336,7 +336,7 @@ EXERCISE CATALOG (${catalogue.length} movements; format: number | name | muscles
 ${catalogueText(catalogue)}`;
 
   return {
-    system: "You are an expert strength, conditioning, yoga, PNF mobility, and sports rehabilitation coach. Return valid structured JSON matching the schema, using the catalog number and exact name for every exercise.",
+    system: "You are an expert strength, conditioning, PNF stretching and mobility, and sports rehabilitation coach. Return valid structured JSON matching the schema, using the catalog number and exact name for every exercise.",
     contents: prompt,
     schema,
   };

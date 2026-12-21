@@ -2,12 +2,12 @@
 
 ## On the device
 
-Everything the app shows comes from one store in the browser (`lib/storage.ts`).
+Everything the app shows comes from one store in the browser (`data/storage.ts`).
 
 | Key | Storage | What |
 |---|---|---|
 | `ironpulse_app_store_v1` | localStorage | All profiles: plan, workouts, chat, settings, Apple Watch summary. |
-| `ironpulse_synced_v1` | localStorage | What the sheet held at the last sync, used to tell new from deleted (`lib/sync.ts`). |
+| `ironpulse_synced_v1` | localStorage | What the sheet held at the last sync, used to tell new from deleted (`data/sync.ts`). |
 | `ironpulse_bridge_url` | localStorage | The user's script address. |
 | `ironpulse_session` | sessionStorage | The sign-in session. This tab only, gone when it closes. |
 | `ironpulse_exercise_db_v3` (legacy v2 fallback) | localStorage | Last usable catalogue, a fallback for static assets and upstream APIs. |
@@ -15,7 +15,7 @@ Everything the app shows comes from one store in the browser (`lib/storage.ts`).
 
 ## Syncing with the sheet
 
-`lib/useSheetSync.ts` runs a sync:
+`hooks/useSheetSync.ts` runs a sync:
 
 - right after sign-in,
 - 8 seconds after a change,
@@ -33,7 +33,7 @@ Spinners use `ui/Spinner`. Its stylesheet also makes every lucide loader icon sp
 
 ### Merge rules (`mergeProfiles`)
 
-Two devices can edit the same sheet, so the merge decides what's new, what was deleted and who wins. `tests/unit/sync.test.ts` checks each rule.
+Two devices can edit the same sheet, so the merge decides what's new, what was deleted and who wins. `tests/unit/data/sync.test.ts` checks each rule.
 
 - **A fresh device** with nothing on it takes the sheet.
 - **Linking a sheet for the first time** never deletes anything; both sides are kept.
@@ -48,11 +48,11 @@ Two devices can edit the same sheet, so the merge decides what's new, what was d
 
 ## Backups
 
-Settings → **Start your training again** clears one profile's training (`clearTraining` in `lib/plan.ts`): logged workouts, the session in progress, test day results, the routine days, each phase's and week's days, the rotation, the start date and calendar, moves and planned test days. The Profile answers, tracks, progression and phases stay, so the Plan page opens at building the routine. Chat and Apple Watch data stay. The next save writes the emptied profile and marks those workouts deleted in the sheet.
+Settings → **Start your training again** clears one profile's training (`clearTraining` in `planning/weeks.ts`): logged workouts, the session in progress, test day results, the routine days, each phase's and week's days, the rotation, the start date and calendar, moves and planned test days. The Profile answers, tracks, progression and phases stay, so the Plan page opens at building the routine. Chat and Apple Watch data stay. The next save writes the emptied profile and marks those workouts deleted in the sheet.
 
 Settings has two kinds of file:
 
-- **Training file (CSV)**, `lib/trainingFile.ts`: sections `[Profile]`, `[Injuries]`, `[Tracks]`, `[Phases]`, `[Routine]` and `[Workouts]`, each a header row then rows, for a spreadsheet or an AI. Routine rows say which routine they belong to: `Default` (the base days), `Phase: <name>` or `Week <n>`.
+- **Training file (CSV)**, `data/trainingFile.ts`: sections `[Profile]`, `[Injuries]`, `[Tracks]`, `[Phases]`, `[Routine]` and `[Workouts]`, each a header row then rows, for a spreadsheet or an AI. Routine rows say which routine they belong to: `Default` (the base days), `Phase: <name>` or `Week <n>`.
   - Importing shows a preview first: per routine, days and exercises added, removed, changed or moved; how many workouts are new and how many are skipped; exercise names not in the library; rows it couldn't use (for example an unknown phase).
   - It only changes routines that differ (each replaced whole, keeping day and exercise ids and hand-edit flags) and adds workouts not already present (same day and workout name). Profile, injuries, tracks and phases are never changed by an import.
   - An older workouts-only CSV still imports, as workouts.

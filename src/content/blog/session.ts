@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/04-features/workout.md, src/lib/readiness.ts. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/04-features/workout.md, src/training/readiness.ts. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "session",

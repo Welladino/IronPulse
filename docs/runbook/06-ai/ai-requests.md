@@ -5,7 +5,7 @@
 ```
 Feature (e.g. Build my routine)
   → ai/client.ts            builds the request with a prompt from ai/prompts/
-  → lib/bridge.ts           callBridge("ai", { request }) with the session
+  → data/bridge.ts           callBridge("ai", { request }) with the session
   → the user's Code.gs      checks session and rate limit, then ai_()
   → Gemini generateContent  with the user's key, model and limits
   → back to ai/client.ts    checks the answer (JSON parsed and validated)
@@ -18,7 +18,7 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 
 | Feature | Client function | Prompt | Answer |
 |---|---|---|---|
-| Build or rebuild the routine | `aiGenerateRoutine` (via `requestRoutine` in `lib/plan.ts`) | `prompts/routine.ts` | JSON: phases → days → exercises, with a schema |
+| Build or rebuild the routine | `aiGenerateRoutine` (via `requestRoutine` in `planning/request.ts`) | `prompts/routine.ts` | JSON: phases → days → exercises, with a schema |
 | Suggest 12-week phases | `aiPlanProgression` | `prompts/progression.ts` | JSON |
 | Swap an exercise | `aiSwapExercise` | `prompts/swap.ts` | JSON |
 | Log a workout in words | `aiParseLog` | `prompts/parseLog.ts` | JSON |
@@ -26,7 +26,7 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 
 JSON answers use Gemini's `responseSchema`. Through OpenRouter, the script turns the same schema into standard JSON Schema (`jsonSchema_`) and sets `provider.require_parameters`, so only providers that can follow it are used. Either way, the app still checks the answers: unknown exercise ids are dropped (`known()` in `client.ts`) and routines are matched to the library (`reconcileRoutineWithDb`).
 
-The routine prompt lists the movements chosen by `pickForRoutine` (`lib/routinePick.ts`). It keeps the user's equipment, drops skipped movements and those above their level, and removes movements that load a severely injured joint. A moderately injured joint keeps only staples. Each movement family gets a set number of places, more for the user's goals, and all staples and recently done movements are always kept. The list is numbered from 1 and grouped by movement family, staples first, with lines marked "staple" and "timed" (`routineCatalogue` in `prompts/routine.ts`). The AI answers with the numbers, and `knownByNumber` in `client.ts` maps them back. A real name wins when it disagrees with the number. The AI's picks are each phase's first week: they become slots, and the weekly rotation (`lib/rotation.ts`) changes them week by week, so the prompt asks for short notes about the slot, not the exact movement. A routine whose fullest phase has under half the training days, or under 2 movements a day, is rejected as cut short (`looksCutShort` in `lib/plan.ts`). Swaps and log parsing take a shorter list, cut from an even mix of movement kinds and muscles (`getCandidateExercisesForAI` in `lib/exerciseDb.ts`), never in alphabetical order.
+The routine prompt lists the movements chosen by `pickForRoutine` (`planning/pick.ts`). It keeps the user's equipment, drops skipped movements and those above their level, and removes movements that load a severely injured joint. A moderately injured joint keeps only staples. Each movement family gets a set number of places, more for the user's goals, and all staples and recently done movements are always kept. The list is numbered from 1 and grouped by movement family, staples first, with lines marked "staple" and "timed" (`routineCatalogue` in `prompts/routine.ts`). The AI answers with the numbers, and `knownByNumber` in `client.ts` maps them back. A real name wins when it disagrees with the number. The AI's picks are each phase's first week: they become slots, and the weekly rotation (`planning/rotation.ts`) changes them week by week, so the prompt asks for short notes about the slot, not the exact movement. After checking, `routineProblems` (`planning/check.ts`) rejects a routine that is cut short or was emptied by the checks: a missing phase or session, an empty session, a strength session with one movement, or a session that lost more than half its main movements. The previous routine stays. The AI's phases are lined up with the planned ones by start week (`alignPhases` in `planning/request.ts`); the weeks and split it echoes back are not used. Swaps and log parsing take a shorter list, cut from an even mix of movement kinds and muscles (`getCandidateExercisesForAI` in `catalogue/candidates.ts`), never in alphabetical order.
 
 ## Limits (`apps-script/Code.gs`)
 
@@ -68,4 +68,4 @@ These are in `Code.gs`, so every user must update their script (see [script upda
 
 ## Choosing the provider
 
-With both `GEMINI_API_KEY` and `OPENROUTER_API_KEY` set, Settings → **AI provider** (`components/AiProviderSection.tsx`) picks which one this device uses. The choice is kept in this browser (`ironpulse_ai_provider`, `getAiProvider` in `lib/bridge.ts`) and sent as `request.provider`. The script's `aiProvider_(want)` uses it when that key is set, otherwise OpenRouter when its key is set, then Gemini. `ping` lists both providers (`providers.gemini` / `providers.openrouter`: key set or not, model) so Settings can grey out one without a key. Script version 4; older scripts ignore the choice.
+With both `GEMINI_API_KEY` and `OPENROUTER_API_KEY` set, Settings → **AI provider** (`pages/coach/AiProviderSection.tsx`) picks which one this device uses. The choice is kept in this browser (`ironpulse_ai_provider`, `getAiProvider` in `data/bridge.ts`) and sent as `request.provider`. The script's `aiProvider_(want)` uses it when that key is set, otherwise OpenRouter when its key is set, then Gemini. `ping` lists both providers (`providers.gemini` / `providers.openrouter`: key set or not, model) so Settings can grey out one without a key. Script version 4; older scripts ignore the choice.

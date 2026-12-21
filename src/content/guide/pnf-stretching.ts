@@ -1,5 +1,5 @@
-/* Guide article. Shape: GuideArticle in src/lib/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
-import type { GuideArticle } from "../../lib/guideArticles";
+/* Guide article. Shape: GuideArticle in src/content/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
+import type { GuideArticle } from "../guideArticles";
 
 const article: GuideArticle = {
   id: "pnf-stretching",

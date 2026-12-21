@@ -1,6 +1,6 @@
 /* Checks each skill's example file with the app's own importer, so the skill and the importer can't drift apart.
  * Run: npx tsx tests/integration/skills.ts (no API key or network needed). */
-import { parseCSVToWorkouts } from "../../src/lib/storage";
+import { parseCSVToWorkouts } from "../../src/data/storage";
 import { EXAMPLE_CSV } from "../../src/content/skills/workoutImport";
 
 const workouts = parseCSVToWorkouts(EXAMPLE_CSV, new Map());

@@ -30,11 +30,11 @@ export interface CandidateExercise {
   category?: string;
   mechanic?: string | null;
   block?: string;
-  /** From lib/exerciseTags.ts. */
+  /** From catalogue/tags.ts. */
   family?: string;
   tier?: string;
   measure?: string;
-  /** Muscles it trains directly, in the finer names of lib/muscles.ts (e.g. "Rotator cuff"). */
+  /** Muscles it trains directly, in the finer names of catalogue/muscles.ts (e.g. "Rotator cuff"). */
   targets?: string[];
 }
 

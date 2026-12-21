@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/01-overview/how-ironpulse-works.md, 05-data-and-security/sign-in-and-security.md. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/01-overview/how-ironpulse-works.md, 05-data-and-security/sign-in-and-security.md. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "no-server",
@@ -26,7 +26,6 @@ const post: BlogPost = {
       head: ["The browser also fetches (read-only)", "From"],
       rows: [
         ["Exercise library: names, pictures, instructions", "Versioned static catalogue, external photos and backup APIs"],
-        ["Yoga poses", "A public yoga pose API"],
         ["Fonts", "Google Fonts"],
       ],
       caption: "Nothing personal is sent to these. They're cached in the browser after the first load.",
@@ -73,7 +72,7 @@ const post: BlogPost = {
       type: "table",
       head: ["Header", "What it does here"],
       rows: [
-        ["Content-Security-Policy", "Scripts only from the site itself, plus one inline theme script allowed by its exact hash. Connections only to Apps Script, the exercise and yoga catalogues and fonts, so the page can't even reach an AI provider directly. No frames, and the site can't be framed."],
+        ["Content-Security-Policy", "Scripts only from the site itself, plus one inline theme script allowed by its exact hash. Connections only to Apps Script, the exercise catalogue and fonts, so the page can't even reach an AI provider directly. No frames, and the site can't be framed."],
         ["Strict-Transport-Security", "HTTPS only, always."],
         ["X-Content-Type-Options: nosniff", "Files are only treated as what they say they are."],
         ["Referrer-Policy", "Other sites don't learn which page you came from."],

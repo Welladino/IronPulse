@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/04-features/plan.md, 06-ai/ai-requests.md. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/04-features/plan.md, 06-ai/ai-requests.md. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "ai-plan",
@@ -17,14 +17,14 @@ const post: BlogPost = {
       type: "flow",
       nodes: [
         { title: "1 · Profile", body: "Age, experience, units. Goals, the gear you have, which muscles to give extra work, and any injuries in your own words.", tone: "mine" },
-        { title: "2 · Tracks", body: "The kinds of training you want (strength, yoga, cardio, rehab) and how the 12 weeks split into phases." },
+        { title: "2 · Tracks", body: "The kinds of training you want (strength, cardio, stretching, rehab) and how the 12 weeks split into phases." },
         { title: "3 · Routine", body: "The AI builds the days and exercises for every phase. You can edit any of it." },
         { title: "4 · Calendar", body: "The 12 weeks by date: which day trains what, and moving or skipping a day." },
       ],
     },
 
     { type: "h", text: "Tracks and phases" },
-    { type: "p", text: "A **track** is a kind of training. A track can have its own days (yoga on Saturdays) or be an add-on that adds a block to every session (prehab before each lift). The app spreads dedicated days through the week. You can also put two tracks on one day, say strength and cardio on Monday: each gets its own session that day, lifting first. Cardio and yoga tracks pick a style (steady zone 2 or intervals, flowing yoga or slow holds), and rehab is built around your injuries." },
+    { type: "p", text: "A **track** is a kind of training. A track can have its own days (stretching on Saturdays) or be an add-on that adds a block to every session (prehab before each lift). The app spreads dedicated days through the week. You can also put two tracks on one day, say strength and cardio on Monday: each gets its own session that day, lifting first. Cardio and stretching tracks pick a style (steady zone 2 or intervals, slow holds or mobility drills), and rehab is built around your injuries." },
     { type: "p", text: "You choose your splits once, on the strength track (say Upper / Lower and Push / Pull / Legs). Then the 12 weeks are split into phases that use only those splits. You pick a pattern, or describe what you want and let the AI suggest one. Whatever you choose, the app makes sure the phases cover weeks 1 to 12 with no gaps or overlaps. Here's the recommended pattern, **Ease in**:" },
     {
       type: "timeline",

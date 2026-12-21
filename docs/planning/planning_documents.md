@@ -28,6 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
+| 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching; band mobility moves still to add |
 | 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |
 | 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
 | 2026-12-17 | [Owner check at sign-in](research/2026-12-17_owner-check-signin_research.md) | Fix built (clearer refusal page, `OWNER_EMAIL` pin) |
@@ -39,6 +40,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | 2026-12-20 | [Exercise education: reasons and checked sources](notes/2026-12-20_exercise-education_note.md) | exercise-education |
 | 2026-12-20 | [Muscle focus, finer muscles and coverage](notes/2026-12-20_muscle-focus_note.md) | muscle-focus |
 | 2026-12-20 | [Planner fixes: splits, rehab placement, test days, routine check](notes/2026-12-20_planner-fixes_note.md) | planner-fixes |
+| 2026-12-21 | [Code layout: src grouped by what each part does](notes/2026-12-21_code-layout_note.md) | code-layout |
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
 | 2026-12-18 | [Blog: bullets and AI wording](notes/2026-12-18_blog-ai-wording_note.md) | blog-ai-wording |
 | 2026-12-18 | [Move to Cloudflare](notes/2026-12-18_move-to-cloudflare_note.md) | move-to-cloudflare |

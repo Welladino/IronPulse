@@ -1,9 +1,9 @@
 /* Form check: a prompt the user copies into any AI that can watch video, with their clip.
  * IronPulse never sees the video. The answer comes back in a fixed format so it can be pasted in and saved
- * (read by parseFormReply in src/lib/formCheck.ts). Built from the user's own data, so it ships with the app. */
+ * (read by parseFormReply in src/training/formCheck.ts). Built from the user's own data, so it ships with the app. */
 import type { UserProfile } from "../../types";
-import type { FormGuide } from "../../lib/formCheck";
-import { movementLimits } from "../../lib/testDay";
+import type { FormGuide } from "../../training/formCheck";
+import { movementLimits } from "../../planning/testDays";
 
 interface FormPromptInput {
   profile: UserProfile;

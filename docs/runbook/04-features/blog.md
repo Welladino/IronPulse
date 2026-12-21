@@ -4,11 +4,11 @@ A public blog on the landing page (nav → Blog), written for users. The landing
 
 ## Where things are
 
-- **Posts:** `src/content/blog/<slug>.ts`, one file each, exporting a `BlogPost` (`src/lib/blog.ts`). Picked up automatically and sorted by `order`; the lowest is the featured post.
-- **Background:** the same drifting dot field as the landing page (`Welcome/DotField.tsx`).
-- **Pages:** `src/components/Blog/BlogPage.tsx` (list and post, with a contents list on desktop) and `figures.tsx` (the figures). Loaded only when the blog is opened.
+- **Posts:** `src/content/blog/<slug>.ts`, one file each, exporting a `BlogPost` (`src/content/blogPosts.ts`). Picked up automatically and sorted by `order`; the lowest is the featured post.
+- **Background:** the same drifting dot field as the landing page (`pages/welcome/DotField.tsx`).
+- **Pages:** `src/pages/guide/BlogPage.tsx` (list and post, with a contents list on desktop) and `figures.tsx` (the figures). Loaded only when the blog is opened.
 - **Styles:** `src/styles/pages/blog.css`.
-- **Routing:** the `blog` view in `components/Welcome/Welcome.tsx`. There are no URL routes, so posts can't be linked to directly yet.
+- **Routing:** the `blog` view in `pages/welcome/Welcome.tsx`. There are no URL routes, so posts can't be linked to directly yet.
 
 ## Writing a post
 
@@ -28,6 +28,6 @@ Wide figures scroll sideways inside their box on phones.
 
 ## Checks
 
-`tests/unit/blog.test.ts` checks that slugs and orders are unique, every `post:` link goes to a real post, and figures are well formed (sheet rows match their columns, lane steps are in a real lane, timeline spans fit the weeks).
+`tests/unit/content/blog.test.ts` checks that slugs and orders are unique, every `post:` link goes to a real post, and figures are well formed (sheet rows match their columns, lane steps are in a real lane, timeline spans fit the weeks).
 
 Facts in posts come from this runbook and the code. Numbers that change (limits, test counts, model) should be checked when they change.

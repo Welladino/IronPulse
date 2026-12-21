@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/01-overview, 03-user-setup, 05-data-and-security. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/01-overview, 03-user-setup, 05-data-and-security. */
+import type { BlogPost } from "../blogPosts";
 
 const TABS = ["Profiles", "Workouts", "Chat", "Sets", "Routine", "Injuries", "Access"];
 

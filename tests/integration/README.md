@@ -2,7 +2,7 @@
 
 These call DeepSeek V4.1 Flash through OpenRouter for real, following the same steps as the app:
 
-1. The app's own code builds the request (`src/lib/plan.ts`, `src/ai/prompts/*`, `src/ai/client.ts`).
+1. The app's own code builds the request (`src/planning/request.ts`, `src/ai/prompts/*`, `src/ai/client.ts`).
 2. `apps-script/Code.gs` is loaded as-is and its `ai_()` sends it to OpenRouter, with the same token cap and settings as a user's deployed script.
 3. The app's own code checks and parses the answer.
 

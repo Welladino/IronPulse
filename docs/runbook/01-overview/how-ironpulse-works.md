@@ -23,7 +23,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
  │ · reads Apple Health exports │
  └──────────────────────────────┘
         │ also fetches, read-only:
-        ├─ exercise and yoga catalogue (same-origin static files)
+        ├─ exercise catalogue (same-origin static files)
         ├─ backup catalogue APIs / existing remote demo photos
         └─ fonts (Google Fonts)
 ```
@@ -41,7 +41,7 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 | Gemini key | Script Properties of the user's script | Never in the browser or the sheet. |
 | Sign-in session | The browser tab (`sessionStorage`) | Lasts 12 hours. Signed with a secret in Script Properties. |
 | Script address | Browser (`localStorage`) | So the user doesn't paste it again. |
-| Exercise library | Static website assets + browser cache (`localStorage`) | Versioned snapshots; upstream APIs only if the relevant asset fails. |
+| Exercise library | One static file (`public/catalogue/exercises-v2.json`) + browser cache (`localStorage`) | The upstream free-exercise-db list only if the file fails. |
 | Guide articles, glossary, prompts, skills | The website's code | Ship with each deploy. Users never edit their script for these. |
 
 ## A typical day
@@ -53,4 +53,4 @@ They connect them with a small Apps Script (`apps-script/Code.gs`) that they pas
 
 ## Demo mode
 
-"Try the demo" loads a sample profile (`src/demo/`): Push / Pull / Legs on Monday, Wednesday and Friday, with Cardio and Yoga as their own sessions on Monday too (three sessions on one day), a 5-minute yoga finisher on Pull and Legs (Yoga is also part of the other sessions), a no-gym cardio session on Saturday (a run and bodyweight work), test days on Tuesday in weeks 1, 5, 8 and 11, and six weeks of history with test days in weeks 1 and 5. The calendar says it's an example: the demo's days are fixed, so editing its tracks doesn't change them. Nothing is saved to a sheet, and the AI coach gives canned replies (`src/demo/coach.ts`). No sign-in or key needed. A lime **Demo** chip sits beside the IronPulse wordmark in the top bar (`DemoChip` in `components/AppFrame/TopBar.tsx`). Tapping it opens the menu, which explains the demo and has **Set up your own** and **Leave demo**. It replaced a full-width banner above the top bar, which took room on phones.
+"Try the demo" loads a sample profile (`src/demo/`): Push / Pull / Legs on Monday, Wednesday and Friday, with Cardio and Stretching as their own sessions on Monday too (three sessions on one day), a 5-minute stretching finisher on Pull and Legs (Stretching is also part of the other sessions), a no-gym cardio session on Saturday (a run and bodyweight work), test days on Tuesday in weeks 1, 5, 8 and 11, and six weeks of history with test days in weeks 1 and 5. The calendar says it's an example: the demo's days are fixed, so editing its tracks doesn't change them. Nothing is saved to a sheet, and the AI coach gives canned replies (`src/demo/coach.ts`). No sign-in or key needed. A lime **Demo** chip sits beside the IronPulse wordmark in the top bar (`DemoChip` in `components/frame/TopBar.tsx`). Tapping it opens the menu, which explains the demo and has **Set up your own** and **Leave demo**. It replaced a full-width banner above the top bar, which took room on phones.

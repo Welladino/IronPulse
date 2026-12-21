@@ -20,14 +20,14 @@ import {
   Copy,
   Share2,
 } from "lucide-react";
-import { getScriptUrl, phoneLink } from "../lib/bridge";
+import { getScriptUrl, phoneLink } from "../data/bridge";
 import { cx } from "./ui/utils";
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
-import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../lib/trainingFile";
-import type { SyncState } from "../lib/useSheetSync";
+import { exportTrainingFile, parseTrainingFile, previewImport, type TrainingImport } from "../data/trainingFile";
+import type { SyncState } from "../hooks/useSheetSync";
 import { Button, IconButton, Modal, MultiSelect, QrCode, SegmentedControl, Select, Tag, TextField } from "./ui";
-import { FEEDBACK_MAX, sendFeedback } from "../lib/feedback";
-import { AiProviderSection } from "./AiProviderSection";
+import { FEEDBACK_MAX, sendFeedback } from "../data/feedback";
+import { AiProviderSection } from "../pages/coach/AiProviderSection";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;

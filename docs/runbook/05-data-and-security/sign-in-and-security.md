@@ -16,7 +16,7 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 
 The script's address is kept in each browser's storage (`localStorage`, per site address), so a new browser, a new phone or a new site address starts without it. Settings → **Open on your phone** shows a QR code (and Copy / Share link) for `<site>/#ip_script=<script address>`. It's drawn in the app (`ui/QrCode`, the `uqr` package), so the address never goes to a QR service, and it's after `#`, so it isn't sent to Cloudflare either.
 
-Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://script.google.com/…/exec` address. It stays in the address bar until the user answers (`clearScriptFromUrl`): the iPhone's Code Scanner opens links in its own small viewer, and its **Open in Safari** passes on the address as it is at that moment, so clearing it early lost the script. The Camera app opens Safari directly. The address is **not** saved straight away: the welcome page asks "Use this script?" with a shortened script id, because anyone could send a link to their own script, and signing in there would save your training to their sheet. The link holds no password; only the script's owner can sign in through it. `tests/unit/phoneLink.test.ts` covers it.
+Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://script.google.com/…/exec` address. It stays in the address bar until the user answers (`clearScriptFromUrl`): the iPhone's Code Scanner opens links in its own small viewer, and its **Open in Safari** passes on the address as it is at that moment, so clearing it early lost the script. The Camera app opens Safari directly. The address is **not** saved straight away: the welcome page asks "Use this script?" with a shortened script id, because anyone could send a link to their own script, and signing in there would save your training to their sheet. The link holds no password; only the script's owner can sign in through it. `tests/unit/data/phoneLink.test.ts` covers it.
 
 ## Every request
 
@@ -38,7 +38,7 @@ Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://sc
 
 Security headers are set in `public/_headers`, which Cloudflare applies to every file:
 
-- **Content Security Policy:** scripts only from the site itself, plus the one inline theme script allowed by its exact hash. No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, the exercise and yoga catalogues, and fonts. No frames, no plugins, and the site can't be framed.
+- **Content Security Policy:** scripts only from the site itself, plus the one inline theme script allowed by its exact hash. No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, the exercise catalogue, and fonts. No frames, no plugins, and the site can't be framed.
 - HSTS, `nosniff`, a strict referrer policy, and camera, microphone, location and payment turned off.
 
 If the app needs a new host, add it to the right CSP directive. `tests/security/app.test.ts` checks the hosts the code fetches from are allowed, and that the theme script's hash matches.
@@ -47,7 +47,7 @@ A console message about an `about:srcdoc` script being blocked comes from a brow
 
 ## Feedback
 
-The Settings feedback page sends only what the person types (message and an optional email) to this site's `/api/feedback` (`worker/index.ts`), which stores it in a Cloudflare D1 database. No sheet data, profile or key is attached. The worker only accepts a POST from the site's own origin, caps the message (4,000 characters) and email (200), and quietly drops anything that fills the hidden `website` honeypot. `tests/unit/feedback.test.ts` checks the fields sent and the worker's checks.
+The Settings feedback page sends only what the person types (message and an optional email) to this site's `/api/feedback` (`worker/index.ts`), which stores it in a Cloudflare D1 database. No sheet data, profile or key is attached. The worker only accepts a POST from the site's own origin, caps the message (4,000 characters) and email (200), and quietly drops anything that fills the hidden `website` honeypot. `tests/unit/data/feedback.test.ts` checks the fields sent and the worker's checks.
 
 ## Text from outside
 

@@ -1,7 +1,7 @@
 /* Skill: talk through the user's IronPulse training file (Settings → Export my training) and hand back an updated
  * file IronPulse can import. The format is written by exportTrainingFile and read by parseTrainingFile in
- * src/lib/trainingFile.ts; change them together. tests/unit/trainingFile.test.ts checks the example imports. */
-import { EXERCISE_LIBRARY_JSON, EXERCISE_LIBRARY_URL, ROUTINE_HEADER } from "../../lib/trainingFile";
+ * src/data/trainingFile.ts; change them together. tests/unit/data/trainingFile.test.ts checks the example imports. */
+import { EXERCISE_LIBRARY_JSON, EXERCISE_LIBRARY_URL, ROUTINE_HEADER } from "../../data/trainingFile";
 import type { AiSkill } from "./types";
 
 export const EXAMPLE_TRAINING = `IronPulse training file,1
@@ -69,7 +69,7 @@ The file has sections. Each starts with a line like \`[Routine]\`, then a header
 | Focus | A few words on the session's aim. |
 | Exercise | The exercise name. Use exact names from the exercise library (below). |
 | Exercise ID | The library id. Copy it from the library when you add an exercise; leave empty if unsure. |
-| Block | One of: \`Compound\`, \`Targeted Isolation\`, \`Core\`, \`Stamina & Cardio\`, \`Flexibility\`, \`Yoga\`, \`Rehab & Mobility\`. |
+| Block | One of: \`Compound\`, \`Targeted Isolation\`, \`Core\`, \`Stamina & Cardio\`, \`Flexibility\`, \`Rehab & Mobility\`. |
 | Section | \`warmup\`, \`main\` or \`finisher\`. |
 | Sets | Number of working sets. |
 | Reps | Target reps or time, e.g. \`8-12\`, \`5\`, \`45s\`. |

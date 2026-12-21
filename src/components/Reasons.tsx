@@ -1,7 +1,6 @@
-/* A list of reasons (lib/rationale.ts, lib/swapImpact.ts). Gym terms in them link to the glossary, and the ideas
+/* A list of reasons (planning/rationale.ts). Gym terms in them link to the glossary, and the ideas
  * behind them are listed as glossary terms underneath. Styles: ./Reasons.css. */
-import type { Reason } from "../lib/rationale";
-import { termsFor } from "../lib/rationale";
+import { termsFor, type Reason } from "../planning/rationale";
 import { Term, TermText } from "./ui";
 
 /** `terms={false}` leaves the glossary line out, when a card shows one line for several groups of reasons. */

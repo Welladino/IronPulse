@@ -2,7 +2,7 @@
  * headings and **bold** — as real formatting instead of raw symbols. Glossary terms in it get the dotted Term
  * (first mention per reply). Never renders HTML from the text, so it's safe for model output. Styles: ./RichText.css. */
 import React from "react";
-import { splitTerms } from "../../../lib/glossary";
+import { splitTerms } from "../../../content/glossary";
 import { Term } from "../Term/Term";
 
 type Block =

@@ -9,11 +9,12 @@ import {
   SessionExercise,
   SwapSubstitute,
 } from "../types";
-import { formatMuscleName, getCandidateExercisesForAI } from "../lib/exerciseDb";
+import { formatMuscleName } from "../catalogue/load";
+import { getCandidateExercisesForAI } from "../catalogue/candidates";
 import { ExerciseThumb } from "./ExerciseThumb";
 import { Button, Chip, Modal, Tag } from "./ui";
 import { ReasonList } from "./Reasons";
-import { swapImpact } from "../lib/swapImpact";
+import { swapImpact } from "../planning/rationale";
 
 interface SwapExerciseModalProps {
   targetExercise: SessionExercise | null;

@@ -1,6 +1,6 @@
 /* Every AI feature goes through here: the request is sent to the user's own script, which adds their Gemini key.
  * Answers are checked before the app uses them: anything that doesn't match the expected shape is rejected. */
-import { BridgeError, callBridge, getAiProvider } from "../lib/bridge";
+import { BridgeError, callBridge, getAiProvider } from "../data/bridge";
 import { AiRequest, CandidateExercise } from "./types";
 import { routineCatalogue, routinePrompt, RoutineInput } from "./prompts/routine";
 import { progressionPrompt, ProgressionInput } from "./prompts/progression";

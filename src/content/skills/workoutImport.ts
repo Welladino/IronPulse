@@ -1,6 +1,6 @@
 /* Skill: turn workout records from anywhere (notes, a logbook photo, another app's export) into a CSV that
  * IronPulse imports (Settings → Import). The columns and values match exportProfileToCSV / parseCSVToWorkouts
- * in src/lib/storage.ts; change them together. tests/integration/skills.ts checks the example parses. */
+ * in src/data/storage.ts; change them together. tests/integration/skills.ts checks the example parses. */
 import type { AiSkill } from "./types";
 
 export const EXAMPLE_CSV = `Date,Week,Workout,JointComfort,Exercise,Block,PrimaryMuscles,SetNumber,Weight,Unit,Reps,RPE,Completed,Seconds
@@ -33,7 +33,7 @@ Then one row for every set.
 | Workout | The session's name, e.g. "Push", "Upper A", "Leg day". Rows with the same Date and Workout become one session. |
 | JointComfort | How the joints felt that session: \`Pain-Free\`, \`Mild Tightness\` or \`Flared Up\`. Use \`Pain-Free\` if not mentioned. |
 | Exercise | The exercise name. Prefer the standard English name (see below). |
-| Block | One of: \`Compound\`, \`Targeted Isolation\`, \`Core\`, \`Stamina & Cardio\`, \`Flexibility\`, \`Yoga\`, \`Rehab & Mobility\`. |
+| Block | One of: \`Compound\`, \`Targeted Isolation\`, \`Core\`, \`Stamina & Cardio\`, \`Flexibility\`, \`Rehab & Mobility\`. |
 | PrimaryMuscles | Main muscles, lower case, separated by "; ", e.g. \`quadriceps; glutes\`. Use: abdominals, abductors, adductors, biceps, calves, chest, forearms, glutes, hamstrings, lats, lower back, middle back, neck, quadriceps, shoulders, traps, triceps. |
 | SetNumber | 1, 2, 3… within that exercise in that session. |
 | Weight | The load as a number, no unit. 0 for bodyweight. For added weight on bodyweight moves, the added weight. |

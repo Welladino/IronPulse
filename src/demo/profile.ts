@@ -1,9 +1,10 @@
 /* The demo's sample athlete, "Alex (demo)": a three-day routine, six weeks of training,
  * Apple Watch data, a knee note and a short coach chat. Built fresh in memory each time. */
 import { AppStore, ChatMessage, HealthData, LoggedWorkout, PlannedExercise, RoutineDay, SessionExercise, TestDayPlan, UserProfile } from "../types";
-import { calculateVolume, createBlankProfile } from "../lib/storage";
-import { isoDate, nextMonday, syncPhases } from "../lib/plan";
-import { DEFAULT_TESTING, testRoutineDay } from "../lib/testDay";
+import { calculateVolume, createBlankProfile } from "../data/storage";
+import { isoDate, nextMonday } from "../planning/weeks";
+import { syncPhases } from "../planning/phases";
+import { DEFAULT_TESTING, testRoutineDay } from "../planning/testDays";
 import { DEMO_CHAT } from "./coach";
 
 /** The demo's test days, as the AI might plan them: a different focus each time, with tests coming back later. */
@@ -17,10 +18,10 @@ const DEMO_TEST_DAYS: Record<string, TestDayPlan> = {
 type Lift = { id: string; name: string; block: PlannedExercise["block"]; muscles: string[]; equipment: string; sets: number; reps: string; rest: number; start: number; step: number; repsDone: number;
   /** Timed work (cardio, stretches): logged in seconds, with no weight. */
   secs?: number;
-  /** Another track's warm-up or finisher inside this session (the yoga finisher on Pull and Legs). */
+  /** Another track's warm-up or finisher inside this session (the stretching finisher on Pull and Legs). */
   addon?: { section: "warmup" | "finisher"; track: string } };
 
-const YOGA_FINISHER = { section: "finisher" as const, track: "Yoga, PNF & Stretching" };
+const STRETCH_FINISHER = { section: "finisher" as const, track: "Stretching & PNF" };
 
 const PUSH: Lift[] = [
   { id: "Barbell_Bench_Press_-_Medium_Grip", name: "Barbell Bench Press - Medium Grip", block: "Compound", muscles: ["chest", "triceps", "shoulders"], equipment: "barbell", sets: 4, reps: "6-8", rest: 120, start: 65, step: 2.5, repsDone: 8 },
@@ -33,14 +34,14 @@ const PULL: Lift[] = [
   { id: "Seated_Cable_Rows", name: "Seated Cable Rows", block: "Compound", muscles: ["middle back", "lats"], equipment: "cable", sets: 3, reps: "10-12", rest: 90, start: 45, step: 2.5, repsDone: 11 },
   { id: "Face_Pull", name: "Face Pull", block: "Targeted Isolation", muscles: ["shoulders", "traps"], equipment: "cable", sets: 3, reps: "15", rest: 60, start: 15, step: 1, repsDone: 15 },
   { id: "Dumbbell_Bicep_Curl", name: "Dumbbell Bicep Curl", block: "Targeted Isolation", muscles: ["biceps"], equipment: "dumbbell", sets: 3, reps: "10-12", rest: 60, start: 10, step: 0.5, repsDone: 11 },
-  { id: "Seated_Hamstring", name: "Seated Hamstring", block: "Flexibility", muscles: ["hamstrings"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45, addon: YOGA_FINISHER },
+  { id: "Seated_Hamstring", name: "Seated Hamstring", block: "Flexibility", muscles: ["hamstrings"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45, addon: STRETCH_FINISHER },
 ];
 const LEGS: Lift[] = [
   { id: "Barbell_Full_Squat", name: "Barbell Full Squat", block: "Compound", muscles: ["quadriceps", "glutes"], equipment: "barbell", sets: 4, reps: "6-8", rest: 150, start: 80, step: 2.5, repsDone: 7 },
   { id: "Romanian_Deadlift", name: "Romanian Deadlift", block: "Compound", muscles: ["hamstrings", "glutes", "lower back"], equipment: "barbell", sets: 3, reps: "8-10", rest: 120, start: 70, step: 2.5, repsDone: 9 },
   { id: "Leg_Press", name: "Leg Press", block: "Compound", muscles: ["quadriceps"], equipment: "machine", sets: 3, reps: "10-12", rest: 90, start: 140, step: 5, repsDone: 11 },
   { id: "Seated_Leg_Curl", name: "Seated Leg Curl", block: "Targeted Isolation", muscles: ["hamstrings"], equipment: "machine", sets: 3, reps: "12-15", rest: 60, start: 35, step: 1, repsDone: 13 },
-  { id: "Lying_Glute", name: "Lying Glute", block: "Flexibility", muscles: ["glutes"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45, addon: YOGA_FINISHER },
+  { id: "Lying_Glute", name: "Lying Glute", block: "Flexibility", muscles: ["glutes"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45, addon: STRETCH_FINISHER },
 ];
 // Saturday's cardio, away from the gym: a run, then bodyweight work.
 const RUN: Lift[] = [
@@ -48,12 +49,12 @@ const RUN: Lift[] = [
   { id: "Bodyweight_Squat", name: "Bodyweight Squat", block: "Stamina & Cardio", muscles: ["quadriceps"], equipment: "body only", sets: 3, reps: "20", rest: 45, start: 0, step: 0, repsDone: 20 },
   { id: "Pushups", name: "Pushups", block: "Stamina & Cardio", muscles: ["chest"], equipment: "body only", sets: 3, reps: "12-15", rest: 45, start: 0, step: 0, repsDone: 14 },
 ];
-// Monday's cardio and yoga: their own sessions on the same day as Push, to show tracks sharing a day.
+// Monday's cardio and stretching: their own sessions on the same day as Push, to show tracks sharing a day.
 const CARDIO: Lift[] = [
   { id: "Bicycling_Stationary", name: "Bicycling, Stationary", block: "Stamina & Cardio", muscles: ["quadriceps"], equipment: "machine", sets: 1, reps: "15 min", rest: 60, start: 0, step: 0, repsDone: 0, secs: 900 },
   { id: "Rowing_Stationary", name: "Rowing, Stationary", block: "Stamina & Cardio", muscles: ["quadriceps", "middle back"], equipment: "machine", sets: 4, reps: "1 min", rest: 90, start: 0, step: 0, repsDone: 0, secs: 60 },
 ];
-const YOGA: Lift[] = [
+const STRETCH: Lift[] = [
   { id: "Cat_Stretch", name: "Cat Stretch", block: "Flexibility", muscles: ["lower back"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45 },
   { id: "Worlds_Greatest_Stretch", name: "World's Greatest Stretch", block: "Flexibility", muscles: ["hamstrings"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45 },
   { id: "Kneeling_Hip_Flexor", name: "Kneeling Hip Flexor", block: "Flexibility", muscles: ["quadriceps"], equipment: "body only", sets: 2, reps: "45s", rest: 15, start: 0, step: 0, repsDone: 0, secs: 45 },
@@ -64,7 +65,7 @@ const YOGA: Lift[] = [
 const DAYS: { id: string; name: string; focus: string; weekday: number; track: string; lifts: Lift[] }[] = [
   { id: "demo_push", name: "Push A", focus: "Chest, shoulders and triceps", weekday: 0, track: "Strength & Conditioning", lifts: PUSH },
   { id: "demo_cardio", name: "Cardio · Easy ride + rows", focus: "Steady zone 2, then short rowing efforts", weekday: 0, track: "Stamina & Cardio", lifts: CARDIO },
-  { id: "demo_yoga", name: "Yoga · Wind-down", focus: "Hips, back and shoulders after the session", weekday: 0, track: "Yoga, PNF & Stretching", lifts: YOGA },
+  { id: "demo_stretch", name: "Stretching · Wind-down", focus: "Hips, back and shoulders after the session", weekday: 0, track: "Stretching & PNF", lifts: STRETCH },
   { id: "demo_pull", name: "Pull A", focus: "Back and biceps", weekday: 2, track: "Strength & Conditioning", lifts: PULL },
   { id: "demo_legs", name: "Legs", focus: "Quads, hamstrings and glutes", weekday: 4, track: "Strength & Conditioning", lifts: LEGS },
   { id: "demo_run", name: "Cardio · Run + bodyweight (no gym)", focus: "An easy run, then squats and push-ups at home", weekday: 5, track: "Stamina & Cardio", lifts: RUN },
@@ -123,13 +124,13 @@ export function buildDemoStore(): AppStore {
     progression: { mode: "same" },
   };
   // Each kind of day the planner can make:
-  // Mon: three sessions (Push, then Cardio at the gym, then Yoga). Tue: test day in test weeks (the first spare day).
-  // Wed, Fri: Pull and Legs, each ending with a 5-minute yoga finisher (Yoga is also part of the other sessions).
+  // Mon: three sessions (Push, then Cardio at the gym, then Stretching). Tue: test day in test weeks (the first spare day).
+  // Wed, Fri: Pull and Legs, each ending with a 5-minute stretching finisher (Stretching is also part of the other sessions).
   // Sat: Cardio on its own, no gym. Sun: rest. Prehab is the warm-up of every session.
   profile.quarterPlan.tracks = (profile.quarterPlan.tracks ?? []).map((t) =>
     t.type === "Strength & Conditioning" ? { ...t, splitStyles: ["Push / Pull / Legs"], days: [0, 2, 4], daysPerWeek: 3 }
     : t.type === "Stamina & Cardio" ? { ...t, scheduleMode: "dedicated_days", days: [0, 5], daysPerWeek: 2, styles: ["Mixed cardio"], awayDays: [5] }
-    : t.type === "Yoga & Flexibility" ? { ...t, scheduleMode: "dedicated_days", days: [0], daysPerWeek: 1, styles: ["Slow holds"], alsoEverySession: true, addonWhen: "finisher", addonMinutes: 5 }
+    : t.type === "Stretching & Flexibility" ? { ...t, scheduleMode: "dedicated_days", days: [0], daysPerWeek: 1, styles: ["Slow holds"], alsoEverySession: true, addonWhen: "finisher", addonMinutes: 5 }
     : t);
   profile.quarterPlan = syncPhases(profile.quarterPlan);
   profile.quarterPlan.phaseRoutines = Object.fromEntries(
@@ -166,12 +167,12 @@ export function buildDemoStore(): AppStore {
     } },
   ];
 
-  // Six weeks of five sessions (Monday has three: Push, then cardio, then yoga), plus a test day on Tuesday of
+  // Six weeks of five sessions (Monday has three: Push, then cardio, then stretching), plus a test day on Tuesday of
   // weeks 1 and 5. Weights climb every other week.
   const history: LoggedWorkout[] = [];
   for (let week = 1; week <= WEEKS_DONE; week++) {
     DAYS.forEach((d, di) => {
-      // A shared Monday runs back to back: lifting at 18:00, cardio after it, yoga last.
+      // A shared Monday runs back to back: lifting at 18:00, cardio after it, stretching last.
       const date = at(week, d.weekday, 18 + DAYS.filter((x) => x.weekday === d.weekday).indexOf(d));
       const exercises: SessionExercise[] = d.lifts.map((l, li) => {
         const weight = l.secs ? 0 : round(l.start + l.step * Math.floor((week - 1) / 2) * (week === 4 ? 0.5 : 1), l.step < 1 ? 0.5 : l.step);

@@ -10,10 +10,10 @@ import { join } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { storage } from "../helpers/browser";
-import { setSession, setScriptUrl } from "../../src/lib/bridge";
-import { csvSafe, exportProfileToCSV, parseCSVToWorkouts, createBlankProfile } from "../../src/lib/storage";
+import { setSession, setScriptUrl } from "../../src/data/bridge";
+import { csvSafe, exportProfileToCSV, parseCSVToWorkouts, createBlankProfile } from "../../src/data/storage";
 import { RichText } from "../../src/components/ui/RichText/RichText";
-import { EXERCISE_DB_URL } from "../../src/lib/exerciseDb";
+import { EXERCISE_DB_URL } from "../../src/catalogue/load";
 
 const ROOT = join(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -42,9 +42,11 @@ describe("security policy (public/_headers)", () => {
 
   it("allows the hosts the app fetches from", () => {
     const connect = directive("connect-src");
-    for (const url of [EXERCISE_DB_URL, "https://script.google.com/macros/s/x/exec", "https://yoga-api-nzy4.onrender.com/v1/categories"]) {
+    for (const url of [EXERCISE_DB_URL, "https://script.google.com/macros/s/x/exec"]) {
       assert.ok(connect.includes(new URL(url).origin), `connect-src is missing ${new URL(url).origin}`);
     }
+    // Yoga was dropped on 21 Dec 2026: its API and picture host are no longer allowed.
+    assert.ok(!csp.includes("onrender.com") && !csp.includes("cloudinary"));
   });
 });
 

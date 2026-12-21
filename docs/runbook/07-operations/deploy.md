@@ -56,7 +56,7 @@ npm test
 
 ## Feedback (D1)
 
-Settings has a **Send feedback** page. It posts the message and an optional email as JSON to `/api/feedback` (`src/lib/feedback.ts`). `worker/index.ts` checks it (POST from the site's own origin, message 1–4,000 characters, email up to 200, the hidden `website` honeypot empty) and adds a row to the `feedback` table: `id`, `created_at`, `message`, `email`.
+Settings has a **Send feedback** page. It posts the message and an optional email as JSON to `/api/feedback` (`src/data/feedback.ts`). `worker/index.ts` checks it (POST from the site's own origin, message 1–4,000 characters, email up to 200, the hidden `website` honeypot empty) and adds a row to the `feedback` table: `id`, `created_at`, `message`, `email`.
 
 Read messages in Cloudflare: **Storage & Databases → D1 → ironpulse-feedback → Console**, and run:
 

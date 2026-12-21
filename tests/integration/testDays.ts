@@ -2,8 +2,8 @@
  * Run: npm run test:ai:testdays -- --profile big   (profiles: tests/integration/fixtures/profiles.ts)
  * Saves the full Gemini reply and the app's result to tests/integration/output/. */
 import { arg, calls, describeCall, requireKey, save } from "./harness"; // first: sets up the browser shims
-import { requestTestPlan } from "../../src/lib/testPlan";
-import { testById, testWeeksFor } from "../../src/lib/testDay";
+import { requestTestPlan } from "../../src/planning/request";
+import { testById, testWeeksFor } from "../../src/planning/testDays";
 import { PROFILES } from "./fixtures/profiles";
 
 requireKey();

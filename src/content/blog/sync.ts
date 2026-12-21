@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/05-data-and-security/storage-and-sync.md, src/lib/sync.ts. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/05-data-and-security/storage-and-sync.md, src/data/sync.ts. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "sync",

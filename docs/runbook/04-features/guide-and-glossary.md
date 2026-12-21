@@ -1,20 +1,20 @@
 # Guide and glossary
 
-## Guide (`components/TrainingGuideTab.tsx`)
+## Guide (`pages/guide/TrainingGuideTab.tsx`)
 
 A small wiki: articles grouped by topic, plus a Glossary A–Z. It's in the app menu and on the public landing page (no sign-in needed). It's loaded only when opened, so it doesn't slow the first page load.
 
 ### Articles
 
-- One file per article in `src/content/guide/<id>.ts`, exporting a `GuideArticle` (`lib/guideArticles.ts`): title, category, order, excerpt, key facts and sections.
+- One file per article in `src/content/guide/<id>.ts`, exporting a `GuideArticle` (`content/guideArticles.ts`): title, category, order, excerpt, key facts and sections.
 - They're collected automatically with Vite's `import.meta.glob`. Adding a file adds the article; no list to update.
 - Contents order: by category (`GUIDE_CATEGORY_ORDER`), then by each article's `order`. Previous and Next follow the same order.
-- "In your plan" blocks (`lib/guidePlan.ts`) connect an article to the reader's own plan, with a link to the right page.
+- "In your plan" blocks (`content/guidePlan.ts`) connect an article to the reader's own plan, with a link to the right page.
 - Articles are code, not database rows. They ship with each deploy and are served as static files.
 
 To add one: copy an existing article file, change the id, title, category and order, write the sections, and run `npm test` (it checks glossary links still point at real sections).
 
-## Glossary (`lib/glossary.ts`)
+## Glossary (`content/glossary.ts`)
 
 Short definitions for gym terms (RPE, deload, PNF and so on). Each term has aliases and points at a Guide article and, optionally, a section heading.
 

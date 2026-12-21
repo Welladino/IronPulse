@@ -33,21 +33,21 @@
 @import "../components/ui/BottomSheet/BottomSheet.css";
 @import "../components/ui/Term/Term.css";
 @import "../components/ui/Tip/Tip.css";
-@import "../components/TestDays/TestDays.css";
+@import "../pages/progress/TestDays.css";
 @import "../components/ui/RichText/RichText.css";
 
 /* App frame: src/components/AppFrame */
-@import "../components/AppFrame/AppShell.css";
-@import "../components/AppFrame/TopBar.css";
-@import "../components/AppFrame/NavMenu.css";
+@import "../components/frame/AppShell.css";
+@import "../components/frame/TopBar.css";
+@import "../components/frame/NavMenu.css";
 
 /* Page-specific styles */
-@import "../components/Workout/Workout.css";
-@import "../components/Plan/Plan.css";
+@import "../pages/workout/Workout.css";
+@import "../pages/plan/Plan.css";
 @import "../components/Reasons.css";
-@import "../components/Health/Health.css";
-@import "../components/Welcome/Welcome.css";
-@import "../components/Welcome/Landing.css";
+@import "../pages/progress/Health.css";
+@import "../pages/welcome/Welcome.css";
+@import "../pages/welcome/Landing.css";
 @import "./pages/guide.css";
 @import "./pages/blog.css";
 @import "./pages/coach.css";

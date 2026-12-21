@@ -1,11 +1,11 @@
-/* Guide article. Shape: GuideArticle in src/lib/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
-import type { GuideArticle } from "../../lib/guideArticles";
+/* Guide article. Shape: GuideArticle in src/content/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
+import type { GuideArticle } from "../guideArticles";
 
 const article: GuideArticle = {
   id: "flexibility-vs-mobility",
   order: 50,
   category: "fundamentals",
-  title: "Flexibility vs. mobility, and where yoga fits",
+  title: "Flexibility vs. mobility, and when to stretch",
   excerpt:
     "Flexibility is how far a joint can go passively. Mobility is how much strength and control you have once you're there.",
   keyFacts: ["Passive range = flexibility", "Active control = mobility", "Breathe 4 s in / 6 s out"],
@@ -20,7 +20,7 @@ const article: GuideArticle = {
       bullets: [
         "Before lifting: dynamic mobility (arm circles, thoracic rotations, hip CARs) to lubricate joints without tiring the muscles.",
         "After lifting: PNF or static stretching while you're warm.",
-        "Recovery days: a yoga flow pairing slow nasal breathing (about 4 s in, 6 s out) with long muscle chains.",
+        "Recovery days: longer holds or PNF for your tightest areas, with slow nasal breathing (about 4 s in, 6 s out) to help the muscles let go.",
       ],
     },
     {

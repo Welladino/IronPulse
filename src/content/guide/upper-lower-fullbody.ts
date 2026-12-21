@@ -1,5 +1,5 @@
-/* Guide article. Shape: GuideArticle in src/lib/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
-import type { GuideArticle } from "../../lib/guideArticles";
+/* Guide article. Shape: GuideArticle in src/content/guideArticles.ts. Add a new article as a new file here; it is picked up automatically. */
+import type { GuideArticle } from "../guideArticles";
 
 const article: GuideArticle = {
   id: "upper-lower-fullbody",
@@ -19,7 +19,7 @@ const article: GuideArticle = {
     {
       heading: "Upper / lower (4 days)",
       paragraphs: [
-        "Run Upper A, Lower A, rest, Upper B, Lower B, with A days built around heavier compounds and B days around volume and accessories. It leaves room for dedicated yoga or stamina days.",
+        "Run Upper A, Lower A, rest, Upper B, Lower B, with A days built around heavier compounds and B days around volume and accessories. It leaves room for dedicated stretching or stamina days.",
       ],
     },
     {

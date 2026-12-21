@@ -84,11 +84,14 @@ In development you can skip sign-in ("Development: continue without a sheet"). T
 
 | Path | What's there |
 |---|---|
-| `src/components/` | The pages (Workout, Plan, Progress, Guide, Coach), the app frame, and the landing and setup screens |
-| `src/components/ui/` | The UI kit, one folder per component with its own CSS |
-| `src/lib/` | Logic: plan building, storage, sync, the bridge to the script, Apple Health import |
+| `src/pages/` | One folder per tab: Workout, Plan, Progress, Guide, Coach, and the landing and setup screens |
+| `src/components/` | Pieces shared between pages: the app frame and the UI kit |
+| `src/catalogue/` | Where exercises come from: the bundled catalogue, our own movements, tags and muscles |
+| `src/planning/` | Building the 12 weeks: tracks, phases, the AI request and its checks, the weekly rotation |
+| `src/training/` | Doing and recording workouts, body and form checks, Apple Health import |
+| `src/data/` | Saving and syncing with your sheet, and the bridge to the script |
 | `src/ai/prompts/` | The AI prompts. They ship with the app, so users never edit their script for them. |
-| `src/content/` | Guide articles and Blog posts, one file each |
+| `src/content/` | Guide articles, Blog posts and the glossary, one file each |
 | `apps-script/` | `Code.gs`, the script each user copies into their sheet |
 | `worker/` | The Cloudflare Worker that stores feedback |
 | `tests/` | Unit, security and AI tests |
@@ -103,9 +106,8 @@ Bug reports and ideas are welcome as issues, or through **Settings → Feedback*
 
 IronPulse is open source under the [MIT License](LICENSE).
 
-- Exercise metadata and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (JSON under the Unlicense), shipped as a versioned snapshot. Existing photos are externally linked, not bundled; their separate rights have not been verified.
-- Yoga pose names and categories: [Yoga API](https://github.com/alexcumplido/yoga-api), with locally derived tags and no copied pose descriptions or benefits. Original IronPulse stabiliser movements ship without photos. See [catalogue maintenance](docs/runbook/04-features/exercise-catalogue.md).
-- Yoga poses: [yoga-api](https://yoga-api-nzy4.onrender.com), loaded at run time.
+- Exercise metadata and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (JSON under the Unlicense), shipped in one catalogue file with our own movements. Existing photos are externally linked, not bundled; their separate rights have not been verified.
+- Original IronPulse stabiliser movements ship without photos. See [catalogue maintenance](docs/runbook/04-features/exercise-catalogue.md).
 - Fonts: Barlow Condensed and Plus Jakarta Sans, from Google Fonts.
 
 IronPulse gives training suggestions, not medical advice. If something hurts, stop and see a professional.

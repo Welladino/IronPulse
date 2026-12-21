@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/02-development/checks-and-tests.md, docs/planning/notes/2026-12-12_settings-coach-and-mobile-check.md. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/02-development/checks-and-tests.md, docs/planning/notes/2026-12-12_settings-coach-and-mobile-check.md. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "testing",

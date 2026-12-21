@@ -1,5 +1,5 @@
-/* Blog post. Shape: BlogPost in src/lib/blog.ts. Source of truth: docs/runbook/04-features/progress-and-apple-watch.md, src/lib/health.ts. */
-import type { BlogPost } from "../../lib/blog";
+/* Blog post. Shape: BlogPost in src/content/blogPosts.ts. Source of truth: docs/runbook/04-features/progress-and-apple-watch.md, src/training/health.ts. */
+import type { BlogPost } from "../blogPosts";
 
 const post: BlogPost = {
   slug: "apple-watch",

@@ -1,9 +1,9 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { ExerciseDBItem } from "../types";
-import { formatMuscleName } from "../lib/exerciseDb";
+import { formatMuscleName } from "../catalogue/load";
 import { Button, Modal, MuscleMap } from "./ui";
-import { DemoFrames } from "./Workout/panels";
+import { DemoFrames } from "../pages/workout/panels";
 
 interface FormDemoModalProps {
   exercise: ExerciseDBItem | null;
@@ -13,10 +13,7 @@ interface FormDemoModalProps {
 /** Form demo for any movement: looping photos, steps, and the muscles it works. */
 export const FormDemoModal: React.FC<FormDemoModalProps> = ({ exercise, onClose }) => {
   if (!exercise) return null;
-  const isYoga = exercise.category === "yoga";
-  const videoSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
-    `${exercise.name} ${isYoga ? "yoga pose guide" : "exercise form tutorial"}`
-  )}`;
+  const videoSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} exercise form tutorial`)}`;
   const primary = exercise.primaryMuscles;
   const secondary = exercise.secondaryMuscles.filter((m) => !primary.includes(m));
 

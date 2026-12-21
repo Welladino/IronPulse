@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { Info, Plus, Search } from "lucide-react";
 import { EquipmentOption, ExerciseDBItem } from "../types";
-import { filterExercisesByUserEquipment, formatMuscleName } from "../lib/exerciseDb";
+import { filterExercisesByUserEquipment } from "../catalogue/equipment";
+import { formatMuscleName } from "../catalogue/load";
 import { ExerciseThumb } from "./ExerciseThumb";
 import { Button, Chip, IconButton, Modal, TextField, useToast } from "./ui";
 

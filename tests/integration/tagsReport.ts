@@ -3,12 +3,11 @@
  * (git-ignored), sorted by family, then staples first, then muscle and name. */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FUNCTIONAL_EXERCISES } from "../../src/data/functionalExercises";
-import { exerciseTags } from "../../src/lib/exerciseTags";
+import { exerciseTags } from "../../src/catalogue/tags";
 import type { ExerciseDBItem } from "../../src/types";
 import { OUT_DIR, ROOT } from "./harness";
 
-const library = [...JSON.parse(readFileSync(join(ROOT, "public/catalogue/gym-v1.json"), "utf8")) as ExerciseDBItem[], ...JSON.parse(readFileSync(join(ROOT, "public/catalogue/yoga-v1.json"), "utf8")) as ExerciseDBItem[], ...FUNCTIONAL_EXERCISES];
+const library = JSON.parse(readFileSync(join(ROOT, "public/catalogue/exercises-v2.json"), "utf8")) as ExerciseDBItem[];
 const tierRank = { staple: 0, niche: 1, skip: 2 };
 const rows = library
   .map((ex) => ({ ex, t: exerciseTags(ex) }))

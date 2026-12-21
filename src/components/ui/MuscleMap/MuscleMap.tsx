@@ -1,6 +1,6 @@
 /* MuscleMap. Styles: ./MuscleMap.css, loaded through src/styles/ui.css. */
 import React, { useMemo, useRef, useState } from "react";
-import { BODY_BACK, BODY_FRONT, BODY_OUTLINES, BODY_VIEWBOX } from "../../../lib/bodyMap";
+import { BODY_BACK, BODY_FRONT, BODY_OUTLINES, BODY_VIEWBOX } from "../../../training/bodyMap";
 import { cx } from "../utils";
 
 /** Exercise database muscle names -> body map parts. Some database muscles share a part. */

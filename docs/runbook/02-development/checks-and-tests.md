@@ -56,6 +56,6 @@ How to read a routine run: `finishReason: STOP` is good. `MAX_TOKENS` (Gemini) o
 
 ## Adding tests
 
-- Logic in `src/lib/` or `src/ai/`: add to `tests/unit/`. Import `../helpers/browser` first if the code touches `localStorage` or `window`.
+- Logic in `src/catalogue/`, `src/planning/`, `src/training/`, `src/data/` or `src/ai/`: add to the matching folder in `tests/unit/` (`tests/unit/planning/` for `src/planning/`, and so on). `npm test` runs `tests/unit/*/*.test.ts`. Import `../helpers/browser` first if the code touches `localStorage` or `window`.
 - Anything about sign-in, keys, limits, or text from outside sources: add to `tests/security/`.
-- Code that uses Vite-only features (`import.meta.glob`) can't load in Node; load the files directly, as `tests/unit/text.test.ts` does for Guide articles.
+- Code that uses Vite-only features (`import.meta.glob`) can't load in Node; load the files directly, as `tests/unit/content/text.test.ts` does for Guide articles.

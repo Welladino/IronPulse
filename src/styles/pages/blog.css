@@ -1,4 +1,4 @@
-/* Public blog (src/components/Blog/). Figures are drawn here: flow charts, swim lanes, a Google Sheet view,
+/* Public blog (src/pages/guide/). Figures are drawn here: flow charts, swim lanes, a Google Sheet view,
    tables and a 12-week timeline. Colours come from tokens, so Sun and Night both work. */
 
 .ip-bl { position: relative; z-index: 1; padding-bottom: var(--space-12); }

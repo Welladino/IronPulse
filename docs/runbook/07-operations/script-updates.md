@@ -9,7 +9,7 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 ## Shipping a script change
 
 1. Change `Code.gs` and run `npm test` (the security tests load the real script).
-2. If the app depends on the change, raise `BRIDGE_VERSION` in **both** `Code.gs` and `src/lib/bridge.ts`. Users with an older script then see an "Update your script" prompt.
+2. If the app depends on the change, raise `BRIDGE_VERSION` in **both** `Code.gs` and `src/data/bridge.ts`. Users with an older script then see an "Update your script" prompt.
 3. Keep the app working with the previous script where you can, since users update at different times.
 4. Deploy the website.
 5. Tell users what changed and how to update (steps in [the user's sheet and script](../03-user-setup/sheet-and-script.md#updating-the-script)): paste the code, then Manage deployments → edit → New version. Same address, no new sign-in.

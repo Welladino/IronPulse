@@ -4,7 +4,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight } from "lucide-react";
-import { GLOSSARY_BY_ID, GlossaryTerm, splitTerms, termTarget } from "../../../lib/glossary";
+import { GLOSSARY_BY_ID, GlossaryTerm, splitTerms, termTarget } from "../../../content/glossary";
 import { BottomSheet } from "../BottomSheet/BottomSheet";
 import { Button } from "../Button/Button";
 import { Tag } from "../Tag/Tag";
