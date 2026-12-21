@@ -170,6 +170,14 @@ export function createBlankProfile(
 
 const LEGACY_DIET_KEYS = new Set(["dietaryPreference", "foodLogs", "savedDietPlan", "weightKg", "heightCm", "biologicalSex"]);
 
+const TRACK_TYPES: TrainingTrack["type"][] = ["Strength & Conditioning", "Stretching & Flexibility", "Stamina & Cardio", "Injury Rehab & Mobility"];
+
+/** A saved track of a kind that no longer exists (the Yoga track, dropped 21 Dec 2026) loads as a Stretching track,
+ *  keeping its name and days, so the Plan page never meets a track type it doesn't know. */
+function knownTrackType(t: TrainingTrack): TrainingTrack {
+  return TRACK_TYPES.includes(t.type) ? t : { ...t, type: "Stretching & Flexibility" };
+}
+
 export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoal }): UserProfile {
   const base = createBlankProfile("Me");
   const goals: FitnessGoal[] = Array.isArray(raw.goals) && raw.goals.length > 0
@@ -198,7 +206,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
             : ["Traditional Straight Sets", "PNF Stretching (Contract-Relax)"],
         tracks:
           Array.isArray(raw.quarterPlan.tracks) && raw.quarterPlan.tracks.length > 0
-            ? raw.quarterPlan.tracks
+            ? raw.quarterPlan.tracks.map(knownTrackType)
             : defaultTracks,
         phases: raw.quarterPlan.phases,
       }

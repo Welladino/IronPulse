@@ -43,3 +43,17 @@ describe("new profiles", () => {
     assert.ok(!JSON.stringify(tracks).toLowerCase().includes("yoga"));
   });
 });
+
+describe("saved tracks of a kind that no longer exists", () => {
+  it("load as Stretching tracks, keeping their name and days, so the track pop-up doesn't crash", async () => {
+    const { methodsOf, stylesOf } = await import("../../../src/planning/tracks");
+    const raw = JSON.parse(JSON.stringify(createBlankProfile("Me")));
+    raw.quarterPlan.tracks = [{ ...raw.quarterPlan.tracks[0], id: "y", name: "Yoga, PNF & Stretching", type: "Yoga & Flexibility", days: [0, 3], trainingMethods: ["Yoga Flow & Breathwork", "PNF Stretching (Contract-Relax)"], styles: ["Flow"] }];
+    const t = normalizeProfile(raw).quarterPlan.tracks![0];
+    assert.equal(t.type, "Stretching & Flexibility");
+    assert.equal(t.name, "Yoga, PNF & Stretching");
+    assert.deepEqual(t.days, [0, 3]);
+    assert.deepEqual(methodsOf(t), ["PNF Stretching (Contract-Relax)"]);
+    assert.deepEqual(stylesOf(t), ["Slow holds"]);
+  });
+});

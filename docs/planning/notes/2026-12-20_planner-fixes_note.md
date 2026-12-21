@@ -183,3 +183,6 @@ From the [mobility and yoga tracks brief](../research/2026-12-21_mobility-and-yo
 ### Follow-up: Rehab methods (21 Dec)
 The Rehab ("Mobility") and Stretching tracks offered the same methods, tempo work and PNF. Rehab now offers **tempo work and straight sets** (strengthening the injured area: slow lowering, isometric holds, light progressive sets), and its default is tempo work. PNF stays with Stretching, where it belongs. A rehab track saved with PNF drops it (`methodsOf`). Test: `tests/unit/planning/trackMethods.test.ts`.
 
+### Follow-up: saved Yoga tracks crashed the Plan page (21 Dec)
+On the first preview build, the user's own saved plan still had a track of type "Yoga & Flexibility". `methodsOf` looked that type up in a table that no longer has it and threw ("Cannot read properties of undefined (reading 'includes')"), and the track showed with a strength icon. This revises the "no conversion" decision above for track types only: `normalizeProfile` now loads a track of any unknown type as a Stretching track, keeping its name and days (`knownTrackType` in `data/storage.ts`); `methodsOf` and `stylesOf` then drop the yoga method and style. Saved routines with yoga poses are still not converted: Rebuild routine replaces them. Test in `tests/unit/data/blankProfile.test.ts`.
+
