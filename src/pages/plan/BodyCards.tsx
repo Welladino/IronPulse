@@ -53,7 +53,7 @@ export function BodyCard({ profile, onUpdate }: { profile: UserProfile; onUpdate
   );
 }
 
-type Tab = "measure" | "build" | "appetite";
+type Tab = "measure" | "build";
 const num = (s: string) => { const v = Number(s.replace(",", ".")); return Number.isFinite(v) && v > 0 ? v : undefined; };
 const show = (v?: number) => (v === undefined ? "" : String(round1(v)));
 
@@ -99,7 +99,6 @@ function BodyModal({ open, onClose, profile, onUpdate }: { open: boolean; onClos
           sex: draft.sex || undefined,
           entries,
           build: { thighs: draft.thighs || undefined, arms: draft.arms || undefined, torso: draft.torso || undefined },
-          appetite: { gain: draft.gain || undefined, hunger: draft.hunger || undefined },
         },
       };
     });
@@ -116,7 +115,7 @@ function BodyModal({ open, onClose, profile, onUpdate }: { open: boolean; onClos
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Save</Button></>}
     >
       <div className="ip-pl-modal-tabs">
-        <SegmentedControl<Tab> block label="Part" value={tab} onChange={setTab} options={[{ value: "measure", label: "Measurements" }, { value: "build", label: "Build" }, { value: "appetite", label: "Appetite" }]} />
+        <SegmentedControl<Tab> block label="Part" value={tab} onChange={setTab} options={[{ value: "measure", label: "Measurements" }, { value: "build", label: "Build" }]} />
       </div>
 
       {tab === "measure" && (
@@ -152,19 +151,6 @@ function BodyModal({ open, onClose, profile, onUpdate }: { open: boolean; onClos
         </>
       )}
 
-      {tab === "appetite" && (
-        <>
-          <p className="ip-modal-lede">Two quick questions. They help the coach suggest how fast to change your weight.</p>
-          <div className="ip-pl-field">
-            <span className="ip-select-label">When you eat a bit more for a few weeks<Tip help below label="About weight gain">Think of a holiday or a few weeks of bigger meals. Did the scales go up quickly, hardly move, or something in between?</Tip></span>
-            <SegmentedControl<"" | "easily" | "average" | "hard"> block label="Weight gain" value={draft.gain} onChange={set("gain")} options={[{ value: "easily", label: "Gain easily" }, { value: "average", label: "Somewhere between" }, { value: "hard", label: "Hardly gain" }]} />
-          </div>
-          <div className="ip-pl-field">
-            <span className="ip-select-label">Your appetite on most days<Tip help below label="About appetite"><span className="ip-tip-lines"><span><b>Small:</b> you skip meals without noticing, or feel full quickly.</span><span><b>Normal:</b> neither.</span><span><b>Big:</b> you're hungry again soon after eating.</span></span></Tip></span>
-            <SegmentedControl<"" | "low" | "average" | "high"> block label="Appetite" value={draft.hunger} onChange={set("hunger")} options={[{ value: "low", label: "Small" }, { value: "average", label: "Normal" }, { value: "high", label: "Big" }]} />
-          </div>
-        </>
-      )}
     </Modal>
   );
 }
@@ -204,8 +190,6 @@ function fromProfile(p: UserProfile) {
     thighs: (b?.build?.thighs ?? "") as Lever | "",
     arms: (b?.build?.arms ?? "") as Lever | "",
     torso: (b?.build?.torso ?? "") as Lever | "",
-    gain: (b?.appetite?.gain ?? "") as "" | "easily" | "average" | "hard",
-    hunger: (b?.appetite?.hunger ?? "") as "" | "low" | "average" | "high",
   };
 }
 
@@ -226,10 +210,10 @@ export function MovementCard({ profile, onUpdate }: { profile: UserProfile; onUp
   return (
     <>
       <PlanCard
-        icon={PersonStanding} title="Movement"
+        icon={PersonStanding} title="Movement testing (optional)"
         sub={latest
           ? `${limited} limited · checked ${shortDate(latest.date)}${due ? " · new phase, worth checking again" : " · check again when a phase starts"}`
-          : `Optional · ${MOVEMENT_TESTS.length} checks at home, about 10 minutes, no gear`}
+          : `${MOVEMENT_TESTS.length} checks at home, about 10 minutes, no gear`}
         aside={<Button size="sm" variant="primary" icon={PersonStanding} onClick={() => setOpen(true)}>{latest ? "Check again" : "Check now"}</Button>}
       >
         {latest ? (

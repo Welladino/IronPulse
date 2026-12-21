@@ -9,7 +9,7 @@ import { exerciseTags } from "../catalogue/tags";
 
 /** Blocks that are rehab, mobility or stretching work. */
 const PREP_BLOCKS: LiftingBlock[] = ["Rehab & Mobility", "Flexibility"];
-const PREP_TRACKS = ["Injury Rehab & Mobility", "Stretching & Flexibility"];
+const PREP_TRACKS = ["Injury Rehab & Mobility", "Stretching & Flexibility", "Session Warm-up"];
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export interface RoutineRules {

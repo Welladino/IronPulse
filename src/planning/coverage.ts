@@ -7,10 +7,10 @@ import { MUSCLES, STABILITY_MUSCLES, FOUNDATIONAL_STABILITY_MUSCLES, isMuscle, m
 
 export const DEFAULT_FOCUS: MuscleFocus = { emphasis: "balanced", muscles: [], stability: true };
 
-/** The saved focus, with defaults and unknown muscles left out. */
-export function focusOf(p: Pick<UserProfile, "muscleFocus">): MuscleFocus {
+/** The saved focus, with defaults and unknown muscles left out. Stability work is on when "Stabiliser work" is a goal. */
+export function focusOf(p: Pick<UserProfile, "muscleFocus"> & { goals?: UserProfile["goals"] }): MuscleFocus {
   const f = { ...DEFAULT_FOCUS, ...(p.muscleFocus ?? {}) };
-  return { ...f, muscles: (f.muscles ?? []).filter(isMuscle) };
+  return { ...f, muscles: (f.muscles ?? []).filter(isMuscle), stability: p.goals ? p.goals.includes("Stabiliser work") : f.stability };
 }
 
 /** The muscles every plan should train: the big ones, plus abs. */

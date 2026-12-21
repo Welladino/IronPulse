@@ -87,7 +87,7 @@ export function buildDemoStore(): AppStore {
     return d;
   };
 
-  const profile: UserProfile = createBlankProfile("Alex (demo)", 32, ["Hypertrophy", "Strength"]);
+  const profile: UserProfile = createBlankProfile("Alex (demo)", 32, ["Hypertrophy", "Strength", "Stabiliser work"]);
   profile.id = "demo_profile";
   profile.experienceLevel = "Intermediate";
   profile.equipment = ["Full Gym"];
@@ -148,7 +148,6 @@ export function buildDemoStore(): AppStore {
       { id: "demo_body4", date: weekDay(4), weightKg: 82.6, waistCm: 86.5, neckCm: 38 },
     ],
     build: { thighs: "long", arms: "average", torso: "average" },
-    appetite: { gain: "easily", hunger: "average" },
   };
   // Movement checks are done on the Profile; test days hold strength, fitness and the weigh-in.
   // The movement check from the Profile in week 1; the week 5 test day rechecks ankles and hips.

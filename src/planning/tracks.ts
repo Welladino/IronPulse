@@ -10,6 +10,7 @@ export const GOAL_OPTIONS: { value: FitnessGoal; label: string; hint: string }[]
   { value: "Stamina & Cardio", label: "Stamina & cardio", hint: "Aerobic base & work capacity" },
   { value: "Flexibility & Mobility", label: "Mobility", hint: "Joint range & stretching" },
   { value: "Core Stability", label: "Core stability", hint: "Bracing & spine support" },
+  { value: "Stabiliser work", label: "Stabiliser work", hint: "Small muscles that steady shoulders, hips & ankles" },
   { value: "Injury Rehab", label: "Injury rehab", hint: "Prehab & low-stress control" },
 ];
 
@@ -99,6 +100,15 @@ export const TRACK_PRESETS: { type: TrainingTrackType; label: string; blurb: str
       trainingMethods: ["PNF Stretching (Contract-Relax)", "Slow Eccentric & Isometric"], notes: "",
     },
   },
+  {
+    type: "Session Warm-up",
+    label: "Session warm-up",
+    blurb: "A short warm-up built for each day's lifts",
+    defaults: {
+      name: "Session warm-up", type: "Session Warm-up", enabled: true, scheduleMode: "daily_addon", daysPerWeek: 1,
+      goals: [], splitStyles: [], trainingMethods: [], addonWhen: "warmup", addonMinutes: 10, notes: "",
+    },
+  },
 ];
 
 /** The methods that make sense for each kind of track. */
@@ -108,6 +118,8 @@ const METHODS_BY_TYPE: Record<TrainingTrackType, TrainingMethod[]> = {
   "Stretching & Flexibility": ["PNF Stretching (Contract-Relax)", "Slow Eccentric & Isometric"],
   // Rehab strengthens the area (tempo, isometric holds, light progressive sets); PNF belongs to the Stretching track.
   "Injury Rehab & Mobility": ["Slow Eccentric & Isometric", "Traditional Straight Sets"],
+  // The warm-up is built from the day's lifts; it has no methods of its own.
+  "Session Warm-up": [],
 };
 export const methodOptionsFor = (type: TrainingTrackType) => METHOD_OPTIONS.filter((o) => METHODS_BY_TYPE[type].includes(o.value));
 

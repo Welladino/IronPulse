@@ -69,7 +69,7 @@ export function whtrLabel(r: number) {
   return r < 0.4 ? "Below the usual range" : r < 0.5 ? "Healthy range" : r < 0.6 ? "Above 0.5: worth bringing down" : "Well above 0.5";
 }
 
-/** Short notes on how the person's build and appetite change training. Used on the Profile card and in AI prompts. */
+/** Short notes on how the person's build changes training. Used on the Profile card and in AI prompts. */
 export function buildNotes(body?: BodyProfile): string[] {
   const out: string[] = [];
   const b = body?.build ?? {};
@@ -79,11 +79,6 @@ export function buildNotes(body?: BodyProfile): string[] {
   if (b.arms === "short") out.push("Short arms: strong bench; sumo or trap-bar deadlifts suit you");
   if (b.torso === "long") out.push("Long torso: stays upright in squats; watch the low back in hinges");
   if (b.torso === "short") out.push("Short torso: leans forward more in squats");
-  const a = body?.appetite ?? {};
-  if (a.gain === "easily") out.push("Gains weight easily");
-  if (a.gain === "hard") out.push("Finds it hard to gain weight");
-  if (a.hunger === "high") out.push("Often hungry");
-  if (a.hunger === "low") out.push("Small appetite");
   return out;
 }
 

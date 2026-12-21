@@ -1,10 +1,10 @@
-/* Profile step card: which muscles get extra work, and whether the plan includes stability work (planning/coverage.ts). */
-import { Crosshair } from "lucide-react";
+/* Profile step card: which muscles get extra work (planning/coverage.ts). Stability work follows the "Stabiliser work" goal. */
+import { Check, Crosshair } from "lucide-react";
 import type { MuscleEmphasis, UserProfile } from "../../types";
 import { DEFAULT_FOCUS, focusOf, focusSummary } from "../../planning/coverage";
 import { MUSCLES, STABILITY_MUSCLES, type Muscle, type MuscleRegion } from "../../catalogue/muscles";
-import { Chip, SegmentedControl } from "../../components/ui";
-import { PlanCard, Switch } from "./parts";
+import { SegmentedControl, cx } from "../../components/ui";
+import { PlanCard } from "./parts";
 
 const EMPHASIS: { value: MuscleEmphasis; label: string }[] = [
   { value: "balanced", label: "Balanced" },
@@ -44,24 +44,29 @@ export function FocusCard({ profile, onUpdate }: { profile: UserProfile; onUpdat
         {REGIONS.map(({ region, label }) => (
           <div key={region} className="ip-pl-focusrow">
             <span>{label}</span>
-            <div className="ip-pl-tags">
-              {MUSCLES.filter((m) => m.region === region).map((m) => (
-                <Chip key={m.id} selected={f.muscles.includes(m.id)} tone={STABILITY_MUSCLES.includes(m.id) ? "volt" : undefined} onClick={() => toggle(m.id)}>{m.label}</Chip>
-              ))}
+            <div className="ip-pl-mcards">
+              {MUSCLES.filter((m) => m.region === region).map((m) => {
+                const on = f.muscles.includes(m.id);
+                const steady = STABILITY_MUSCLES.includes(m.id);
+                return (
+                  <button key={m.id} type="button" aria-pressed={on} className={cx("ip-pl-mcard", on && "is-on")} onClick={() => toggle(m.id)}>
+                    <span className="ip-pl-mcard-text"><b>{m.label}</b>{steady && <small>Stabiliser</small>}</span>
+                    <span className="ip-pl-mcard-check" aria-hidden>{on && <Check />}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
-        <span className="ip-pl-hint">Marked muscles are small ones that steady your joints and are easy to miss.</span>
+        <span className="ip-pl-hint">Stabilisers are small muscles that steady your joints and are easy to miss.</span>
         {f.emphasis === "custom" && f.muscles.length === 0 && <p className="ip-pl-hint is-warn">Pick at least one muscle, or choose Balanced.</p>}
       </div>
 
-      <div className="ip-pl-focusswitch">
-        <div className="ip-pl-grow">
-          <b>Stability work</b>
-          <span>Foundational shoulder, hip and core work, plus relevant ankle, foot and other stability exercises as time allows. Pick a muscle above for focused work.</span>
-        </div>
-        <Switch on={f.stability} label="Stability work" onChange={(v) => set({ stability: v })} />
-      </div>
+      <p className="ip-pl-hint">
+        {f.stability
+          ? "Stabiliser work is on: rotator cuff, glute medius, hip adductors and deep core get a little work each week. Turn it off in your goals."
+          : "Add Stabiliser work to your goals to give the small muscles that steady your joints a little work each week."}
+      </p>
     </PlanCard>
   );
 }

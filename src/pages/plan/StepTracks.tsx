@@ -7,7 +7,7 @@ import { uid } from "../../data/storage";
 import { GOAL_OPTIONS, SPLIT_OPTIONS, TRACK_PRESETS, methodOptionsFor, methodsOf, styleOptionsFor, stylesOf, presetFor } from "../../planning/tracks";
 import { PROGRESSIONS, progressionOf, syncPhases } from "../../planning/phases";
 import { WEEKDAYS, dayList } from "../../planning/weeks";
-import { canAlsoBeEverySession, canBeAway, liftingDays, hasOwnDays, isAddon, trackDays, withTrackDays } from "../../planning/schedule";
+import { canAlsoBeEverySession, canBeAway, hasOwnDays, isAddon, isWarmupTrack, trackDays, withTrackDays } from "../../planning/schedule";
 import { Button, Modal, MultiSelect, SegmentedControl, Tag, TermText, TextField } from "../../components/ui";
 import { DEFAULT_TESTING } from "../../planning/testDays";
 import { cx } from "../../components/ui/utils";
@@ -111,12 +111,15 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
         )}
       >
         {editing && (() => {
-          const own = editing.scheduleMode === "dedicated_days";
+          const own = editing.scheduleMode === "dedicated_days" && !isWarmupTrack(editing);
           const days = map[editing.id] ?? [];
           const others = tracks.filter((t) => t.id !== editing.id && hasOwnDays(t));
           const isStrength = editing.type === "Strength & Conditioning";
+          const warm = isWarmupTrack(editing);
           const preview = !editing.enabled
             ? "This track is off, so the AI leaves it out."
+            : warm
+              ? `About ${editing.addonMinutes ?? 10} minutes at the start of every session, built for that day: a short pulse raiser, mobility for the joints the day's lifts use, and lighter ramp-up sets of the first lift. On days that load an injured joint, it adds that joint's prehab drills.`
             : own
               ? `${editing.name} on ${days.length ? dayList(days) : "no days yet"}. ${isStrength ? `Your 12 weeks (${PROGRESSIONS.find((o) => o.mode === progressionOf(profile.quarterPlan).mode)?.name}) only use the splits you pick here.` : "These sessions keep their own focus all quarter."}`
               : `A ${editing.addonMinutes ?? 10}-minute ${editing.addonWhen === "finisher" ? "finisher at the end" : "warm-up at the start"} of every session, listed under "${editing.addonWhen === "finisher" ? "Finisher" : "Warm-up"}" in each day.`;
@@ -128,16 +131,18 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                 <Switch on={editing.enabled} label={`${editing.name} track on`} onChange={(v) => patch(editing.id, { enabled: v })} />
               </div>
 
-              <div className="ip-pl-field">
-                <span className="ip-select-label">How it fits your week</span>
-                <SegmentedControl
-                  block
-                  label={`How ${editing.name} fits your week`}
-                  value={editing.scheduleMode}
-                  onChange={(v) => patch(editing.id, { scheduleMode: v, days: v === "dedicated_days" ? undefined : editing.days })}
-                  options={[{ value: "dedicated_days", label: "Its own days" }, { value: "daily_addon", label: "Part of every session" }]}
-                />
-              </div>
+              {!warm && (
+                <div className="ip-pl-field">
+                  <span className="ip-select-label">How it fits your week</span>
+                  <SegmentedControl
+                    block
+                    label={`How ${editing.name} fits your week`}
+                    value={editing.scheduleMode}
+                    onChange={(v) => patch(editing.id, { scheduleMode: v, days: v === "dedicated_days" ? undefined : editing.days })}
+                    options={[{ value: "dedicated_days", label: "Its own days" }, { value: "daily_addon", label: "Part of every session" }]}
+                  />
+                </div>
+              )}
 
               {own ? (
                 <div className="ip-pl-field">
@@ -176,7 +181,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
 
               {(!own || (editing.alsoEverySession && canAlsoBeEverySession(editing))) && (
                 <div className="ip-pl-modal-grid">
-                  <div className="ip-pl-field">
+                  {!warm && <div className="ip-pl-field">
                     <span className="ip-select-label">When</span>
                     <SegmentedControl
                       block
@@ -185,7 +190,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                       onChange={(v) => patch(editing.id, { addonWhen: v })}
                       options={[{ value: "warmup", label: "Warm-up" }, { value: "finisher", label: "Finisher" }]}
                     />
-                  </div>
+                  </div>}
                   <div className="ip-pl-field">
                     <span className="ip-select-label">Minutes</span>
                     <Stepper value={editing.addonMinutes ?? 10} label="Minutes" min={5} max={30} format={(v) => `${v} min`} onChange={(v) => patch(editing.id, { addonMinutes: v })} />
@@ -194,7 +199,6 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
               )}
 
               {own && canBeAway(editing) && days.length > 0 && (() => {
-                const lift = liftingDays(tracks);
                 const away = editing.awayDays ?? [];
                 return (
                   <div className="ip-pl-field">
@@ -203,21 +207,17 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                       {days.map((d) => (
                         <div key={d} className="ip-pl-where-row">
                           <b>{WEEKDAYS[d]}</b>
-                          {lift.has(d)
-                            ? <span className="ip-pl-hint">At the gym: you're lifting that day.</span>
-                            : (
-                              <SegmentedControl
-                                block
-                                label={`Where you do ${editing.name} on ${WEEKDAYS[d]}`}
-                                value={away.includes(d) ? "away" : "gym"}
-                                onChange={(v) => patch(editing.id, { awayDays: v === "away" ? [...away, d].sort((a, b) => a - b) : away.filter((x) => x !== d) })}
-                                options={[{ value: "gym", label: "At the gym" }, { value: "away", label: "No gym" }]}
-                              />
-                            )}
+                          <SegmentedControl
+                            block
+                            label={`Where you do ${editing.name} on ${WEEKDAYS[d]}`}
+                            value={away.includes(d) ? "away" : "gym"}
+                            onChange={(v) => patch(editing.id, { awayDays: v === "away" ? [...away, d].sort((a, b) => a - b) : away.filter((x) => x !== d) })}
+                            options={[{ value: "gym", label: "At the gym" }, { value: "away", label: "No gym" }]}
+                          />
                         </div>
                       ))}
                     </div>
-                    <span className="ip-pl-hint">No gym means bodyweight, bands, and running or skipping. At the gym can use machines, bikes and rowers.</span>
+                    <span className="ip-pl-hint">No gym means bodyweight, bands, and running or skipping. At the gym can use machines, bikes and rowers. Pick No gym on a lifting day if you do this at home, for example before bed.</span>
                   </div>
                 );
               })()}
@@ -226,17 +226,17 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                 <MultiSelect<SplitStyle> block label="Splits to use" min={1} values={editing.splitStyles} options={SPLIT_OPTIONS.filter((o) => o.value !== "Mobility & Rehab Focus")} onChange={(v) => patch(editing.id, { splitStyles: v })} />
               )}
 
-              <div className="ip-pl-field">
+              {!warm && <div className="ip-pl-field">
                 <span className="ip-select-label">Built for your goals</span>
                 <div className="ip-pl-tags">
                   {goalLabels.map((g) => <Tag key={g} size="sm">{g}</Tag>)}
                   {onGoProfile && <button type="button" className="ip-pl-linkbtn" onClick={() => { setEditId(null); onGoProfile(); }}>Change in Profile</button>}
                 </div>
-              </div>
+              </div>}
 
               <div className="ip-pl-preview"><b>What the AI will do with this</b>{preview}</div>
 
-              <div className="ip-pl-modal-grid">
+              {!warm && <div className="ip-pl-modal-grid">
                 {isStrength ? null : editing.type === "Injury Rehab & Mobility" ? (
                   <div className="ip-pl-field">
                     <span className="ip-select-label">Style</span>
@@ -246,8 +246,8 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                   <MultiSelect<TrackStyle> block label="Style" min={1} values={stylesOf(editing)} options={styleOptionsFor(editing.type)} onChange={(v) => patch(editing.id, { styles: v })} />
                 )}
                 <MultiSelect<TrainingMethod> block label="Methods" min={1} values={methodsOf(editing)} options={methodOptionsFor(editing.type)} onChange={(v) => patch(editing.id, { trainingMethods: v })} />
-              </div>
-              <TextField label="Notes for the AI" value={editing.notes ?? ""} placeholder="e.g. Keep sessions under an hour" onChange={(v) => patch(editing.id, { notes: v })} />
+              </div>}
+              <TextField label="Notes for the AI" value={editing.notes ?? ""} placeholder={warm ? "e.g. Include a 5-minute bike" : "e.g. Keep sessions under an hour"} onChange={(v) => patch(editing.id, { notes: v })} />
             </>
           );
         })()}

@@ -470,7 +470,7 @@ export function movementLimits(p: UserProfile): string[] {
   return MOVEMENT_TESTS.filter((t) => isLimited(t, latest.results[t.id])).map((t) => t.name);
 }
 
-/** Body check and test-day notes for AI prompts: build, appetite, measurements and limited movement. Empty when nothing is known. */
+/** Body check and test-day notes for AI prompts: build, measurements and limited movement. Empty when nothing is known. */
 export function athleteNotes(p: UserProfile): string[] {
   const out = [...buildNotes(p.body)];
   const n = bodyNumbers(p.body);

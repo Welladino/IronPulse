@@ -1,7 +1,7 @@
 /* Asking the AI (through the user's script) for the routine and the 12-week progression, and checking what comes back. */
 import { aiGenerateRoutine, aiPlanProgression, aiPlanTestDays } from "../ai/client";
 import { classifyExerciseBlock, getDefaultRestForBlock } from "../catalogue/blocks";
-import { fitsAwayFromGym } from "../catalogue/equipment";
+import { filterExercisesByUserEquipment, fitsAwayFromGym } from "../catalogue/equipment";
 import { toCandidate } from "../catalogue/candidates";
 import { FOUNDATIONAL_STABILITY_MUSCLES, STABILITY_MUSCLES, muscleLabel } from "../catalogue/muscles";
 import { exerciseTags } from "../catalogue/tags";
@@ -15,6 +15,7 @@ import { allowedForUser, pickForRoutine } from "./pick";
 import { withSlots } from "./rotation";
 import { DEFAULT_TESTING, TESTS, athleteNotes, hasResult, testWeeksFor } from "./testDays";
 import { methodsOf, stylesOf } from "./tracks";
+import { rehabBrief, rehabMoveIds, rehabNeeds } from "./rehab";
 import { dayList } from "./weeks";
 import { hasOwnDays, isAddon, trackDays, trainingWeekdays, weeklySessions } from "./schedule";
 
@@ -96,6 +97,13 @@ export async function requestRoutine(
     const extra = [...outside, ...home].filter((e, i, all) => !have.has(e.id) && fitsAwayFromGym(e) && families.includes(exerciseTags(e).family) && all.findIndex((x) => x.id === e.id) === i).slice(0, 24);
     candidateExercises.push(...extra.map(toCandidate));
   }
+  // Rehab moves for each injured or stiff joint, so the Rehab track and the prehab warm-up have the right work (planning/rehab.ts).
+  const needs = rehabNeeds(p);
+  if (needs.length) {
+    const have = new Set(candidateExercises.map((c) => c.id));
+    const byId = new Map(filterExercisesByUserEquipment(exercises, [...p.equipment, "Bodyweight"]).map((e) => [e.id, e]));
+    candidateExercises.push(...rehabMoveIds(needs).filter((id) => !have.has(id) && byId.has(id)).map((id) => toCandidate(byId.get(id)!)));
+  }
   const focus = focusOf(p);
   if (candidateExercises.length === 0) throw new Error("The movement list hasn't loaded yet. Try again in a moment.");
   const tracks = p.quarterPlan.tracks ?? [];
@@ -114,6 +122,7 @@ export async function requestRoutine(
     targetPhaseSplit: opts.targetPhaseSplit ?? "",
     extraInstructions: opts.extraInstructions ?? "",
     athleteNotes: athleteNotes(p),
+    rehab: rehabBrief(needs),
     trainingHistory: trainingSummary(p),
     muscleFocus: {
       emphasis: focus.emphasis,

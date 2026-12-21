@@ -127,3 +127,11 @@ describe("coverage", () => {
     assert.ok(clash[0].muscles.includes("quads"));
   });
 });
+
+describe("Stabiliser work goal", () => {
+  it("turns stability work on or off, whatever the saved focus says", () => {
+    const saved = { emphasis: "balanced" as const, muscles: [], stability: true };
+    assert.equal(focusOf({ goals: ["Strength", "Stabiliser work"], muscleFocus: { ...saved, stability: false } }).stability, true);
+    assert.equal(focusOf({ goals: ["Strength"], muscleFocus: saved }).stability, false);
+  });
+});

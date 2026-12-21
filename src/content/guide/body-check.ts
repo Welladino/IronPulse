@@ -12,7 +12,7 @@ const article: GuideArticle = {
   sections: [
     {
       paragraphs: [
-        "Your body check is optional. It takes about five minutes with a tape measure and scales, and it gives the AI a better picture of you: how your limbs are built, how your appetite behaves, and which joints are stiff.",
+        "Your body check is optional. It takes about five minutes with a tape measure and scales, and it gives the AI a better picture of you: how your limbs are built and which joints are stiff.",
       ],
     },
     {
@@ -48,7 +48,7 @@ const article: GuideArticle = {
         "The AI plans each test day around one focus, such as mobility, flexibility, strength or fitness, to suit your goals, gear and injuries. So one test day might check your ankles and hips, and the next your squat and press. Each test comes back on a later test day.",
         "The tests are movement checks, a hard set of 5 on a squat, press and hinge, push-ups, plank, dead hang, a 1 km row and a weigh-in. Each test shows how to do it, and you record one result instead of sets. Skip any test you can't do safely, or pick another version: a trap-bar deadlift instead of a Romanian deadlift, a run instead of a row.",
         "Each test is compared with the last time you did it, or the first, on the Progress page. A result is only compared with the same version.",
-        "You can also do all the movement checks any time from the Movement card on your profile. It's worth doing them when you start, and again at the start of each phase.",
+        "You can also do all the movement checks any time from the Movement testing card on your profile. It's worth doing them when you start, and again at the start of each phase.",
       ],
       callout: { tone: "tip", text: "Do the tests the same way each time: same exercise, same time of day, same warm-up. That's what makes the comparison fair." },
     },

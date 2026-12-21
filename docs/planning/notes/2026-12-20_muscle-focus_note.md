@@ -41,3 +41,10 @@
 - Lighter phases are judged against the same targets; scale them down by the phase's lighter sets.
 - The library has few movements for glute medius (Monster Walk, Thigh Abductor) and none for shins; adding a few of our own (clamshell, Copenhagen plank, side-lying hip abduction, tibialis raise) needs pictures and licences (Phase 5).
 - Phase 3 can use `muscleUse` to explain what a swap changes.
+
+### Follow-up: Stabiliser work goal and card buttons (21 Dec)
+The user found the Stability switch and the pill chips hard to read. Changes:
+- New goal **Stabiliser work** in the Goals list (`FitnessGoal`, `GOAL_OPTIONS`). `focusOf` sets `stability` from it when the profile's goals are known, so the switch in Muscle focus is gone. Saved `muscleFocus.stability` values are ignored, with no conversion (no backward compatibility, as decided). "Core stability" stays as its own goal (bracing and spine).
+- Muscles to prioritise are card buttons (name, "Stabiliser" tag, check circle) in a grid, two columns on phones, instead of chips. The rest of Goals and gear is unchanged.
+- The demo profile and the AI test fixtures include the new goal. Test in `tests/unit/planning/muscleFocus.test.ts`.
+

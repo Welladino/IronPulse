@@ -48,6 +48,8 @@
 .ip-pl-track-ic { width: 38px; height: 38px; flex: none; border-radius: var(--radius-sharp); display: grid; place-items: center; background: var(--ink); color: var(--bg); }
 .ip-pl-track-ic.is-c { background: var(--blue); color: #fff; }
 .ip-pl-track-ic.is-m { background: var(--success); color: #fff; }
+.ip-pl-track-ic.is-f { background: #8a5cd0; color: #fff; }
+.ip-pl-track-ic.is-w { background: var(--ember); color: #fff; }
 .ip-pl-track-ic svg { width: 18px; height: 18px; }
 
 /* Routine: empty and building states */
@@ -236,9 +238,17 @@
 /* Muscle focus card */
 .ip-pl-focusrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: start; }
 .ip-pl-focusrow > span { font-size: 13px; font-weight: 700; color: var(--ink-muted); padding-top: 6px; }
-.ip-pl-focusswitch { display: flex; align-items: center; gap: var(--space-3); border-top: 1px solid var(--line); padding-top: 14px; }
-.ip-pl-focusswitch b { display: block; font-size: 15px; }
-.ip-pl-focusswitch span { display: block; font-size: 13px; color: var(--ink-faint); line-height: 1.45; }
+.ip-pl-mcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ip-pl-mcard { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 10px 8px 12px; text-align: left; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer; transition: border-color .15s, background .15s; }
+.ip-pl-mcard:hover { border-color: var(--line-strong); }
+.ip-pl-mcard:focus-visible { outline: 2px solid var(--volt-edge); outline-offset: 2px; }
+.ip-pl-mcard.is-on { background: var(--volt-soft); border-color: var(--volt-edge); }
+.ip-pl-mcard-text { display: grid; min-width: 0; }
+.ip-pl-mcard-text b { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.ip-pl-mcard-text small { font-size: 11px; color: var(--ink-faint); line-height: 1.3; }
+.ip-pl-mcard-check { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; }
+.ip-pl-mcard.is-on .ip-pl-mcard-check { background: var(--volt); border-color: var(--volt); color: #111722; }
+.ip-pl-mcard-check svg { width: 13px; height: 13px; stroke-width: 3; }
 
 /* Muscle coverage card */
 /* Muscle coverage, on the page itself: a heading row, then a tile per muscle in a grid. */
@@ -425,6 +435,7 @@
   .ip-pl-dcell { height: 38px; }
   .ip-pl-daypick { gap: 4px; }
   .ip-pl-focusrow { grid-template-columns: 1fr; gap: 4px; }
+  .ip-pl-mcards { grid-template-columns: 1fr 1fr; }
   .ip-pl-cov { grid-template-columns: minmax(0, 1fr); }
   .ip-pl-focusrow > span { padding-top: 0; }
   .ip-pl-daypick button { height: 48px; padding: 0 2px; font-size: 12px; }
@@ -495,6 +506,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-cal-parts i { flex: 1; height: 4px; border-radius: 2px; background: var(--bg); }
 .ip-pl-cal-parts i.is-c { background: var(--blue); }
 .ip-pl-cal-parts i.is-f { background: #8a5cd0; }
+.ip-pl-cal-parts i.is-w { background: var(--ember); }
 .ip-pl-cal-parts i.is-m { background: var(--success); }
 .ip-pl-cal-parts i.is-t { background: var(--volt); }
 .ip-pl-cal-c.is-test .ip-pl-cal-parts i.is-t { background: var(--on-volt); }
@@ -542,6 +554,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-legend .is-strip { height: 4px; width: 16px; border-radius: 2px; vertical-align: 2px; background: var(--ink); }
 .ip-pl-legend .is-strip.is-c { background: var(--blue); }
 .ip-pl-legend .is-strip.is-f { background: #8a5cd0; }
+.ip-pl-legend .is-strip.is-w { background: var(--ember); }
 .ip-pl-legend .is-strip.is-m { background: var(--success); }
 .ip-pl-legend .is-away { border: 2px dashed var(--blue); background: transparent; }
 .ip-pl-legend-sess .ip-pl-hint { font-size: 12px; }

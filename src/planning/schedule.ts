@@ -4,19 +4,17 @@ import type { TrainingTrack, TrainingTrackType } from "../types";
 
 export const SPREAD: Record<number, number[]> = { 0: [], 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
-export const hasOwnDays = (t: TrainingTrack) => t.enabled && t.scheduleMode === "dedicated_days";
+export const hasOwnDays = (t: TrainingTrack) => t.enabled && t.scheduleMode === "dedicated_days" && t.type !== "Session Warm-up";
 
-/** Cardio and stretching tracks can have their own days and also be part of the other sessions. */
-export const canAlsoBeEverySession = (t: TrainingTrack) => t.type === "Stamina & Cardio" || t.type === "Stretching & Flexibility";
+/** Cardio, stretching and rehab tracks can have their own days and also be part of the other sessions
+ *  (say rehab sessions on Tue and Thu, and a short prehab warm-up before the lifts on the other days). */
+export const canAlsoBeEverySession = (t: TrainingTrack) => t.type !== "Strength & Conditioning" && t.type !== "Session Warm-up";
+
+/** The session warm-up is always part of every session: it has no days of its own. */
+export const isWarmupTrack = (t: Pick<TrainingTrack, "type">) => t.type === "Session Warm-up";
 
 /** True when the track adds a warm-up or finisher to sessions: every session, or (with its own days too) the other sessions. */
 export const isAddon = (t: TrainingTrack) => t.enabled && (!hasOwnDays(t) || (!!t.alsoEverySession && canAlsoBeEverySession(t)));
-
-/** Weekdays a lifting session is on: sessions there are at the gym. */
-export function liftingDays(tracks: TrainingTrack[]): Set<number> {
-  const map = trackDays(tracks);
-  return new Set(tracks.filter((t) => hasOwnDays(t) && t.type === "Strength & Conditioning").flatMap((t) => map[t.id] ?? []));
-}
 
 /** Each track's weekdays: the saved ones, else spread out, filling days other tracks left free. */
 export function trackDays(tracks: TrainingTrack[]): Record<string, number[]> {
@@ -49,12 +47,12 @@ export function trainingWeekdays(tracks: TrainingTrack[]): number[] {
 }
 
 /** The order sessions go in when tracks share a weekday: lifting first, then cardio, then stretching. */
-export const SESSION_ORDER: TrainingTrackType[] = ["Strength & Conditioning", "Stamina & Cardio", "Injury Rehab & Mobility", "Stretching & Flexibility"];
+export const SESSION_ORDER: TrainingTrackType[] = ["Strength & Conditioning", "Stamina & Cardio", "Injury Rehab & Mobility", "Stretching & Flexibility", "Session Warm-up"];
 
 export interface WeeklySession {
   weekday: number;
   track: TrainingTrack;
-  /** Done away from the gym: the athlete marked this day "No gym" and nothing is lifted that day. */
+  /** Done away from the gym: the athlete marked this day "No gym", even if they lift that day too. */
   away?: boolean;
 }
 
@@ -67,9 +65,8 @@ export const canBeAway = (t: TrainingTrack) => t.type !== "Strength & Conditioni
  */
 export function weeklySessions(tracks: TrainingTrack[]): WeeklySession[] {
   const map = trackDays(tracks);
-  const lifting = liftingDays(tracks);
   return tracks
     .filter((t) => t.enabled && hasOwnDays(t))
-    .flatMap((t) => (map[t.id] ?? []).map((weekday) => ({ weekday, track: t, ...(canBeAway(t) && (t.awayDays ?? []).includes(weekday) && !lifting.has(weekday) ? { away: true } : {}) })))
+    .flatMap((t) => (map[t.id] ?? []).map((weekday) => ({ weekday, track: t, ...(canBeAway(t) && (t.awayDays ?? []).includes(weekday) ? { away: true } : {}) })))
     .sort((a, b) => a.weekday - b.weekday || SESSION_ORDER.indexOf(a.track.type) - SESSION_ORDER.indexOf(b.track.type));
 }

@@ -1,6 +1,6 @@
 /* Shared pieces of the Tracks step: track icons and colours, the row summary, the +/− stepper and the phase bar. */
 import React from "react";
-import { Dumbbell, Flame, HeartPulse, Minus, Plus, StretchHorizontal } from "lucide-react";
+import { Dumbbell, Flame, HeartPulse, Minus, Plus, StretchHorizontal, Sunrise } from "lucide-react";
 import { PhaseDraft, TrainingTrack, TrainingTrackType, UserProfile } from "../../types";
 import { dayList } from "../../planning/weeks";
 import { hasOwnDays } from "../../planning/schedule";
@@ -11,14 +11,16 @@ export const ICON: Record<TrainingTrackType, React.ComponentType<{ className?: s
   "Stamina & Cardio": Flame,
   "Injury Rehab & Mobility": HeartPulse,
   "Stretching & Flexibility": StretchHorizontal,
+  "Session Warm-up": Sunrise,
 };
 export const KIND: Record<TrainingTrackType, string> = {
   "Strength & Conditioning": "s",
   "Stamina & Cardio": "c",
   "Injury Rehab & Mobility": "m",
   "Stretching & Flexibility": "f",
+  "Session Warm-up": "w",
 };
-export const iconClass = (t: TrainingTrack) => `ip-pl-track-ic is-${KIND[t.type] === "f" ? "m" : KIND[t.type]}`;
+export const iconClass = (t: TrainingTrack) => `ip-pl-track-ic is-${KIND[t.type] ?? "s"}`;
 
 export type Update = (fn: (p: UserProfile) => UserProfile, affectsRoutine?: boolean) => void;
 
@@ -26,7 +28,7 @@ export type Update = (fn: (p: UserProfile) => UserProfile, affectsRoutine?: bool
 export function summary(t: TrainingTrack, days: number[]) {
   if (!t.enabled) return "Off — not in your week";
   if (!hasOwnDays(t)) return `${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} every session`;
-  return days.length ? `${days.length} day${days.length === 1 ? "" : "s"}: ${dayList(days)}${t.alsoEverySession && t.type !== "Strength & Conditioning" && t.type !== "Injury Rehab & Mobility" ? ` · ${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} on other days` : ""}${t.awayDays?.length ? ` · no gym ${dayList(t.awayDays.filter((d) => days.includes(d)))}` : ""}` : "No days picked yet";
+  return days.length ? `${days.length} day${days.length === 1 ? "" : "s"}: ${dayList(days)}${t.alsoEverySession && t.type !== "Strength & Conditioning" ? ` · ${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} on other days` : ""}${t.awayDays?.length ? ` · no gym ${dayList(t.awayDays.filter((d) => days.includes(d)))}` : ""}` : "No days picked yet";
 }
 
 /** A bar of the 12 weeks, one coloured segment per phase. */

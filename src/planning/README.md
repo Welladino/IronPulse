@@ -14,6 +14,7 @@ Everything between "here's who I am" and "here's this week's routine". Uses `cat
 | `rotation.ts` | The weekly rotation: each slot gets a different movement each week. |
 | `coverage.ts` | Muscle focus, weekly sets per muscle, targets and gaps. |
 | `rationale.ts` | Why the plan looks the way it does, and what a swap changes, each tied to a glossary term. |
+| `rehab.ts` | Rehab moves per joint (range, strength, control) for active injuries and limited movement checks, added to the AI's list with a brief on how to progress them. |
 | `testDays.ts` | Movement checks and test days (strength, fitness, weigh-in). No AI calls. |
 | `weeks.ts` | What's on each week and day: the week's routine, day numbers, dates, moved days, resets. |
 

@@ -18,7 +18,7 @@ export interface CoachInput {
     quarterPlan?: QuarterPlanConfig | null;
     currentRoutine?: RoutineDay[];
     recentWorkouts?: LoggedWorkout[];
-    /** Build, appetite, body measurements and limited movement. */
+    /** Build, body measurements and limited movement. */
     athleteNotes?: string[];
     /** The built plan: today, this week's sessions by day and date, and all 12 weeks (ai/coachPlan.ts). */
     planText?: string;

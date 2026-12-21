@@ -73,6 +73,14 @@ describe("rehab placement in the prompt", () => {
     assert.ok(rules.some((r) => r.startsWith("No rehab or mobility warm-up drills")));
     assert.ok(!rules.some((r) => r.startsWith("No rehab, mobility or stretching finisher")));
   });
+  it("a session warm-up is built per day, is part of every session and never has its own days", () => {
+    const warm = track({ name: "Session warm-up", type: "Session Warm-up", scheduleMode: "dedicated_days", days: [1], addonWhen: "warmup", addonMinutes: 10 });
+    assert.ok(isAddon(warm));
+    assert.ok(weeklySessions([strength, warm]).every((s) => s.track.name === "Strength"));
+    const rules = placementRules([strength, { ...warm, scheduleMode: "daily_addon" }]);
+    assert.ok(rules.some((r) => r.includes("SESSION WARM-UP") && r.includes("ramp-up sets")));
+    assert.ok(!rules.some((r) => r.startsWith("At most 2 general warm-up drills")));
+  });
 });
 
 describe("checking the AI's routine", () => {
@@ -145,10 +153,10 @@ describe("checking the AI's routine", () => {
     assert.deepEqual(fixes, []);
   });
 
-  it("keeps a no-gym day free of gym equipment and bikes, but not a gym day or a day with lifting", () => {
+  it("keeps a no-gym day free of gym equipment and bikes, even on a lifting day, but not a gym day", () => {
     const cardio = track({ name: "Cardio", type: "Stamina & Cardio", days: [0, 3, 5], awayDays: [0, 5] });
     const sessions = weeklySessions([strength, cardio]);
-    assert.deepEqual(sessions.filter((s) => s.track.name === "Cardio").map((s) => [s.weekday, !!s.away]), [[0, false], [3, false], [5, true]], "Monday is a lifting day, Thursday is set to the gym");
+    assert.deepEqual(sessions.filter((s) => s.track.name === "Cardio").map((s) => [s.weekday, !!s.away]), [[0, true], [3, false], [5, true]], "Monday is a lifting day but set to no gym (e.g. stretching before bed), Thursday is set to the gym");
     const item = (id: string, equipment: string) => ({ id, name: id, equipment, primaryMuscles: [], secondaryMuscles: [], instructions: [], category: "cardio", images: [], level: "beginner" }) as ExerciseDBItem;
     const exerciseMap = new Map([["rower", item("rower", "machine")], ["run", item("Trail_Running_Walking", "body only")], ["bike", item("Bicycling", "other")]]);
     const fixes: string[] = [];
@@ -169,6 +177,12 @@ describe("checking the AI's routine", () => {
     const out = checkDays([mon, wed], rules({ sessions, addons: [stretching] }), fixes);
     assert.deepEqual(out.find((d) => d.id === "m")!.exercises.map((e) => e.exerciseId), ["bench"], "Monday has its own stretching session");
     assert.deepEqual(out.find((d) => d.id === "w")!.exercises.map((e) => e.exerciseId), ["row", "s2"], "Wednesday gets the stretching finisher");
+  });
+
+  it("lets a rehab track with its own days also be the warm-up of the other sessions, but never a strength track", () => {
+    const rehab = track({ name: "Rehab", type: "Injury Rehab & Mobility", days: [1, 3], alsoEverySession: true, addonWhen: "warmup", addonMinutes: 10 });
+    assert.ok(isAddon(rehab));
+    assert.ok(!isAddon(track({ days: [0], alsoEverySession: true })));
   });
 
   it("gives a second day on a shared weekday to the session still free", () => {

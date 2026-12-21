@@ -16,6 +16,7 @@ export type FitnessGoal =
   | "Stamina & Cardio"
   | "Flexibility & Mobility"
   | "Core Stability"
+  | "Stabiliser work"
   | "Injury Rehab";
 
 export type InjurySeverity = "Mild" | "Moderate" | "Severe";
@@ -56,7 +57,9 @@ export type TrainingTrackType =
   | "Strength & Conditioning"
   | "Stretching & Flexibility"
   | "Stamina & Cardio"
-  | "Injury Rehab & Mobility";
+  | "Injury Rehab & Mobility"
+  /** A short warm-up in every session, built by the AI from that day's lifts. Never has its own days. */
+  | "Session Warm-up";
 
 type TrackScheduleMode = "dedicated_days" | "daily_addon";
 
@@ -79,10 +82,10 @@ export interface TrainingTrack {
   /** For every-session tracks, and own-days tracks with alsoEverySession: before or after the main work, and for how long. */
   addonWhen?: "warmup" | "finisher";
   addonMinutes?: number;
-  /** A cardio or stretching track with its own days that is also a warm-up or finisher in the other sessions (not on its own days). */
+  /** A cardio, stretching or rehab track with its own days that is also a warm-up or finisher in the other sessions (not on its own days). */
   alsoEverySession?: boolean;
   /** Which of its own days a cardio, stretching or rehab track does away from the gym: bodyweight, bands, running or skipping.
-   *  Ignored on days with a lifting session, which are at the gym. */
+   *  The athlete chooses, lifting days included: a stretching session can be at home before bed. */
   awayDays?: number[];
 }
 
@@ -396,7 +399,7 @@ export interface UserProfile {
   chatHistory: ChatMessage[];
   /** Imported from an Apple Health export. */
   health?: HealthData;
-  /** Optional body measurements, build and appetite, from the Profile step. */
+  /** Optional body measurements and build, from the Profile step. */
   body?: BodyProfile;
   /** Results of each test day, oldest first. */
   testDays?: TestDayRecord[];
@@ -413,7 +416,7 @@ export interface MuscleFocus {
   emphasis: MuscleEmphasis;
   /** Muscles to give extra work, by id from catalogue/muscles.ts (e.g. "glute-med", "rotator-cuff"). */
   muscles: string[];
-  /** A little work each week for the small muscles that steady the joints. On by default. */
+  /** A little work each week for the small muscles that steady the joints. Follows the "Stabiliser work" goal (focusOf). */
   stability: boolean;
 }
 
@@ -440,10 +443,6 @@ export interface BodyProfile {
   entries: BodyEntry[];
   /** Limb lengths compared with the torso: they change which lifts suit you. */
   build?: { thighs?: Lever; arms?: Lever; torso?: Lever };
-  appetite?: {
-    gain?: "easily" | "average" | "hard";
-    hunger?: "low" | "average" | "high";
-  };
 }
 
 /* ---------- Test days ---------- */

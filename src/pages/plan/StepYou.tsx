@@ -117,7 +117,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
         title={editingId ? `Edit ${area || "injury"}` : "Add an injury"}
         footer={<><Button variant="ghost" onClick={closeAdd}>Cancel</Button><Button variant="primary" icon={editingId ? undefined : Plus} disabled={!area.trim()} onClick={saveInjury}>{editingId ? "Save" : "Add injury"}</Button></>}
       >
-        <p className="ip-modal-lede">The routine steers away from movements that load it, and adds prehab warm-ups. You can switch it off later without deleting it.</p>
+        <p className="ip-modal-lede">The routine steers away from movements that load it, and adds rehab moves for that joint: range first, then strength, then balance. You can switch it off later without deleting it.</p>
         <Select<string>
           block
           label="Quick pick"
@@ -140,6 +140,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           placeholder="e.g. Sprained it playing football a year ago. It still feels tight going down stairs and on deep squats, but walking is fine."
           onChange={setDetails}
         />
+        <p className="ip-pl-hint">IronPulse suggests exercises. It doesn't diagnose or treat injuries. If a physio gave you exercises, follow theirs first and add what they told you above.</p>
       </Modal>
     </>
   );

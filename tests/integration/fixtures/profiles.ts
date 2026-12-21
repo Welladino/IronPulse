@@ -5,7 +5,7 @@ import { syncPhases } from "../../../src/planning/phases";
 import { withTrackDays } from "../../../src/planning/schedule";
 import { FitnessGoal, UserProfile } from "../../../src/types";
 
-const ALL_GOALS: FitnessGoal[] = ["Hypertrophy", "Strength", "Fat Loss", "Stamina & Cardio", "Flexibility & Mobility", "Core Stability", "Injury Rehab"];
+const ALL_GOALS: FitnessGoal[] = ["Hypertrophy", "Strength", "Fat Loss", "Stamina & Cardio", "Flexibility & Mobility", "Core Stability", "Stabiliser work", "Injury Rehab"];
 
 function build(name: string, goals: FitnessGoal[], injuries: UserProfile["injuries"] = []): UserProfile {
   const p = createBlankProfile(name, 30, goals);

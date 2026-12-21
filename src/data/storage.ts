@@ -170,7 +170,7 @@ export function createBlankProfile(
 
 const LEGACY_DIET_KEYS = new Set(["dietaryPreference", "foodLogs", "savedDietPlan", "weightKg", "heightCm", "biologicalSex"]);
 
-const TRACK_TYPES: TrainingTrack["type"][] = ["Strength & Conditioning", "Stretching & Flexibility", "Stamina & Cardio", "Injury Rehab & Mobility"];
+const TRACK_TYPES: TrainingTrack["type"][] = ["Strength & Conditioning", "Stretching & Flexibility", "Stamina & Cardio", "Injury Rehab & Mobility", "Session Warm-up"];
 
 /** A saved track of a kind that no longer exists (the Yoga track, dropped 21 Dec 2026) loads as a Stretching track,
  *  keeping its name and days, so the Plan page never meets a track type it doesn't know. */

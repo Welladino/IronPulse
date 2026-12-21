@@ -59,6 +59,7 @@ const STARTER_GOALS: FitnessGoal[] = [
   "Stamina & Cardio",
   "Flexibility & Mobility",
   "Core Stability",
+  "Stabiliser work",
   "Injury Rehab",
 ];
 

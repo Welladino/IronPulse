@@ -21,7 +21,7 @@ interface RoutineTrack {
   alsoEverySession?: boolean;
 }
 
-const PREP_TYPES = ["Injury Rehab & Mobility", "Stretching & Flexibility"];
+const PREP_TYPES = ["Injury Rehab & Mobility", "Stretching & Flexibility", "Session Warm-up"];
 
 /** The week's sessions as a rule: which days to build, and how sessions that share a weekday work. */
 export function sessionsText(sessions: { weekday: number; track: string; away?: boolean }[], weekdays: number[]): string {
@@ -39,6 +39,7 @@ Avoid training the same muscles hard on back-to-back days.`;
 export function trackStyleText(t: Pick<RoutineTrack, "type" | "splitStyles" | "styles">): string {
   if (t.type === "Strength & Conditioning") return `Splits: ${(t.splitStyles || []).join(", ") || "N/A"}`;
   if (t.type === "Injury Rehab & Mobility") return "Style: built around the athlete's injuries and movement limits";
+  if (t.type === "Session Warm-up") return "Style: built for each day's lifts";
   return `Style: ${(t.styles || []).join(", ") || "N/A"}`;
 }
 
@@ -58,6 +59,10 @@ export function placementRules(tracks: RoutineTrack[]): string[] {
     const where = t.addonWhen === "finisher" ? "finisher" : "warmup";
     const mins = t.addonMinutes ?? 10;
     const size = `about ${mins} minutes, so ${Math.max(1, Math.round(mins / 4))} to ${Math.max(1, Math.ceil(mins / 3))} movements, each with "track": "${t.name}"`;
+    if (t.type === "Session Warm-up") {
+      rules.push(`Track "${t.name}" is the SESSION WARM-UP: the "warmup" section of every session, ${size}. Build it for THAT day, not one warm-up for all: 1 short pulse raiser (easy cardio or a skipping or jumping drill), then mobility and activation for the joints and muscles the day's main lifts use (for example ankles, hips and glutes before squats; shoulders, upper back and rotator cuff before pressing). On a day that loads an injured joint, include 1 or 2 of that joint's rehab moves. In the notes of the day's first main lift, say to do 2 or 3 lighter ramp-up sets before the working sets.`);
+      continue;
+    }
     rules.push(own(t)
       ? `Track "${t.name}" has its own sessions${t.days?.length ? ` (${t.days.map((d) => WD[d]).join(", ")})` : ""}, AND goes in the "${where}" section of every OTHER track's session on the other weekdays: ${size}. Sessions of other tracks on its own weekdays don't get it.`
       : `Track "${t.name}" goes ONLY in the "${where}" section of every session: ${size}.`);
@@ -85,8 +90,10 @@ export interface RoutineInput {
   tracks?: RoutineTrack[];
   targetPhaseSplit?: string;
   extraInstructions?: string;
-  /** Build, appetite, body measurements and limited movement from the body check and test days. */
+  /** Build, body measurements and limited movement from the body check and test days. */
   athleteNotes?: string[];
+  /** Joints that need rehab work and the stages to cover, from planning/rehab.ts, e.g. "ankle (Right ankle, moderate): range, then strength, then control". */
+  rehab?: string[];
   /** Recent training, from training/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
   trainingHistory?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean; weeklySets?: { priority: number; main: number; maintain: number } }[];
@@ -237,6 +244,7 @@ export function routinePrompt(input: RoutineInput): AiRequest {
     targetPhaseSplit = "",
     extraInstructions = "",
     athleteNotes = [],
+    rehab = [],
     trainingHistory = [],
     phasePlan = [],
     trainingWeekdays = [],
@@ -326,7 +334,8 @@ ${focusText(muscleFocus)}
    - Count sets from every track (strength, cardio, rehab, stretching) when judging how much a muscle gets. Don't add a strength exercise for work another track already covers that week.
    - Never put the same exercise twice in one day (for example in the warm-up and again in the main part).
    - Don't train the same main muscles hard on back-to-back days. Keep hard intervals, jumps and sprints off the day before a heavy squat or deadlift day.
-   - Rehab and stability work supports the lifts: put a muscle's stability work on a day it isn't already tired, or in the warm-up of the day it is trained.
+   - Rehab and stability work supports the lifts: put a muscle's stability work on a day it isn't already tired, or in the warm-up of the day it is trained.${rehab.length ? `
+   - REHAB FOR HURT OR STIFF JOINTS: ${rehab.join("; ")}. The list has moves for each stage. Put them in the rehab track's sessions, and in the warm-up (a rehab warm-up or the session warm-up, where the athlete set one) on days that load that joint, 2 to 4 per session. Progress through the phases: range first, then strength, then balance and control; landing and hops only in later phases. Never load a joint past what its severity allows, and follow anything the athlete wrote about it.` : ""}
 8. WEEKLY ROTATION: every exercise you place is a slot. The app swaps in a different movement of the same pattern (and the same muscle for isolation work and stretches) each week, so the athlete never repeats the same session two weeks running. So:
    - Choose each phase's exercises as its FIRST week. Don't vary exercises between days to create variety yourself; the rotation does that.
    - Put each day's main lifts first in its "main" section. The first two big compound lifts of a day become its main lifts.
