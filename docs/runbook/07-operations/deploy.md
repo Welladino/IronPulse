@@ -24,6 +24,21 @@ A failing test stops the deploy, and the live site stays on the last good versio
 
 No environment variables or secrets are needed.
 
+## Preview builds (test a branch before merging)
+
+Every push to a branch other than `main` gets a **preview**: a copy of the site at its own address, while the live site stays as it is. Settings are on the Worker's **Settings → Build**, **Previews Base** tab:
+
+| Setting | Value |
+|---|---|
+| Builds for Preview branches | On |
+| Build command | `npm run build` (`npm test && npm run build` would match production) |
+| Preview command | `npx wrangler preview` (open beta in Wrangler 4.176) |
+
+- **Where to find it:** the Worker's **Deployments** tab, with the environment switched from **Production** to **Previews** in the breadcrumb at the top. The build log there has the address.
+- **Addresses:** `*-ironpulse.ironpulse-b51.workers.dev` (Settings → Domains → Preview). A branch gets `<branch>-ironpulse.ironpulse-b51.workers.dev`, e.g. `training-intelligence-ironpulse.ironpulse-b51.workers.dev`; use the exact one from the build log. Anyone with the address can open it.
+- **Its own feedback database:** `wrangler preview` refuses to run without a `previews` block in `wrangler.jsonc`, so previews don't touch production. Previews use `ironpulse-feedback-preview` (created 21 Dec 2026); the worker makes its table on first use.
+- **Signing in on a preview:** your sheet's script only signs in to the live address (`APP_ORIGIN` in `Code.gs`). Add the preview address to the `ALLOWED_ORIGIN` script property in *your* sheet's Apps Script (**Project Settings → Script properties**), comma-separated with any others, no trailing slash. Other users' sheets are unaffected.
+
 ## Setting it up from scratch
 
 Cloudflare's dashboard; the Cloudflare tools Claude has can't reach this account.
@@ -52,7 +67,7 @@ npm test
 
 - **Theme script hash:** if you edit the inline script in `index.html`, update its `sha256-…` in `public/_headers`. The build and `npm test` both check this.
 - **A new outside host:** if the app starts fetching from or loading images from a new address, add it to the CSP in `public/_headers`, or the browser blocks it.
-- **The feedback database ID:** `wrangler.jsonc` must hold the real `database_id` of `ironpulse-feedback`, or `wrangler deploy` fails.
+- **The feedback database ID:** `wrangler.jsonc` must hold the real `database_id` of `ironpulse-feedback`, or `wrangler deploy` fails. Preview builds need the `previews` block with `ironpulse-feedback-preview`'s ID, or `wrangler preview` fails.
 
 ## Feedback (D1)
 
