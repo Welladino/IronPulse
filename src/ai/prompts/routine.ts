@@ -94,6 +94,12 @@ export interface RoutineInput {
   athleteNotes?: string[];
   /** Joints that need rehab work and the stages to cover, from planning/rehab.ts, e.g. "ankle (Right ankle, moderate): range, then strength, then control". */
   rehab?: string[];
+  /** Build only these phases (indices into phasePlan); the others are context. Leave out for every phase. */
+  buildPhases?: number[];
+  /** Build one session of one phase only (a day rebuild). */
+  onlyDay?: { phase: number; weekday: number; track?: string };
+  /** Days already built, one line each: phase 1 when building later phases, the rest of the week for a day rebuild. */
+  builtContext?: string[];
   /** Recent training, from training/trainingSummary.ts: sessions, missed days, joints, main lifts, test days. */
   trainingHistory?: string[];
   phasePlan?: { name: string; startWeek: number; endWeek: number; splitName?: string; focus?: string; light?: boolean; weeklySets?: { priority: number; main: number; maintain: number } }[];
@@ -245,6 +251,9 @@ export function routinePrompt(input: RoutineInput): AiRequest {
     extraInstructions = "",
     athleteNotes = [],
     rehab = [],
+    buildPhases,
+    onlyDay,
+    builtContext = [],
     trainingHistory = [],
     phasePlan = [],
     trainingWeekdays = [],
@@ -292,7 +301,19 @@ ${sessionsText(weeklySessions, weekdayList)}`
   const stretchingTrack = enabledTracks.some((t) => t.type === "Stretching & Flexibility");
   const effectiveDaysFinal = weeklySessions.length || weekdayList.length || effectiveDays;
 
-  const prompt = `Design a full 12-week (1-quarter) periodized training program with ${effectiveDaysFinal} weekly training days combining ALL active Training Tracks below into one unified weekly routine.
+  const only = (buildPhases ?? []).filter((i) => plannedPhases[i]);
+  const partial = plannedPhases.length > 0 && (!!onlyDay || (only.length > 0 && only.length < plannedPhases.length));
+  const phaseRef = (i: number) => `"${plannedPhases[i].name}" (startWeek ${plannedPhases[i].startWeek}, endWeek ${plannedPhases[i].endWeek})`;
+  const returnRule = onlyDay && plannedPhases[onlyDay.phase]
+    ? `Return exactly 1 phase, ${phaseRef(onlyDay.phase)}, with exactly 1 day: "weekday": ${onlyDay.weekday} (${WD[onlyDay.weekday]})${onlyDay.track ? `, "track": "${onlyDay.track}"` : ""}. Only this one session is being rebuilt; the athlete keeps the rest of the week (listed under ALREADY BUILT).`
+    : partial
+      ? `Return ONLY ${only.length === 1 ? "this phase" : "these phases"}: ${only.map(phaseRef).join(", ")}, each with its own "days" for every weekly session. The other phases are listed for context only; they are built separately.`
+      : "";
+  const contextText = builtContext.length
+    ? `\nALREADY BUILT (keep the plan consistent with these; ${onlyDay ? "don't clash with them: avoid the same main lifts and hard work on the same muscles the day before or after" : "carry the main lifts on into this phase and progress them, changing the split as planned"}):\n${builtContext.slice(0, 20).map((l) => `- ${l.slice(0, 300)}`).join("\n")}\n`
+    : "";
+
+  const prompt = `${partial ? "Build PART of" : "Design"} a full 12-week (1-quarter) periodized training program with ${effectiveDaysFinal} weekly training days combining ALL active Training Tracks below into one unified weekly routine.
 
 ATHLETE PROFILE:
 - Age: ${age} years old (factor joint recovery, warm-up thoroughness, and axial/plyometric load safety appropriate for age ${age})
@@ -316,7 +337,7 @@ ${m.includes("drop") ? "- Drop Sets & Finishers: Note a controlled drop set on t
 ${m.includes("hiit") ? "- HIIT & Zone 2 Cardio: Include Stamina & Cardio intervals or aerobic finishers with clear work:rest cues." : ""}
 
 PROGRAM STRUCTURE REQUIREMENTS:
-1. ${plannedPhases.length ? `Return exactly ${plannedPhases.length} phases, one per planned phase above and in the same order, each with its own "days".` : `Define 4 sequential phases covering Weeks 1 through 12 (startWeek/endWeek contiguous 1..12, e.g. 1-3, 4-7, 8-10, 11-12 deload). Include "splitName" for each phase and its own "days" showing how the split evolves.`}
+1. ${returnRule || (plannedPhases.length ? `Return exactly ${plannedPhases.length} phases, one per planned phase above and in the same order, each with its own "days".` : `Define 4 sequential phases covering Weeks 1 through 12 (startWeek/endWeek contiguous 1..12, e.g. 1-3, 4-7, 8-10, 11-12 deload). Include "splitName" for each phase and its own "days" showing how the split evolves.`)}
 2. Allocate the ${effectiveDaysFinal} weekly days cleanly across the dedicated-day tracks (and weave daily_addon tracks into warm-ups or finishers). Name each day clearly with its track focus (e.g., "Day 1: Upper Strength & Prehab", "Day 4: Stretching & PNF", "Day 5: Stamina & Core").
 3. Pick EVERY exercise from the Exercise Catalog below. Put its number in "exerciseId" and its exact name in "exerciseName". Never invent exercises. The catalog is already filtered for this athlete's equipment, level and injuries, and grouped by movement pattern. Build each session mostly from "staple" movements, and use the others for variety. Use each section's block for "block". For movements marked "timed", give "targetReps" as a time, e.g. "45s" or "10 min", never a rep count.
 4. Order exercises in each day logically using "block":
@@ -341,6 +362,7 @@ ${focusText(muscleFocus)}
    - Put each day's main lifts first in its "main" section. The first two big compound lifts of a day become its main lifts.
    - Keep "notes" short (at most 15 words) and about the slot (tempo, effort, a cue), since the exact movement changes. Leave notes out when there is nothing to add.
 
+${contextText}
 EXERCISE CATALOG (${catalogue.length} movements; format: number | name | muscles it trains directly | equipment | staple and/or timed, under a heading per movement pattern):
 ${catalogueText(catalogue)}`;
 

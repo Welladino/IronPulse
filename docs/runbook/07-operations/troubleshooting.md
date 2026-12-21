@@ -30,7 +30,7 @@ The sheet's Access tab lists sign-ins and refused requests, newest first, with t
 | "The AI's answer was cut off or malformed" | The app couldn't parse the JSON. With an old script (32,768 limit) this was the token limit; the script didn't report it. | Update the script. Run `npm run test:ai:routine` to see `finishReason`. |
 | `ai-empty` | Gemini returned no text. Its stop reason is in the message. | Rephrase, or check the saved reply in an AI test. |
 | `too-large` | The request was over 400,000 characters. | Shouldn't happen in normal use; look at what the prompt is sending. |
-| Routine build takes minutes | Normal: a whole plan takes 1–3 minutes. | The wait screen says so. Keep the tab open. |
+| Routine build takes minutes | Normal: a whole plan takes about 1–2 minutes (two waves of AI calls); one day under a minute. | The wait screen says so. Keep the tab open. |
 
 ## Sync and data
 

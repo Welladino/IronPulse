@@ -8,7 +8,7 @@ import { ExerciseDBItem, PlanSubTab, RoutineDay, SessionExercise, UserProfile } 
 import { uid, getPhaseForWeek, createDefaultTrainingTracks } from "../../data/storage";
 import { STEP_ORDER, StepId, StepState, hasRoutine, patchSetup, planSetup, stepStates } from "../../planning/steps";
 import { blankDays, keepHandEdits, nextMonday, plannedFromExercise, routineForWeek, weekdaysFor, weeksWithOwnRoutine } from "../../planning/weeks";
-import { requestRoutine, requestTestPlan, withTestPlan } from "../../planning/request";
+import { dayLines, requestRoutine, requestTestPlan, requestWholeRoutine, withTestPlan } from "../../planning/request";
 import { syncPhases } from "../../planning/phases";
 import { trainingWeekdays } from "../../planning/schedule";
 import { Button, InfoFacts, InfoSection, PageInfo, Tag, useToast } from "../../components/ui";
@@ -160,13 +160,25 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       const phase = weekFor ? getPhaseForWeek(sqp, weekFor) : null;
       const phaseIndexOf = (id: string | null | undefined) => Math.max(0, sqp.phases.findIndex((ph) => ph.id === id));
       const baseForDay = days;
+      const target = scope === "day" ? baseForDay[req!.dayIdx] : undefined;
+      // A day with a known session is rebuilt on its own; without one, the phase is built and the day taken from it.
+      const oneDay = target && target.weekday !== undefined;
       const extra = [
         req?.notes?.trim(),
-        scope === "day" ? `Only day ${req!.dayIdx + 1} ("${baseForDay[req!.dayIdx]?.dayName}", focus ${baseForDay[req!.dayIdx]?.focus || "any"}) is being replaced; keep the same number of days.` : "",
+        scope === "day" && !oneDay ? `Only day ${req!.dayIdx + 1} ("${target?.dayName}", focus ${target?.focus || "any"}) is being replaced; keep the same number of days.` : "",
         phase ? `This is for ${scope === "week" ? `week ${req!.week}` : `weeks ${req!.month * 4 + 1}-${req!.month * 4 + 4}`} (${phase.name}: ${phase.focus}).` : "",
         scope === "day" && phaseId ? `The day belongs to ${sqp.phases[phaseIndexOf(phaseId)]?.name} (${sqp.phases[phaseIndexOf(phaseId)]?.splitName}).` : "",
       ].filter(Boolean).join(" ");
-      const built = await requestRoutine(synced, exercises, exerciseMap, { targetPhaseSplit: phase?.splitName ?? "", extraInstructions: extra });
+      // Only what is being rebuilt is asked for: one day, the phases a week or month falls in, or the whole plan in two waves.
+      const weeksFor = scope === "week" ? [req!.week] : scope === "month" ? [1, 2, 3, 4].map((k) => req!.month * 4 + k).filter((w) => w >= qp.currentWeek) : [];
+      const phasesFor = weeksFor.length ? [...new Set(weeksFor.map((w) => phaseIndexOf(getPhaseForWeek(sqp, w)?.id)))] : [phaseIndexOf(phase?.id)];
+      const built = scope === "whole"
+        ? await requestWholeRoutine(synced, exercises, exerciseMap, { extraInstructions: extra })
+        : scope === "day"
+          ? await requestRoutine(synced, exercises, exerciseMap, oneDay
+            ? { extraInstructions: extra, day: { phase: phaseIndexOf(phaseId), weekday: target!.weekday!, track: target!.track }, context: dayLines(baseForDay.filter((_, n) => n !== req!.dayIdx)) }
+            : { extraInstructions: extra, phases: [phaseIndexOf(phaseId)] })
+          : await requestRoutine(synced, exercises, exerciseMap, { targetPhaseSplit: phase?.splitName ?? "", extraInstructions: extra, phases: phasesFor });
       const keep = req?.keep ?? false;
       const daysForPhase = (i: number) => built.phaseDays[i] ?? built.phaseDays[built.phaseDays.length - 1] ?? [];
       const all = built.phaseDays.flat();
@@ -204,8 +216,9 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         if (sqp.testing?.enabled) requestTestPlan(synced).then((d) => onUpdateProfile((p) => withTestPlan(p, d))).catch(() => undefined);
       } else if (scope === "day") {
         const i = req!.dayIdx;
-        const list = daysForPhase(phaseIndexOf(phaseId));
-        const fresh = list[i] ?? list[0];
+        const list = built.phaseDays[phaseIndexOf(phaseId)] ?? [];
+        const fresh = oneDay ? list[0] : list[i] ?? list[0];
+        if (!fresh) throw new Error("The AI didn't return the day. Your routine has not changed.");
         setDays((cur) => cur.map((d, n) => (n === i ? { ...d, dayName: fresh.dayName, focus: fresh.focus, exercises: keep ? keepHandEdits([d], [fresh])[0].exercises : fresh.exercises } : d)));
         setDayIdx(i);
       } else {

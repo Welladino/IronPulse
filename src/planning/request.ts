@@ -21,7 +21,25 @@ import { hasOwnDays, isAddon, trackDays, trainingWeekdays, weeklySessions } from
 
 /* ---------- AI ---------- */
 
-type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string; fixes: string[] };
+export type BuiltRoutine = { phaseDays: RoutineDay[][]; title?: string; summary?: string; fixes: string[] };
+
+/** What to build: every phase (the default), some phases by index, or one session of one phase. `context` lists days
+ *  already built, one line each, so the AI keeps the plan consistent (phase 1's lifts, the rest of the week). */
+export interface RoutineScope {
+  phases?: number[];
+  day?: { phase: number; weekday: number; track?: string };
+  context?: string[];
+}
+
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** One line per day for the AI: weekday, track and its movements, main ones first. */
+export function dayLines(days: RoutineDay[], label = ""): string[] {
+  return days.map((d) => {
+    const names = [...d.exercises].sort((a, b) => Number((a.section ?? "main") !== "main") - Number((b.section ?? "main") !== "main")).map((e) => e.exerciseName);
+    return `${label ? `${label}, ` : ""}${d.weekday !== undefined ? WD[d.weekday] : "?"} ${d.track ?? ""} "${d.dayName}": ${names.slice(0, 10).join(", ")}`.replace(/\s+/g, " ");
+  });
+}
 
 /** What the routine has to respect, from the athlete's tracks and equipment (planning/check.ts). */
 export function routineRules(p: UserProfile, exerciseMap: Map<string, ExerciseDBItem>): RoutineRules {
@@ -69,7 +87,7 @@ export async function requestRoutine(
   p: UserProfile,
   exercises: ExerciseDBItem[],
   exerciseMap: Map<string, ExerciseDBItem>,
-  opts: { targetPhaseSplit?: string; extraInstructions?: string } = {},
+  opts: { targetPhaseSplit?: string; extraInstructions?: string } & RoutineScope = {},
 ): Promise<BuiltRoutine> {
   // Their equipment, level and injuries, a set number per movement family, staples first (planning/pick.ts).
   const since = new Date(Date.now() - 84 * 86400000).toISOString().slice(0, 10);
@@ -123,6 +141,9 @@ export async function requestRoutine(
     extraInstructions: opts.extraInstructions ?? "",
     athleteNotes: athleteNotes(p),
     rehab: rehabBrief(needs),
+    buildPhases: opts.day ? [opts.day.phase] : opts.phases,
+    onlyDay: opts.day,
+    builtContext: opts.context,
     trainingHistory: trainingSummary(p),
     muscleFocus: {
       emphasis: focus.emphasis,
@@ -167,17 +188,50 @@ export async function requestRoutine(
     }),
   }));
 
-  const rawPhases = alignPhases(phases, data.phases as unknown as RawPhase[]);
+  // Only the phases asked for are built and checked; the others come back empty for the caller to fill.
+  const wanted = opts.day ? [opts.day.phase] : opts.phases ?? phases.map((_, i) => i);
+  const subset = wanted.map((i) => phases[i]);
+  const rawPhases = alignPhases(subset, data.phases as unknown as RawPhase[]);
   let rawDays = rawPhases.map((ph) => toDays(Array.isArray(ph.days) ? ph.days.filter((d) => typeof d.dayName === "string") : []));
   if (!rawDays.some((d) => d.length) && data.days.length) rawDays = [toDays(data.days as unknown as RawDay[])];
   // Fix what doesn't match their setup: weekdays, equipment, where rehab and stretching go (planning/check.ts).
-  const rules = { ...routineRules(p, exerciseMap), allowedIds: new Set(candidateExercises.map((e) => e.id)) };
-  const checked = checkRoutine(rawDays, rules, phases.map((ph) => ph.name));
-  const problems = routineProblems(checked.phaseDays, rules, phases.map((ph) => ph.name), rawDays);
+  const all = routineRules(p, exerciseMap);
+  const day = opts.day;
+  const rules = {
+    ...all,
+    // One day: only its session is expected.
+    sessions: day ? all.sessions.filter((s) => s.weekday === day.weekday && (!day.track || s.track?.name === day.track)) : all.sessions,
+    allowedIds: new Set(candidateExercises.map((e) => e.id)),
+  };
+  if (day) rawDays = rawDays.map((ds) => ds.slice(0, 1).map((d) => ({ ...d, weekday: day.weekday, track: day.track ?? d.track })));
+  const names = subset.map((ph) => ph.name);
+  const checked = checkRoutine(rawDays, rules, names);
+  const problems = routineProblems(checked.phaseDays, rules, names, rawDays);
   if (problems.length) throw new Error(`The AI routine did not match your setup: ${problems.slice(0, 3).join("; ")}. Your previous routine has not changed.`);
   // Each movement the AI picked becomes a slot, so the weekly rotation can change it (planning/rotation.ts).
-  const phaseDays = checked.phaseDays.map((d) => withSlots(d, exerciseMap));
+  const phaseDays: RoutineDay[][] = phases.map(() => []);
+  wanted.forEach((i, k) => { phaseDays[i] = withSlots(checked.phaseDays[k], exerciseMap); });
   return { phaseDays, title: data.quarterTitle, summary: data.routineSummary, fixes: checked.fixes };
+}
+
+/**
+ * The whole plan in two waves, so no single answer is long enough to be cut off: phase 1 first, then the other phases
+ * at the same time, each shown phase 1's days so the main lifts carry on. A phase that fails is tried once more.
+ */
+export async function requestWholeRoutine(
+  p: UserProfile,
+  exercises: ExerciseDBItem[],
+  exerciseMap: Map<string, ExerciseDBItem>,
+  opts: { extraInstructions?: string } = {},
+): Promise<BuiltRoutine> {
+  const n = p.quarterPlan.phases.length;
+  if (n <= 1) return requestRoutine(p, exercises, exerciseMap, opts);
+  const first = await requestRoutine(p, exercises, exerciseMap, { ...opts, phases: [0] });
+  const context = dayLines(first.phaseDays[0], p.quarterPlan.phases[0].name);
+  const one = (i: number) => requestRoutine(p, exercises, exerciseMap, { ...opts, phases: [i], context });
+  const rest = await Promise.all(Array.from({ length: n - 1 }, (_, k) => one(k + 1).catch(() => one(k + 1))));
+  const phaseDays = first.phaseDays.map((d, i) => (i === 0 ? d : rest[i - 1].phaseDays[i]));
+  return { phaseDays, title: first.title, summary: first.summary, fixes: [first, ...rest].flatMap((b) => b.fixes) };
 }
 
 /** Ask the AI to plan the 12 weeks from a description. */

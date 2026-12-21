@@ -40,6 +40,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | 2026-12-20 | [Exercise education: reasons and checked sources](notes/2026-12-20_exercise-education_note.md) | exercise-education |
 | 2026-12-20 | [Muscle focus, finer muscles and coverage](notes/2026-12-20_muscle-focus_note.md) | muscle-focus |
 | 2026-12-20 | [Planner fixes: splits, rehab placement, test days, routine check](notes/2026-12-20_planner-fixes_note.md) | planner-fixes |
+| 2026-12-21 | [Routine built in waves; rebuilds ask only for their part](notes/2026-12-21_routine-in-waves_note.md) | routine-in-waves |
 | 2026-12-21 | [Code layout: src grouped by what each part does](notes/2026-12-21_code-layout_note.md) | code-layout |
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
 | 2026-12-18 | [Blog: bullets and AI wording](notes/2026-12-18_blog-ai-wording_note.md) | blog-ai-wording |

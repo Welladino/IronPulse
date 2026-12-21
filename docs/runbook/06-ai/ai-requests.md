@@ -18,7 +18,7 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 
 | Feature | Client function | Prompt | Answer |
 |---|---|---|---|
-| Build or rebuild the routine | `aiGenerateRoutine` (via `requestRoutine` in `planning/request.ts`) | `prompts/routine.ts` | JSON: phases → days → exercises, with a schema |
+| Build or rebuild the routine | `aiGenerateRoutine` (via `requestRoutine`, or `requestWholeRoutine` for the whole plan in two waves, in `planning/request.ts`) | `prompts/routine.ts` | JSON: phases → days → exercises, with a schema |
 | Suggest 12-week phases | `aiPlanProgression` | `prompts/progression.ts` | JSON |
 | Swap an exercise | `aiSwapExercise` | `prompts/swap.ts` | JSON |
 | Log a workout in words | `aiParseLog` | `prompts/parseLog.ts` | JSON |
