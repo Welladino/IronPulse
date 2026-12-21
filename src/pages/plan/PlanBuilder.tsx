@@ -1,4 +1,5 @@
 /* The Plan page: overview and section editors. Styles: ./Plan.css. */
+import { focusOf } from "../../planning/coverage";
 import { DEFAULT_TESTING } from "../../planning/testDays";
 import { useEffect, useMemo, useState } from "react";
 import { PlanHero, PlanTile } from "./PlanHome";
@@ -480,6 +481,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         isOpen={libraryOpen || picker !== null}
         exercises={exercises}
         userEquipment={profile.equipment}
+        focus={focusOf(profile)}
         onClose={() => { setLibraryOpen(false); setPicker(null); }}
         onSelect={onPick}
         onOpenDemo={onOpenDemo}

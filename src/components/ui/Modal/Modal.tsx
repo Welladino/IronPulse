@@ -7,7 +7,7 @@ import { IconButton } from "../Button/Button";
 import { cx } from "../utils";
 import { lockScroll } from "../scrollLock";
 
-export type ModalSize = "sm" | "md" | "lg" | "xl";
+export type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
 
 /** Open modals, newest last, so Esc closes only the one on top (e.g. Form demo over Swap). */
 const openStack: string[] = [];
@@ -15,7 +15,8 @@ const openStack: string[] = [];
 /**
  * Centred pop-up page over a dimmed backdrop; a bottom sheet on phones.
  * Sizes: sm 420px (confirmations), md 560px (pickers like Add exercise),
- * lg 800px (reading, like About this page), xl 1100px (wide tables or two columns).
+ * lg 800px (reading, like About this page), xl 1100px (wide tables or two columns), full: nearly the whole screen
+ * (the exercise Library: filters beside a table).
  */
 export function Modal({
   open,

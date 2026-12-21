@@ -812,6 +812,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         isOpen={!!librarySwap}
         exercises={exercises}
         userEquipment={profile.equipment}
+        focus={focusOf(profile)}
         onClose={() => setLibrarySwap(null)}
         onSelect={(item) => {
           if (librarySwap) updateSession((sess) => swapExercise(sess, librarySwap, item, profile.goals));
@@ -826,6 +827,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         isOpen={pickerOpen}
         exercises={exercises}
         userEquipment={profile.equipment}
+        focus={focusOf(profile)}
         onClose={() => setPickerOpen(false)}
         onSelect={(item) => { handleAddExerciseToSession(item); setLogOpen(true); }}
         targetLabel="this session"

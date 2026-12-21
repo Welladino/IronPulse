@@ -10,6 +10,7 @@
 .ip-modal-md { max-width: 560px; }
 .ip-modal-lg { max-width: 800px; }
 .ip-modal-xl { max-width: 1100px; }
+.ip-modal-full { max-width: none; height: calc(100dvh - var(--space-6) * 2); max-height: none; }
 .ip-modal-grab { display: none; }
 .ip-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-4) var(--space-8); border-bottom: 1px solid var(--line); }
 .ip-modal-head > div { display: grid; gap: var(--space-2); min-width: 0; }
@@ -138,3 +139,52 @@
 .ip-set-phone .ip-modal-lede { max-width: 40ch; margin: 0; }
 .ip-set-phone-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .ip-set-phone .ip-set-note { max-width: 40ch; margin: 0; }
+
+/* The exercise Library (ExercisePickerModal): filters in a column on the left, the movements in a table. */
+.ip-lib .ip-modal-body { padding: 0; overflow: hidden; display: block; }
+.ip-lib-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: 100%; min-height: 0; }
+.ip-lib-filters { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5) var(--space-5) var(--space-8) var(--space-8); border-right: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; }
+.ip-lib-main { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-8) var(--space-8) var(--space-6); display: grid; align-content: start; gap: var(--space-4); }
+.ip-lib-group { display: grid; gap: var(--space-2); }
+.ip-lib-sec { border-bottom: 1px solid var(--line); padding-bottom: var(--space-3); }
+.ip-lib-sec > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; cursor: pointer; }
+.ip-lib-sec > summary::-webkit-details-marker { display: none; }
+.ip-lib-sec > summary::after { content: ""; width: 8px; height: 8px; margin-left: 4px; border-right: 2px solid var(--ink-faint); border-bottom: 2px solid var(--ink-faint); transform: rotate(45deg) translateY(-2px); transition: transform .15s; flex: none; }
+.ip-lib-sec[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.ip-lib-sec > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.ip-lib-val { margin-left: auto; font-size: 13px; color: var(--ink); font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.ip-lib-sec .ip-lib-opts { margin-top: var(--space-1); }
+.ip-lib-h { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+.ip-lib-sub { margin-top: var(--space-2); padding-left: 10px; font-size: 12px; font-weight: 700; color: var(--ink-faint); }
+.ip-lib-opts { display: grid; gap: 2px; }
+.ip-lib-opt { display: grid; gap: 1px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ip-lib-opt small { font-size: 11px; color: var(--ink-faint); line-height: 1.35; }
+.ip-lib-opt:hover { background: var(--surface-2); color: var(--ink); }
+.ip-lib-opt-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ip-lib-tag { font-size: 10px !important; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--volt-ink) !important; background: var(--volt-soft); border-radius: var(--radius-pill); padding: 1px 7px; }
+.ip-lib-phonebar { display: none; }
+.ip-lib-sheet { display: grid; gap: var(--space-2); padding: 0 var(--space-5); }
+.ip-lib-opt.is-on { background: var(--volt-soft); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--volt-edge); }
+.ip-lib-opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ip-lib-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ip-lib-table thead th { position: sticky; top: 0; z-index: 1; background: var(--card); padding: var(--space-4) var(--space-3) var(--space-3); border-bottom: 1px solid var(--line-strong); text-align: left; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); white-space: nowrap; }
+.ip-lib-table td { padding: var(--space-3); border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--ink-muted); }
+.ip-lib-table tbody tr:hover td { background: var(--surface-2); }
+.ip-lib-pic { width: 56px; padding-left: 0 !important; }
+.ip-lib-name b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.ip-lib-faint { color: var(--ink-faint) !important; font-size: 13px; }
+.ip-lib-narrow { display: none; font-size: 13px; color: var(--ink-faint); }
+.ip-lib-act { white-space: nowrap; text-align: right; padding-right: 0 !important; }
+.ip-lib-act > * + * { margin-left: var(--space-2); }
+@media (max-width: 1100px) { .ip-lib-table th:nth-child(4), .ip-lib-table td:nth-child(4) { display: none; } }
+@media (max-width: 767px) {
+  .ip-modal-full { height: 92dvh; }
+  .ip-lib .ip-modal-body { overflow-y: auto; }
+  .ip-lib-layout { display: block; height: auto; }
+  .ip-lib-phonebar { display: flex; gap: var(--space-2); align-items: center; position: sticky; top: 0; z-index: 2; padding: var(--space-3) var(--space-5); background: var(--card); border-bottom: 1px solid var(--line); }
+  .ip-lib-phonebar > :first-child { flex: 1; min-width: 0; }
+  .ip-lib-phonebar > .ip-btn { flex: none; }
+  .ip-lib-main { overflow: visible; padding: 0 var(--space-5) var(--space-8); }
+  .ip-lib-wide, .ip-lib-table thead { display: none; }
+  .ip-lib-narrow { display: block; }
+}
