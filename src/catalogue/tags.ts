@@ -243,7 +243,7 @@ const cache = new Map<string, ExerciseTags>();
 
 /** The tags for one movement, worked out once and kept. */
 export function exerciseTags(ex: ExerciseDBItem): ExerciseTags {
-  if (ex.training) return { family: ex.training.family, muscle: (ex.primaryMuscles[0] || "other").toLowerCase(), tier: "staple", joints: ex.training.joints, measure: ex.training.measure, role: "accessory" };
+  if (ex.training) return { family: ex.training.family, muscle: (ex.primaryMuscles[0] || "other").toLowerCase(), tier: "staple", joints: ex.training.joints, measure: ex.training.measure, role: roleOf(ex, ex.training.family) };
   const hit = cache.get(ex.id);
   if (hit) return hit;
   const family = familyOf(ex);

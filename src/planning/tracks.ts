@@ -86,7 +86,7 @@ export const TRACK_PRESETS: { type: TrainingTrackType; label: string; blurb: str
     defaults: {
       name: "Mobility", type: "Injury Rehab & Mobility", enabled: true, scheduleMode: "daily_addon", daysPerWeek: 1,
       goals: ["Injury Rehab", "Core Stability"], splitStyles: ["Mobility & Rehab Focus"],
-      trainingMethods: ["Slow Eccentric & Isometric", "PNF Stretching (Contract-Relax)"], notes: "",
+      trainingMethods: ["Slow Eccentric & Isometric"], notes: "",
     },
   },
   {
@@ -106,7 +106,8 @@ const METHODS_BY_TYPE: Record<TrainingTrackType, TrainingMethod[]> = {
   "Strength & Conditioning": ["Traditional Straight Sets", "Slow Eccentric & Isometric", "Supersets & Circuits", "Drop Sets & Finishers", "Plyometrics & Power"],
   "Stamina & Cardio": ["HIIT & Zone 2 Cardio", "Supersets & Circuits", "Plyometrics & Power"],
   "Stretching & Flexibility": ["PNF Stretching (Contract-Relax)", "Slow Eccentric & Isometric"],
-  "Injury Rehab & Mobility": ["Slow Eccentric & Isometric", "PNF Stretching (Contract-Relax)"],
+  // Rehab strengthens the area (tempo, isometric holds, light progressive sets); PNF belongs to the Stretching track.
+  "Injury Rehab & Mobility": ["Slow Eccentric & Isometric", "Traditional Straight Sets"],
 };
 export const methodOptionsFor = (type: TrainingTrackType) => METHOD_OPTIONS.filter((o) => METHODS_BY_TYPE[type].includes(o.value));
 

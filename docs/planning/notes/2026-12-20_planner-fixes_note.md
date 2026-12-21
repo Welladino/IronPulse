@@ -173,3 +173,13 @@ Decision in the [mobility and yoga tracks brief](../research/2026-12-21_mobility
 - **Content.** Guide article "Flexibility vs. mobility" (title and recovery-day line), blog posts (AI plan, exercise library, no server), README credits, and runbook pages updated. "Toe Yoga" in the stabiliser movements is a foot drill and stays.
 - **Checks:** typecheck clean, build OK, `npm test` 284 pass (new: new profiles start with a Stretching track and no yoga; CSP drops the yoga hosts). AI tests not run: the routine prompt changed, so they are due. Not checked in the browser.
 
+### Follow-up: band mobility and stretching moves (21 Dec)
+From the [mobility and yoga tracks brief](../research/2026-12-21_mobility-and-yoga-tracks_research.md), which found band mobility thin.
+- **10 new movements of our own** at the end of `public/catalogue/exercises-v2.json` (now 920): Band Shoulder Pass-Through, Band Face Pull, Band Y-T-W Raise, Banded Lying Hamstring Stretch, Banded Half-Kneeling Hip Flexor Stretch, Banded Lat Stretch, Banded Ankle Mobilisation, Half-Kneeling Band Thoracic Rotation, Band Good Morning Stretch (a hold, not the loaded lift already in the library), Banded Hip Rock-Back. Written steps, no pictures, equipment `bands`, beginner.
+- Already in the library, so not added: Band Pull Apart, a cable Face Pull, the loaded Band Good Morning. The face pull and Y-T-W raise are shoulder prehab (family isolation), not stretches, so a Stretching session won't use them; rehab warm-ups and strength days can.
+- **Role fix.** Our own movements were always tagged "accessory". `exerciseTags` now works out their role from the family as for library movements, so mobility, stretch and foam-rolling moves are "prep" (warm-up and cool-down work).
+- **Checks:** a new test (`tests/unit/catalogue/bandMobility.test.ts`) checks the 8 mobility and stretch moves are prep, need no gym, and are offered for a flexibility goal with bands. Typecheck, build and tests pass. AI tests not run.
+
+### Follow-up: Rehab methods (21 Dec)
+The Rehab ("Mobility") and Stretching tracks offered the same methods, tempo work and PNF. Rehab now offers **tempo work and straight sets** (strengthening the injured area: slow lowering, isometric holds, light progressive sets), and its default is tempo work. PNF stays with Stretching, where it belongs. A rehab track saved with PNF drops it (`methodsOf`). Test: `tests/unit/planning/trackMethods.test.ts`.
+

@@ -61,4 +61,4 @@
 ## Decision (21 Dec 2026)
 - **Drop yoga for now.** The user chose option 3: no Yoga track, and no yoga poses offered. Effort goes into mobility, stretching and PNF instead, with the band mobility moves from this brief.
 - Built the same day: the Yoga track is now a Stretching track (no conversion of saved yoga data, as there are no users yet), and the yoga catalogue, steps and levels are removed. The catalogue snapshot is in git history; the steps and levels were never committed, so they are gone. See the planner-fixes note, "yoga removed".
-
+- Band mobility moves built 21 Dec: 10 of our own added to the catalogue (see the planner-fixes note, "band mobility and stretching moves").

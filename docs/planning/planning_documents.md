@@ -28,7 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
-| 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching; band mobility moves still to add |
+| 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching, 10 band mobility moves added |
 | 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |
 | 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
 | 2026-12-17 | [Owner check at sign-in](research/2026-12-17_owner-check-signin_research.md) | Fix built (clearer refusal page, `OWNER_EMAIL` pin) |

@@ -16,6 +16,6 @@ Every movement the app knows, and the facts it works out about each one. Depends
 One file holds everything: `public/catalogue/exercises-v2.json`, one movement per line.
 
 - Gym movements: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense), 887 entries, first in the file.
-- Our own movements (stabiliser and band work): 23 entries at the end, ids starting `ip_`, written by IronPulse. Never rename or reuse an id: workout history points to them.
+- Our own movements (stabiliser work, band mobility and band stretches): 33 entries at the end, ids starting `ip_`, written by IronPulse. Never rename or reuse an id: workout history points to them.
 
 Refresh the free-exercise-db part with `npm run catalogue:update` (`scripts/update-catalogue.ts`). Details: `docs/runbook/04-features/exercise-catalogue.md`.

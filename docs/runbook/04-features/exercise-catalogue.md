@@ -1,6 +1,6 @@
 # Exercise catalogue
 
-The whole catalogue is one file, `public/catalogue/exercises-v2.json`: 887 free-exercise-db movements followed by 23 of our own (ids starting `ip_`), one movement per line. There is no database or new service. The app fetches it from the site's own origin (`loadExerciseDatabase` in `src/catalogue/load.ts`). If that fails it uses the upstream free-exercise-db list plus our movements from the last cached copy, and offline the last cached copy. Original IDs are preserved for existing plans and workout history.
+The whole catalogue is one file, `public/catalogue/exercises-v2.json`: 887 free-exercise-db movements followed by 33 of our own (ids starting `ip_`: 23 stabiliser movements and 10 band mobility and stretching moves, added 21 Dec 2026), one movement per line. There is no database or new service. The app fetches it from the site's own origin (`loadExerciseDatabase` in `src/catalogue/load.ts`). If that fails it uses the upstream free-exercise-db list plus our movements from the last cached copy, and offline the last cached copy. Original IDs are preserved for existing plans and workout history.
 
 ## Sources and media
 

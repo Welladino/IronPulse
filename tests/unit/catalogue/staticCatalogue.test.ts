@@ -17,7 +17,7 @@ describe("bundled exercise catalogue", () => {
     assert.deepEqual(gym.map(e => e.id).sort(), old.map(e => e.id).sort());
     assert.equal(new Set(all.map(e => e.id)).size, all.length);
     assert.equal(gym.length, 887);
-    assert.equal(ours.length, 23);
+    assert.equal(ours.length, 33);
     assert.ok(ours.every(e => e.images.length === 0 && e.instructions.length && e.training));
     for (const m of STABILITY_MUSCLES) assert.ok(all.some(e => muscleUse(e).direct.includes(m)), m);
   });
@@ -36,17 +36,17 @@ describe("bundled exercise catalogue", () => {
     };
     try {
       const first = await loadExerciseDatabase();
-      assert.equal(first.exercises.length, 910);
+      assert.equal(first.exercises.length, 920);
       assert.equal(first.fromCache, false);
       assert.deepEqual(calls, [CATALOGUE_URL]);
       calls.length = 0;
       mode = "backup";
-      assert.equal((await loadExerciseDatabase()).exercises.length, 910);
+      assert.equal((await loadExerciseDatabase()).exercises.length, 920);
       assert.ok(calls.includes(EXERCISE_DB_URL));
       mode = "offline";
       const offline = await loadExerciseDatabase();
       assert.equal(offline.fromCache, true);
-      assert.equal(offline.exercises.length, 910);
+      assert.equal(offline.exercises.length, 920);
     } finally {
       globalThis.fetch = originalFetch;
       localStorage.clear();
