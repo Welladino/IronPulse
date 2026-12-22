@@ -17,5 +17,6 @@ Everything between "here's who I am" and "here's this week's routine". Uses `cat
 | `rehab.ts` | Rehab moves per joint (range, strength, control) for active injuries and limited movement checks, added to the AI's list with a brief on how to progress them. |
 | `testDays.ts` | Movement checks and test days (strength, fitness, weigh-in). No AI calls. |
 | `weeks.ts` | What's on each week and day: the week's routine, day numbers, dates, moved days, resets. |
+| `weekChange.ts` | Changing one week from the Workout page: move, swap, push back or skip a day (a day's sessions move together), and the recovery check on the new order. |
 
 The order things happen in: `tracks` → `schedule` → `phases` → `pick` → `request` (AI) → `check` → `rotation` → `weeks`.

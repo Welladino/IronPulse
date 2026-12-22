@@ -20,6 +20,7 @@ import { Button, Callout, Chip, InfoFacts, InfoSection, Modal, PageInfo, Paginat
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./panels";
 import { WEEKDAYS, dayInWeek, isoDate } from "../../planning/weeks";
 import { MoveSessionModal } from "./MoveSessionModal";
+import { dayGroup, hardMuscles } from "../../planning/weekChange";
 import { DayPreviewPanel, dayRecovery } from "./preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../../training/readiness";
 import { RestTimer, SessionList, SetLogger } from "./session";
@@ -270,6 +271,15 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     });
   };
 
+  /** Skip a day this week: the sessions on the same day that aren't done go with it (e.g. its stretching). */
+  const skipDay = (day: RoutineDay) => {
+    const at = schedule[day.id];
+    const next = { ...schedule };
+    for (const id of typeof at === "number" ? dayGroup(schedule, doneIds, at) : [day.id]) next[id] = "skip";
+    next[day.id] = "skip";
+    applyMove(next, `${stripDayPrefix(day.dayName)} skipped this week`);
+  };
+
   // An in-progress session's day is picked by default; otherwise the day that's up next.
   const sessionDayId = session ? session.dayId ?? "free" : null;
   const pickedId =
@@ -320,14 +330,14 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                   if (typeof at === "number" && dayInWeek(first, at) < dayInWeek(first, today)) {
                     return (
                       <>
-                        <Button size="sm" icon={SkipForward} onClick={() => applyMove({ ...schedule, [pickedDay.id]: "skip" }, `${name} skipped this week`)}>Skip</Button>
+                        <Button size="sm" icon={SkipForward} onClick={() => skipDay(pickedDay)}>Skip</Button>
                         <Button size="sm" icon={CalendarClock} onClick={() => setMoveOpen(true)}>Do it later</Button>
                       </>
                     );
                   }
                   return (
                     <>
-                      <Button size="sm" icon={SkipForward} onClick={() => applyMove({ ...schedule, [pickedDay.id]: "skip" }, `${name} skipped this week`)}>Skip</Button>
+                      <Button size="sm" icon={SkipForward} onClick={() => skipDay(pickedDay)}>Skip</Button>
                       <Button size="sm" icon={CalendarClock} onClick={() => setMoveOpen(true)}>{at === today ? "Can't train today?" : "Move"}</Button>
                     </>
                   );
@@ -497,6 +507,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             today={today}
             first={first}
             doneIds={doneIds}
+            hardMuscles={(d) => hardMuscles(d, exerciseMap)}
             onApply={applyMove}
             onShorter={pickedDay && !pickedDay.exercises.some((e) => e.testId) ? () => {
               setMoveOpen(false);

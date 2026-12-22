@@ -1,23 +1,27 @@
-/* "Can't train today?": move a session within this week, push the week back, or skip it. Styles: ../Plan/Plan.css (.ip-mv-*). */
+/* "Can't train today?": move a day within this week, swap it with another day, push the week back, or skip it.
+ * The logic is in planning/weekChange.ts. Styles: ../plan/Plan.css (.ip-mv-*). Mockup:
+ * docs/planning/research/mockups/2026-12-22_move-and-swap-sessions.html */
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Timer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Timer } from "lucide-react";
 import { RoutineDay } from "../../types";
-import { MoveOption, WEEKDAYS, applyMove, dayInWeek, weekOrder } from "../../planning/weeks";
+import { WEEKDAYS, dayInWeek, shortDayName, weekOrder } from "../../planning/weeks";
+import { WeekAction, WeekSchedule, changeWeek, checkWeek, dayGroup } from "../../planning/weekChange";
 import { Button, Modal } from "../../components/ui";
 import { cx } from "../../components/ui/utils";
 
-type Schedule = Record<string, number | "skip">;
+/** "Strength & Conditioning — Push Strength" → the part after the track; "Stretching — Chest" keeps "Stretching". */
+const trackOf = (name: string) => {
+  const plain = name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*·\s*/i, "").trim();
+  const parts = plain.split(/\s+[—–]\s+/);
+  return parts.length > 1 ? parts[0] : plain;
+};
 
-const short = (name: string) => name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").trim() || name;
-
-type Choice = MoveOption | "today";
-
-export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, dayId, today: todayWd, first = 0, doneIds, onApply, onShorter, startWith }: {
+export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, dayId, today: todayWd, first = 0, doneIds, hardMuscles, onApply, onShorter }: {
   open: boolean;
   onClose: () => void;
   /** This week's days and where each lands. */
   days: RoutineDay[];
-  schedule: Schedule;
+  schedule: WeekSchedule;
   dayId: string | null;
   /** Today, 0 = Monday … 6 = Sunday. */
   today: number;
@@ -25,156 +29,162 @@ export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, da
   first?: number;
   /** Days already trained this week; they stay put. */
   doneIds: Set<string>;
-  onApply: (next: Schedule, message: string) => void;
+  /** The big muscles a day trains hard (planning/weekChange.ts hardMuscles), for the recovery check. */
+  hardMuscles: (day: RoutineDay) => string[];
+  onApply: (next: WeekSchedule, message: string) => void;
   onShorter?: () => void;
-  /** Which choice is picked when it opens. */
-  startWith?: Choice;
 }) {
   // Worked out in days from the week's first day (0–6), so a Friday-to-Thursday week reads Fri … Thu, and
   // turned back into weekdays when applied.
   const L = weekOrder(first).map((wd) => WEEKDAYS[wd]);
-  const schedule = useMemo<Schedule>(() => Object.fromEntries(Object.entries(scheduleWd).map(([k, v]) => [k, v === "skip" ? v : dayInWeek(first, v)])), [scheduleWd, first]);
-  const toWeekdays = (s: Schedule): Schedule => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "skip" ? v : (first + v) % 7]));
+  const schedule = useMemo<WeekSchedule>(() => Object.fromEntries(Object.entries(scheduleWd).map(([k, v]) => [k, v === "skip" ? v : dayInWeek(first, v)])), [scheduleWd, first]);
+  const toWeekdays = (s: WeekSchedule): WeekSchedule => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v === "skip" ? v : (first + v) % 7]));
   const today = dayInWeek(first, todayWd);
   const day = days.find((d) => d.id === dayId) ?? null;
   const at = day ? schedule[day.id] : undefined;
+  const from = typeof at === "number" ? at : today;
   // A day earlier this week that wasn't trained: do it today or later, or skip it.
-  const missed = typeof at === "number" && at < today;
-  const from = typeof at === "number" ? (missed ? at : Math.max(today, at)) : today;
-  const isToday = !missed && from === today;
-  const name = day ? short(day.dayName) : "This session";
+  const missed = from < today;
+  const isToday = from === today;
+  const byId = useMemo(() => new Map(days.map((d) => [d.id, d])), [days]);
+  const muscles = useMemo(() => {
+    const cache = new Map<string, string[]>();
+    return (id: string) => {
+      if (!cache.has(id)) { const d = byId.get(id); cache.set(id, d ? hardMuscles(d) : []); }
+      return cache.get(id)!;
+    };
+  }, [byId, hardMuscles]);
 
-  const [option, setOption] = useState<Choice>("tomorrow");
-  const [to, setTo] = useState<number>(Math.min(6, from + 1));
+  // Days a move or swap can go to: today or later, not this day. A swap can't take a day that's already trained.
+  const canMoveTo = (p: number) => p >= today && p !== from;
+  const canSwapWith = (p: number) => canMoveTo(p) && !Object.keys(schedule).some((id) => schedule[id] === p && doneIds.has(id));
+  const firstTarget = (ok: (p: number) => boolean) => [missed ? today : from + 1, ...Array.from({ length: 7 }, (_, i) => i)].find((p) => p >= 0 && p < 7 && ok(p));
+
+  const [action, setAction] = useState<WeekAction>("move");
+  const [to, setTo] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!open) return;
-    setOption(startWith ?? (missed ? "today" : from < 6 ? "tomorrow" : "pick"));
-    setTo(missed ? Math.min(6, today + 1) : Math.min(6, from + 1));
-  }, [open, from, missed, today, startWith]);
+    const t = firstTarget(canMoveTo);
+    setAction(t === undefined ? "skip" : "move");
+    setTo(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, dayId]);
 
-  // Only sessions not yet trained move; done ones stay where they were.
-  const movable = useMemo(() => {
-    const out: Schedule = {};
-    for (const [id, wd] of Object.entries(schedule)) if (!doneIds.has(id)) out[id] = wd;
-    return out;
-  }, [schedule, doneIds]);
+  const pickAction = (a: WeekAction) => {
+    setAction(a);
+    if (a === "move" && (to === undefined || !canMoveTo(to))) setTo(firstTarget(canMoveTo));
+    if (a === "swap" && (to === undefined || !canSwapWith(to))) setTo(firstTarget(canSwapWith));
+  };
 
-  const after = useMemo<Schedule>(() => {
-    if (!day) return schedule;
-    const moved = option === "today"
-      ? applyMove({ ...movable, [day.id]: from }, day.id, from, "pick", today)
-      : applyMove({ ...movable, [day.id]: from }, day.id, from, option, to);
-    return { ...schedule, ...moved };
-  }, [day, schedule, movable, from, option, to]);
-
+  const after = useMemo(() => changeWeek(schedule, doneIds, from, action, to), [schedule, doneIds, from, action, to]);
   if (!day) return null;
 
-  const cellsFor = (s: Schedule) => L.map((_, w) => days.filter((d) => s[d.id] === w));
-  const before = cellsFor(schedule);
-  const afterCells = cellsFor(after);
-  const changed = (d: RoutineDay) => schedule[d.id] !== after[d.id];
+  const group = dayGroup(schedule, doneIds, from);
+  const ordered = (ids: string[]) => [...ids].sort((a, b) => muscles(b).length - muscles(a).length);
+  const mainId = ordered(group)[0] ?? day.id;
+  const name = shortDayName(byId.get(mainId)?.dayName ?? day.dayName);
+  const extras = ordered(group).slice(1).map((id) => trackOf(byId.get(id)!.dayName));
+  const nameOf = (id: string) => shortDayName(byId.get(id)?.dayName ?? "");
+  const check = checkWeek(schedule, after, muscles, nameOf, L);
 
-  const doubled = afterCells.findIndex((list) => list.length > 1);
-  const pushedOff = option === "push" && days.some((d) => !doneIds.has(d.id) && typeof schedule[d.id] === "number" && (schedule[d.id] as number) >= from && schedule[d.id] === 6);
-  const b2b = (() => {
-    for (let w = 0; w < 6; w++) {
-      const a = afterCells[w], b = afterCells[w + 1];
-      if (a.length && b.length && (a.some(changed) || b.some(changed))) return `${short(a[0].dayName)} and ${short(b[0].dayName)} end up back to back (${L[w]}–${L[w + 1]}).`;
-    }
-    return null;
-  })();
-  const warning = doubled >= 0
-    ? `Two sessions on ${L[doubled]}${pushedOff ? ` because the week runs out on ${L[6]}` : ""}. Fine if you have the time; otherwise pick a rest day.`
-    : b2b;
-
-  const nextName = (() => {
-    const later = days.filter((d) => d.id !== day.id && !doneIds.has(d.id) && typeof schedule[d.id] === "number" && (schedule[d.id] as number) > from)
-      .sort((a, b) => (schedule[a.id] as number) - (schedule[b.id] as number))[0];
-    return later ? `${short(later.dayName)} on ${L[schedule[later.id] as number]}` : null;
-  })();
-  const laterNames = days.filter((d) => !doneIds.has(d.id) && typeof schedule[d.id] === "number" && (schedule[d.id] as number) >= from).map((d) => short(d.dayName));
-
-  const opts: { id: Choice; title: string; text: string; disabled?: boolean }[] = missed ? [
-    { id: "today", title: "Do it today", text: `${name} moves to today${before[today].length ? `, alongside ${short(before[today][0].dayName)}` : ""}.` },
-    { id: "pick", title: "Pick another day", disabled: today >= 6, text: "Choose a day later this week." },
-    { id: "skip", title: "Skip it", text: `Counts as missed this week.${nextName ? ` Next up is ${nextName} as planned.` : ""}` },
-  ] : [
-    { id: "tomorrow", title: "Move it to tomorrow", disabled: from >= 6, text: from >= 6 ? `${L[6]} is the last day of the week. Pick another day or skip it.` : `${name} moves to ${L[from + 1]}${before[from + 1].length ? `, alongside ${short(before[from + 1][0].dayName)}` : ", which is a rest day"}. The rest of the week stays.` },
-    { id: "push", title: "Push the rest of the week back", disabled: from >= 6, text: `${laterNames.join(", ")} each move one day later.` },
-    { id: "pick", title: "Pick another day", text: "Choose any day left this week." },
-    { id: "skip", title: "Skip it", text: `Counts as missed this week.${nextName ? ` Next up is ${nextName} as planned.` : ""}` },
+  const anyMove = firstTarget(canMoveTo) !== undefined;
+  const anySwap = firstTarget(canSwapWith) !== undefined;
+  const actions: { id: WeekAction; title: string; text: string; disabled?: boolean }[] = [
+    { id: "move", title: missed ? "Do it later" : "Move it", text: "Tap a day", disabled: !anyMove },
+    { id: "swap", title: "Swap days", text: "Trade with another day", disabled: !anySwap },
+    { id: "push", title: "Push week back", text: "Everything after moves a day", disabled: from >= 6 || missed },
+    { id: "skip", title: "Skip it", text: "Counts as missed" },
   ];
+  const picking = action === "move" || action === "swap";
+  const target = to !== undefined ? L[to] : "";
+  const verb = {
+    move: to === today && missed ? "Do it today" : `Move to ${target}`,
+    swap: `Swap ${L[from]} and ${target}`,
+    push: "Push the week back",
+    skip: isToday ? "Skip today" : "Skip it",
+  }[action];
+  const swapName = to !== undefined ? ordered(dayGroup(schedule, doneIds, to)).map(nameOf)[0] : undefined;
+  const message = {
+    move: `${name} moved to ${to === today ? "today" : target}`,
+    swap: swapName ? `${name} and ${swapName} swapped` : `${name} moved to ${target}`,
+    push: "Rest of the week pushed back a day",
+    skip: `${name} skipped this week`,
+  }[action];
+  const ready = !picking || (to !== undefined && (action === "move" ? canMoveTo(to) : canSwapWith(to)));
 
-  const verb = { today: "Do it today", tomorrow: `Move to ${L[Math.min(6, from + 1)]}`, push: "Push the week back", pick: `Move to ${L[to]}`, skip: isToday ? "Skip today" : "Skip it" }[option];
-  const message = { today: `${name} moved to today`, tomorrow: `${name} moved to ${L[Math.min(6, from + 1)]}`, push: "Rest of the week pushed back a day", pick: `${name} moved to ${L[to]}`, skip: `${name} skipped this week` }[option];
-
-  const row = (label: string, cells: RoutineDay[][], mark: boolean) => (
-    <>
-      <span className="is-lab">{label}</span>
-      {cells.map((list, w) => (
-        <span
-          key={w}
-          className={cx("ip-mv-c", list.length > 0 && (list.every((d) => doneIds.has(d.id)) ? "is-done" : "is-s"), mark && list.some(changed) && "is-chg", w === today && "is-today")}
-        >
-          {list.map((d) => short(d.dayName)).join(" + ")}
+  /** One day of the week: its sessions, today/done/past, and in the "after" strip where moved sessions came from. */
+  const tile = (p: number, s: WeekSchedule, mode: "pick" | "after") => {
+    const ids = ordered(Object.keys(s).filter((id) => s[id] === p));
+    const done = ids.length > 0 && ids.every((id) => doneIds.has(id));
+    const moved = mode === "after" ? ids.filter((id) => s[id] !== schedule[id]) : [];
+    const pickable = mode === "pick" && (action === "move" ? canMoveTo(p) : canSwapWith(p));
+    const state = p === today ? "Today" : done ? "Done" : p < today ? "Past" : null;
+    const body = (
+      <>
+        <span className="ip-mv-wd">{L[p]}{state && <em className={cx(p === today && "is-today")}>{state}</em>}</span>
+        <span className="ip-mv-main">
+          {ids.length === 0 ? <b className="is-rest">Rest</b> : (
+            <>
+              <b>{nameOf(ids[0])}</b>
+              {ids.slice(1).map((id) => <span key={id} className="ip-mv-chip">+ {muscles(id).length ? nameOf(id) : trackOf(byId.get(id)!.dayName)}</span>)}
+            </>
+          )}
+          {moved.length > 0 && <span className="ip-mv-was">was {[...new Set(moved.map((id) => schedule[id] === "skip" ? "skipped" : L[schedule[id] as number]))].join(", ")}</span>}
         </span>
-      ))}
-    </>
-  );
+      </>
+    );
+    const cls = cx("ip-mv-t", ids.length === 0 && "is-rest", p < today && !done && "is-past", done && "is-done", p === today && "is-now",
+      mode === "pick" && p === from && "is-src", mode === "pick" && p === to && "is-target", moved.length > 0 && "is-chg");
+    return mode === "pick"
+      ? <button key={p} type="button" className={cls} disabled={!pickable} aria-pressed={p === to} onClick={() => setTo(p)}>{body}</button>
+      : <div key={p} className={cls}>{body}</div>;
+  };
+  const days7 = Array.from({ length: 7 }, (_, p) => p);
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       size="lg"
-      eyebrow={`${L[from]} · ${name}`}
-      title={missed ? `Missed ${L[from]}'s session?` : isToday ? "Can't train today?" : "Move this session"}
+      eyebrow={`${L[from]} · ${name}${extras.length ? ` + ${extras.join(", ")}` : ""}`}
+      title={missed ? `Missed ${L[from]}'s session?` : isToday ? "Can't train today?" : `Move ${L[from]}'s session`}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <span className="ip-pl-grow" />
-          <Button variant="primary" onClick={() => onApply(toWeekdays(after), message)}>{verb}</Button>
+          <Button variant="primary" disabled={!ready} onClick={() => onApply(toWeekdays(after), message)}>{verb}</Button>
         </>
       }
     >
       <p className="ip-modal-lede">Only this week changes. Your plan stays as it is.</p>
-      <div className="ip-mv-opts" role="radiogroup" aria-label="What to do with this session">
-        {opts.map((o) => (
-          <div key={o.id} className={cx("ip-mv-opt", o.disabled && "is-off")} aria-pressed={option === o.id}>
-            <button type="button" role="radio" aria-checked={option === o.id} disabled={o.disabled} onClick={() => setOption(o.id)}>
-              <span className="ip-pl-radio" />
-              <span><b>{o.title}</b><span>{o.text}</span></span>
-            </button>
-            {o.id === "pick" && option === "pick" && (
-              <div className="ip-pl-daypick" role="group" aria-label="Move to">
-                {L.map((w, i) => {
-                  const off = i < today || i === from || (missed && i === today);
-                  const there = before[i].filter((d) => d.id !== day.id);
-                  return (
-                    <button key={w} type="button" disabled={off} aria-pressed={to === i} onClick={() => setTo(i)}>
-                      {w}<small>{i < today ? "Past" : i === from ? (isToday ? "Today" : "Now") : missed && i === today ? "Today" : there.length ? short(there[0].dayName) : "Rest"}</small>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+      <div className="ip-mv-acts" role="radiogroup" aria-label="What to do with this session">
+        {actions.map((a) => (
+          <button key={a.id} type="button" role="radio" aria-checked={action === a.id} disabled={a.disabled} className="ip-mv-act" onClick={() => pickAction(a.id)}>
+            <b>{a.title}</b><span>{a.text}</span>
+          </button>
         ))}
       </div>
 
-      <div className="ip-pl-field">
-        <span className="ip-select-label">This week, before and after</span>
-        <div className="ip-mv-ba">
-          <span />
-          {L.map((w) => <span key={w} className="is-hd">{w}</span>)}
-          {row("Before", before, false)}
-          {row("After", afterCells, true)}
+      {picking && (
+        <div className="ip-pl-field">
+          <span className="ip-select-label">{action === "swap" ? `Swap ${L[from]} with…` : "Move it to…"}</span>
+          <div className="ip-mv-strip" role="group" aria-label={action === "swap" ? "Swap with" : "Move to"}>{days7.map((p) => tile(p, schedule, "pick"))}</div>
         </div>
+      )}
+
+      <div className="ip-pl-field">
+        <span className="ip-select-label">Your week after this</span>
+        <div className="ip-mv-strip">{days7.map((p) => tile(p, after, "after"))}</div>
       </div>
 
-      {warning && <div className="ip-pl-warnline"><AlertTriangle /><span>{warning}</span></div>}
+      {action !== "skip" && ready && (
+        <div className={cx("ip-mv-check", check.ok ? "is-ok" : "is-warn")} role="status">
+          {check.ok ? <CheckCircle2 aria-hidden /> : <AlertTriangle aria-hidden />}
+          <span>{check.text}</span>
+        </div>
+      )}
 
-      {isToday && onShorter && option !== "skip" && (
+      {isToday && onShorter && action !== "skip" && (
         <p className="ip-pl-hint" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <Timer style={{ width: 16, height: 16 }} aria-hidden />
           Only have 30 minutes?

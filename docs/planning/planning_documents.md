@@ -39,6 +39,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Note | Topic |
 |---|---|---|
+| 2026-12-22 | [Move and swap sessions](notes/2026-12-22_move-and-swap-sessions_note.md) | move-and-swap-sessions |
 | 2026-12-22 | [Watch shortcut: built, then dropped](notes/2026-12-22_watch-shortcut_note.md) | watch-shortcut |
 | 2026-12-20 | [Exercise education: reasons and checked sources](notes/2026-12-20_exercise-education_note.md) | exercise-education |
 | 2026-12-20 | [Muscle focus, finer muscles and coverage](notes/2026-12-20_muscle-focus_note.md) | muscle-focus |
