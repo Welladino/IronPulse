@@ -27,5 +27,6 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 
 | `APP_ORIGIN` is `https://ironpulse.ironpulse-b51.workers.dev` (was the Netlify address) | The site moved to Cloudflare; sign-in only returns to this address | 4 (unchanged; an older script still sends sessions to the Netlify address, so update it or add the new address to `ALLOWED_ORIGIN`) |
 | `OPENROUTER_MAX_TOKENS` (60,000) removed: OpenRouter calls use `MAX_OUTPUT_TOKENS` (100,000) like Gemini | Long plans with a lot of thinking aren't cut off at 60k | 4 (unchanged; older scripts keep the 60k cap) |
+| `watch` (shortcut key, one step per tap) and `watchkey`; Watch and WatchState tabs; `push_` keeps a just-finished Watch workout | The Watch shortcut ([watch-shortcut.md](../04-features/watch-shortcut.md)) | 5 (setup marks a version 4 script out of date; everything but the Watch shortcut still works with it) |
 
 Add a row here whenever `Code.gs` changes.

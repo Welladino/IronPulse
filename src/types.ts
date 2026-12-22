@@ -341,6 +341,44 @@ export interface LoggedWorkout {
   durationMinutes: number;
   totalVolume: number;
   exercises: SessionExercise[];
+  /** Logged with the Watch shortcut (apps-script/Code.gs, watchFinish_). */
+  source?: "watch";
+}
+
+/** One movement of a planned session, as the Watch shortcut needs it. sets: [weight, reps, seconds]. */
+export interface WatchPlanExercise {
+  id: string;
+  name: string;
+  block: LiftingBlock;
+  muscles: string[];
+  equipment: string | null;
+  rest: number;
+  change: number;
+  timed?: boolean;
+  sets: [number, number, number][];
+}
+
+/** A session the Watch shortcut can start: one training day on one date. */
+export interface WatchPlanSession {
+  /** dayId:week */
+  id: string;
+  dayId: string;
+  /** "D3" */
+  key: string;
+  name: string;
+  week: number;
+  /** YYYY-MM-DD, local */
+  date: string;
+  /** 0 = Monday */
+  weekday: number;
+  minutes: number;
+  ex: WatchPlanExercise[];
+}
+
+/** What the app saves in the profile for the Watch shortcut: the sessions still to do this week and next. */
+export interface WatchPlan {
+  v: 1;
+  sessions: WatchPlanSession[];
 }
 
 export interface ChatMessage {
@@ -409,6 +447,10 @@ export interface UserProfile {
   movement?: { date: string; results: Record<string, TestResult> };
   /** Which muscles get extra work, and whether to include stability work (planning/coverage.ts). */
   muscleFocus?: MuscleFocus;
+  /** The Watch shortcut is on: keep watchPlan up to date (training/watchPlan.ts). */
+  watchShortcut?: boolean;
+  /** The next sessions for the Watch shortcut, read by the user's script. */
+  watchPlan?: WatchPlan;
 }
 
 /** balanced: every area alike. upper / lower: more work for that half. custom: only the muscles picked. */

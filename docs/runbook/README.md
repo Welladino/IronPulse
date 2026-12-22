@@ -22,6 +22,7 @@ How IronPulse works and how to run, change, test and support it. Start with the 
 - [04-features/plan.md](04-features/plan.md)
 - [04-features/workout.md](04-features/workout.md)
 - [04-features/progress-and-apple-watch.md](04-features/progress-and-apple-watch.md)
+- [04-features/watch-shortcut.md](04-features/watch-shortcut.md)
 - [04-features/guide-and-glossary.md](04-features/guide-and-glossary.md)
 - [04-features/blog.md](04-features/blog.md)
 - [04-features/ai-coach-and-skills.md](04-features/ai-coach-and-skills.md)

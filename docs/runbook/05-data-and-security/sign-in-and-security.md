@@ -23,6 +23,7 @@ Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://sc
 - Every action except `ping` needs a valid session. The script checks the signature (in constant time) and the expiry. A made-up, edited, expired, oversized or other-sheet session is refused, and the refusal is logged (at most 60 an hour, so the sheet can't be flooded).
 - `ping` only says the script is IronPulse, its version, and whether a key is set, never the key.
 - Rate limits per hour: AI requests 60 (change with `AI_PER_HOUR`), sync 600.
+- The Watch shortcut can't sign in: it carries a separate **shortcut key** that allows only the `watch` steps, never sync or AI. See [watch-shortcut.md](../04-features/watch-shortcut.md#security).
 - Signing out forgets the session on the device. Changing `SESSION_SECRET` in Script Properties signs out every device at once.
 
 ## The Gemini key

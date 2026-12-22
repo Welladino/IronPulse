@@ -19,7 +19,8 @@
     "test:skills": "tsx tests/integration/skills.ts",
     "tags:report": "tsx tests/integration/tagsReport.ts",
     "muscles:report": "tsx tests/integration/musclesReport.ts",
-    "catalogue:update": "tsx scripts/update-catalogue.ts"
+    "catalogue:update": "tsx scripts/update-catalogue.ts",
+    "shortcut:build": "tsx scripts/watch-shortcut.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

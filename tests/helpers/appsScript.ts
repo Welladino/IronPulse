@@ -86,6 +86,10 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
       return fn("doGet")({ parameter: { mode: "signin", return: returnTo } }).html as string;
     },
     session: () => fn("makeSession_")() as string,
+    /** Replace one of the script's functions (for example its sheet storage) in the sandbox. */
+    set(name: string, value: unknown) {
+      sandbox[name] = value;
+    },
     /** Move the sandbox's clock forward. */
     advanceClock(ms: number) {
       vm.runInContext(`(function(){ var real = Date.now; Date.now = function(){ return real() + ${ms}; }; })()`, sandbox);
