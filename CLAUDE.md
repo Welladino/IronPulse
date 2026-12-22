@@ -39,6 +39,18 @@ A free gym coach web app. It plans 12 weeks of training, runs each session set b
 - Write UI copy in plain, short sentences.
 - Work on `main`. Commit only when asked.
 
+## Security: no script injection (XSS)
+
+The site holds a 12-hour session to each user's sheet, so any script that runs on the page can read and change their training data. Keep it impossible for outside text to become code.
+
+- **No raw HTML.** Never use `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function`. Text from the AI, the user's sheet, the catalogue or the address bar is shown as plain text. AI replies go through `RichText`, which builds React elements and never reads HTML; extend it rather than adding an HTML renderer or a Markdown library.
+- **Links and sources.** Build `href` and `src` from fixed addresses, with any text from data passed through `encodeURIComponent`. Never use a URL taken straight from AI, sheet or user text. External links get `target="_blank" rel="noopener noreferrer"`.
+- **Security headers stay strict** (`public/_headers`). No `'unsafe-inline'` or `'unsafe-eval'` in `script-src`, and no new hosts unless a feature needs them; say which host and why. The one inline script in `index.html` (the theme) is allowed by its sha256 hash: if you change that line, update the hash in the same commit.
+- **Packages.** Every package added runs with full access to the page. Before adding one, ask the user: say what it is for, check it's widely used and maintained, and prefer a few lines of our own code for small jobs. Never add a package that loads remote scripts at runtime. Keep `package-lock.json` committed so builds get the exact versions we checked, and don't raise versions without a reason.
+- **Secrets.** AI keys stay in the user's script (Script Properties), never in the browser, the sheet or the repo. Nothing secret in `VITE_` variables: they ship to every visitor.
+- **The script** (`apps-script/Code.gs`) trusts only signed sessions; keep every new action behind the session check, and add a test to `tests/security/` for it.
+- When reviewing or writing code, flag anything that breaks these rules, even if the user didn't ask.
+
 ## Planning in `docs/`
 
 Record what we look into and what we decide. Full rules: `docs/planning/planning_documents.md`.

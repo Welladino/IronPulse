@@ -1,0 +1,16 @@
+/* Privacy and terms pages: plain, readable, light and dark. No scripts. */
+:root { color-scheme: light dark; --bg: #f6f7f4; --ink: #121418; --muted: #4a515c; --line: #dde1e6; --accent: #4d6b00; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0a0b0d; --ink: #f2f4f0; --muted: #a7afbc; --line: #2a2e35; --accent: #d4ff3a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--ink); text-decoration: none; }
+.brand img { width: 32px; height: 32px; border-radius: 50%; }
+h1 { font-size: 32px; line-height: 1.15; margin: 24px 0 4px; }
+.date { color: var(--muted); margin: 0 0 28px; }
+h2 { font-size: 20px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+p, li { color: var(--ink); }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }

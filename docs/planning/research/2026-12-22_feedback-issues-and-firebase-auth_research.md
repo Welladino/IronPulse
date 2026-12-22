@@ -102,3 +102,23 @@
 3. Authentication → Settings → Authorized domains: add `ironpulse.ironpulse-b51.workers.dev` and `training-intelligence-ironpulse.ironpulse-b51.workers.dev`.
 4. Project settings → Your apps → Web → register an app, then copy `apiKey`, `authDomain` and `projectId`.
 5. Cloudflare: create the `ironpulse-accounts` D1 databases, and add the three build variables and the Worker variable.
+
+## Update: Google sign-in checked by the user's own script (supersedes the Firebase plan above)
+
+- **The real problem:** on a phone signed in to another Google account first, the script's sign-in page sees the wrong account and refuses. The fix it shows (private window, one account) is too much for most people. Remembering the script address (Firebase plus D1) doesn't help with this, so that plan is dropped.
+- **Decided:** a "Sign in with Google" button in the app (Google Identity Services, a Google Cloud project with an OAuth client only).
+  - Google's account chooser lets the user pick the sheet's owner account.
+  - The app sends Google's ID token to the user's own script. The script checks it with Google's tokeninfo endpoint (audience = IronPulse's client ID, verified email, not expired, email = the script's owner and `OWNER_EMAIL`), then gives the usual session.
+  - The old sign-in page stays as a fallback.
+- **Why Google Cloud directly, not Firebase:** a Firebase project is a Google Cloud project anyway, with more APIs, an unrestricted browser key and a service account to look after. A sign-in-only project has no billing, no keys and no extra APIs. The app stays smaller and the CSP tighter (`accounts.google.com` only).
+- **Limits:** none once the consent screen is published, with basic scopes only (no review, no logo). It's free. Token checks run in each user's script, not the project.
+- **Also needed:** a plain `public/privacy.html` for the consent screen, linked from Settings and the welcome page; a message to open the link in Safari or Chrome when it's opened inside an app's own browser.
+- **For existing users:** nothing breaks. Updating `Code.gs` once (bridge version 5) turns the button on; until then the app falls back to the old sign-in.
+- **Ruled out: the website writing to the sheet directly** (Sheets API with `drive.file`, no script). It would make updates automatic, but the AI key would have to live in the browser or the sheet. CLAUDE.md's security rules keep keys in the script, so this is out.
+- **Status:** waiting on the user to set up the Google Cloud project (consent screen, then an OAuth web client with the live site, the preview and `http://localhost:3000` as origins).
+
+## Progress
+
+- Google Cloud project `ironpulse-prod-1` (Production folder), Owner `gcp-deployment@welladino.com`. Only Logging, Service Management and Service Usage are on. Billing stays linked, by choice.
+- Consent screen: External, IronPulse. Publishing needs a privacy policy, terms and a logo, so those were added: `public/privacy.html`, `public/terms.html`, the logo `public/legal/logo.png` (120 px, from `docs/brand/ironpulse-logo.svg`, the top bar's mark). The pages are linked from the home page footer and Settings → Feedback. A logo may mean Google checks the brand before publishing.
+- OAuth web client ID: `1015530083915-ir4isksu5osricbodf7fqk55kemm5hsr.apps.googleusercontent.com` (public).

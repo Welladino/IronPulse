@@ -191,3 +191,7 @@
   .ip-lib-wide, .ip-lib-table thead { display: none; }
   .ip-lib-narrow { display: block; }
 }
+
+/* Settings: privacy and terms links under Feedback. */
+.ip-set-legal { margin: 10px 0 0; font-size: 13px; color: var(--ink-muted); }
+.ip-set-legal a { color: var(--ink-muted); }

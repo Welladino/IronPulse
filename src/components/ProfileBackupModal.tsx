@@ -549,6 +549,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           </span>
           <ChevronRight className="ip-set-fbcard-go" aria-hidden />
         </button>
+        <p className="ip-set-legal"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener noreferrer">Terms of service</a></p>
       </section>
 
       {/* Sign out */}

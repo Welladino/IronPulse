@@ -59,3 +59,7 @@ The Settings feedback page sends only what the person types (message and an opti
 
 - `.env` (for the AI tests) is git-ignored. `.env.example` shows the names only.
 - `npm test` scans tracked files for Gemini, OpenAI-style and private keys.
+
+## Privacy policy and terms
+
+`public/privacy.html` and `public/terms.html` (styles `public/legal/legal.css`, logo `public/legal/logo.png`) are plain pages with no scripts, linked from the home page footer and Settings. Google's sign-in consent screen links to them. When a change alters what IronPulse keeps or who sees it, update the privacy policy and its date in the same commit.

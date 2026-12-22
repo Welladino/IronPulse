@@ -254,7 +254,7 @@ export function Landing({
             ))}
           </div>
         </div>
-        <footer className="ip-lp-foot"><span>IronPulse · made by Welladino · <a href={REPO_URL} target="_blank" rel="noreferrer noopener">GitHub</a></span><span>Not medical advice. Train within your limits.</span></footer>
+        <footer className="ip-lp-foot"><span>IronPulse · made by Welladino · <a href={REPO_URL} target="_blank" rel="noreferrer noopener">GitHub</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span><span>Not medical advice. Train within your limits.</span></footer>
       </section>
     </div>
   );
