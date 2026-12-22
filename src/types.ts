@@ -87,6 +87,8 @@ export interface TrainingTrack {
   /** Which of its own days a cardio, stretching or rehab track does away from the gym: bodyweight, bands, running or skipping.
    *  The athlete chooses, lifting days included: a stretching session can be at home before bed. */
   awayDays?: number[];
+  /** Session warm-up only: the kinds of session it goes before. Not set means every session. */
+  warmupFor?: TrainingTrackType[];
 }
 
 export type EquipmentOption =

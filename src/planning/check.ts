@@ -6,6 +6,7 @@
 import type { EquipmentOption, ExerciseDBItem, LiftingBlock, RoutineDay, TrainingTrack } from "../types";
 import { filterExercisesByUserEquipment, fitsAwayFromGym } from "../catalogue/equipment";
 import { exerciseTags } from "../catalogue/tags";
+import { isWarmupTrack, warmupBefore } from "./schedule";
 
 /** Blocks that are rehab, mobility or stretching work. */
 const PREP_BLOCKS: LiftingBlock[] = ["Rehab & Mobility", "Flexibility"];
@@ -76,10 +77,13 @@ export function checkDays(days: RoutineDay[], rules: RoutineRules, fixes: string
   };
   const minutes = (ts: TrainingTrack[]) => ts.reduce((a, t) => a + (t.addonMinutes ?? 10), 0);
   const anyPrepAddon = prep.length > 0;
+  const warm = rules.addons.find(isWarmupTrack);
   return placed.map((d) => {
     const session = rules.sessions.find((x) => x.weekday === d.weekday && x.track?.name === d.track);
     const owner = session?.track;
     const prepDay = !!owner && PREP_TRACKS.includes(owner.type);
+    // The session warm-up goes only before the kinds of session the athlete picked.
+    const noWarmup = !!warm && !warmupBefore(warm, owner?.type);
     // A track with its own days that is also an add-on isn't added to other sessions on its own weekdays.
     const here = (ts: TrainingTrack[]) => ts.filter((t) => !(t.scheduleMode === "dedicated_days" && rules.sessions.some((s) => s.weekday === d.weekday && s.track?.id === t.id)));
     const bySection = { warmup: here(byTrackSection.warmup), finisher: here(byTrackSection.finisher) };
@@ -107,6 +111,10 @@ export function checkDays(days: RoutineDay[], rules: RoutineRules, fixes: string
       }
       if (owner && (e.section ?? "main") === "main" && !PREP_BLOCKS.includes(e.block) && e.track && e.track !== owner.name && !e.byHand) {
         fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: it belongs to another track.`);
+        return [];
+      }
+      if (noWarmup && warm && e.track === warm.name && !e.byHand) {
+        fixes.push(`Removed ${e.exerciseName} from "${d.dayName}"${at}: you don't want the session warm-up before ${owner?.name ?? "this"} sessions.`);
         return [];
       }
       if (prepDay || !PREP_BLOCKS.includes(e.block) || e.byHand) return [e];

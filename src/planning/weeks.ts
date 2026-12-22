@@ -209,3 +209,32 @@ export function dateInWeek(startDate: string, week: number, weekday: number): Da
 export const todayWeekday = (d = new Date()) => (d.getDay() + 6) % 7;
 
 export const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+/* ---------- Session summaries ---------- */
+
+/** Seconds of work in one set: a time ("60s", "30s hold", "2x (6s contract + 20s stretch)") or reps at about 3 s each,
+ *  doubled for "/side". */
+function setSeconds(reps: string): number {
+  const times = [...reps.matchAll(/(\d+)\s*s\b/gi)].map((m) => Number(m[1]));
+  const each = Number(/^\s*(\d+)\s*x\b/i.exec(reps)?.[1] ?? 1);
+  if (times.length) return times.reduce((a, b) => a + b, 0) * each;
+  const nums = [...reps.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  const count = nums.length ? nums.slice(0, 2).reduce((a, b) => a + b, 0) / Math.min(2, nums.length) : 10;
+  return count * 3 * (/side|each/i.test(reps) ? 2 : 1);
+}
+
+/** About how long a session takes, in minutes rounded to 5: each set's work and rest, and the move to the next exercise. */
+export function sessionMinutes(day: RoutineDay, setsDelta = 0): number {
+  const secs = day.exercises.reduce((sum, e) => {
+    const sets = Math.max(1, (e.targetSets || 1) + setsDelta);
+    return sum + sets * setSeconds(e.targetReps || "") + (sets - 1) * (e.restSeconds || 0) + (e.transitionRestSeconds || 0);
+  }, 0);
+  return Math.max(5, Math.round(secs / 300) * 5);
+}
+
+/** A session's name without its day number, weekday and track: "Mon · Strength — Push (Chest)" becomes "Push (Chest)". */
+export function shortDayName(name: string): string {
+  const plain = name.replace(/^day\s*\d+\s*[:·\-–]\s*/i, "").replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*·\s*/i, "").trim();
+  const parts = plain.split(/\s+[—–]\s+/);
+  return (parts.length > 1 ? parts.slice(1).join(" — ") : plain) || name;
+}

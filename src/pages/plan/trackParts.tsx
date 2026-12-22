@@ -25,8 +25,12 @@ export const iconClass = (t: TrainingTrack) => `ip-pl-track-ic is-${KIND[t.type]
 export type Update = (fn: (p: UserProfile) => UserProfile, affectsRoutine?: boolean) => void;
 
 /** One-line description of a track for its row. */
+/** Short names for kinds of session, for one-line summaries. */
+const SHORT: Record<TrainingTrackType, string> = { "Strength & Conditioning": "strength", "Stamina & Cardio": "cardio", "Injury Rehab & Mobility": "rehab", "Stretching & Flexibility": "stretching", "Session Warm-up": "warm-up" };
+
 export function summary(t: TrainingTrack, days: number[]) {
   if (!t.enabled) return "Off — not in your week";
+  if (t.warmupFor) return t.warmupFor.length ? `${t.addonMinutes ?? 10}-min warm-up before ${t.warmupFor.map((ty) => SHORT[ty]).join(", ")}` : "In no session yet";
   if (!hasOwnDays(t)) return `${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} every session`;
   return days.length ? `${days.length} day${days.length === 1 ? "" : "s"}: ${dayList(days)}${t.alsoEverySession && t.type !== "Strength & Conditioning" ? ` · ${t.addonMinutes ?? 10}-min ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} on other days` : ""}${t.awayDays?.length ? ` · no gym ${dayList(t.awayDays.filter((d) => days.includes(d)))}` : ""}` : "No days picked yet";
 }

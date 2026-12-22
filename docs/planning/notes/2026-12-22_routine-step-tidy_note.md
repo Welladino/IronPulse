@@ -29,3 +29,30 @@
 
 ## Follow-Ups
 - The Workout page's caution ("Some movements have no suitable replacement…") still doesn't name the movements.
+
+## Follow-up: choosing which sessions get the session warm-up (2026-12-22)
+
+### Context
+- The Session warm-up track went before every session. The athlete wanted it before strength and cardio, not before stretching and rehab.
+- Phone layout for Routine and Calendar: mocked up in [2026-12-22_phone-routine-calendar.html](../research/mockups/2026-12-22_phone-routine-calendar.html) for a decision; not built yet.
+
+### Decision
+- `TrainingTrack.warmupFor`: the kinds of session (track types) the warm-up goes before. Not set means every session, so saved plans don't change. All on is saved as not set.
+- The Session warm-up pop-up has "Before which sessions", one switch per kind of session the week has.
+- The routine prompt (`placementRules`) and the track brief name the sessions that get the warm-up and those that get none. `checkDays` removes warm-up movements from sessions that shouldn't have them.
+- Turning a kind off removes the warm-up's movements from those days straight away (`dropWarmupsFromPlan`: base days, each phase's days, each week's own version), with no AI call and the routine not marked out of date. Turning one on marks the routine out of date, since those days need a warm-up written.
+
+### Checks
+- Typecheck, unit and security tests (301) and the build pass. New test in `tests/unit/planning/planFixes.test.ts`.
+- The paid AI routine test was not run; the athlete runs it by hand.
+
+## Follow-up: phone Routine and Calendar (2026-12-22)
+
+### Decision
+- Built from the mockup [2026-12-22_phone-routine-calendar.html](../research/mockups/2026-12-22_phone-routine-calendar.html). Desktop is unchanged.
+- Routine (`StepRoutine.tsx`, phone only): phase chips, one card per session, a day pop-up holding the same movement list as the desktop card (`dayBody`), and How we built your plan and Muscle coverage as cards. Time per session is estimated by `sessionMinutes` (work at about 3 s a rep or the set's time, rest, and the move to the next exercise, rounded to 5 minutes).
+- Calendar (`PlanCalendar.tsx`): `PlanCalendarGrid` shows `PhoneWeeks` on phones: week cards and a week pop-up. A session opens the existing day pop-up at that session (`CalendarPick.start`). The Workout page's calendar gets the same, since it shares the grid.
+- Calendar step settings (Start week, training days, Phases) fold into phone cards (`Fold` in `StepCalendar.tsx`).
+
+### Checks
+- Typecheck, 303 tests and the build pass; new `tests/unit/planning/sessionSummary.test.ts`. Not checked in a browser: the user checks the phone layout.

@@ -1,6 +1,6 @@
 /* Track schedule: which weekdays each track trains on, and the week's sessions that come from them.
  * Depends only on types, so the planner, the rotation and the UI can all use it without importing each other. */
-import type { TrainingTrack, TrainingTrackType } from "../types";
+import type { RoutineDay, TrainingTrack, TrainingTrackType, UserProfile } from "../types";
 
 export const SPREAD: Record<number, number[]> = { 0: [], 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
@@ -12,6 +12,36 @@ export const canAlsoBeEverySession = (t: TrainingTrack) => t.type !== "Strength 
 
 /** The session warm-up is always part of every session: it has no days of its own. */
 export const isWarmupTrack = (t: Pick<TrainingTrack, "type">) => t.type === "Session Warm-up";
+
+/** The kinds of session in the week, by their track's type: what the session warm-up can go before. */
+export const warmupSessionTypes = (tracks: TrainingTrack[]): TrainingTrackType[] =>
+  SESSION_ORDER.filter((ty) => ty !== "Session Warm-up" && tracks.some((t) => hasOwnDays(t) && t.type === ty));
+
+/** Whether the session warm-up goes before a session of this kind. A session with no track counts as strength. */
+export const warmupBefore = (warm: Pick<TrainingTrack, "warmupFor">, type?: string): boolean =>
+  !warm.warmupFor || warm.warmupFor.includes((type ?? "Strength & Conditioning") as TrainingTrackType);
+
+/** Days without the session warm-up's movements in sessions it no longer goes before. Days that don't change are kept. */
+export function dropWarmups(days: RoutineDay[], tracks: TrainingTrack[]): RoutineDay[] {
+  const warm = tracks.find(isWarmupTrack);
+  if (!warm?.warmupFor) return days;
+  return days.map((d) => {
+    if (warmupBefore(warm, tracks.find((t) => t.name === d.track)?.type)) return d;
+    const exercises = d.exercises.filter((e) => !(e.track === warm.name && (e.section ?? "main") === "warmup"));
+    return exercises.length === d.exercises.length ? d : { ...d, exercises };
+  });
+}
+
+/** The whole plan (base days, each phase's days, each week's own version) with dropWarmups applied. */
+export function dropWarmupsFromPlan(p: UserProfile): UserProfile {
+  const tracks = p.quarterPlan.tracks ?? [];
+  const each = (rec?: Record<string, RoutineDay[]>) => rec && Object.fromEntries(Object.entries(rec).map(([k, days]) => [k, dropWarmups(days, tracks)]));
+  return {
+    ...p,
+    routineDays: dropWarmups(p.routineDays, tracks),
+    quarterPlan: { ...p.quarterPlan, phaseRoutines: each(p.quarterPlan.phaseRoutines), weekRoutines: each(p.quarterPlan.weekRoutines) },
+  };
+}
 
 /** True when the track adds a warm-up or finisher to sessions: every session, or (with its own days too) the other sessions. */
 export const isAddon = (t: TrainingTrack) => t.enabled && (!hasOwnDays(t) || (!!t.alsoEverySession && canAlsoBeEverySession(t)));

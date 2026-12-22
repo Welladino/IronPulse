@@ -19,6 +19,8 @@ interface RoutineTrack {
   addonMinutes?: number;
   /** Own days, and also a warm-up or finisher in the other sessions. */
   alsoEverySession?: boolean;
+  /** Session warm-up: the kinds (track types) of session it goes before; not set means every session. */
+  warmupFor?: string[];
 }
 
 const PREP_TYPES = ["Injury Rehab & Mobility", "Stretching & Flexibility", "Session Warm-up"];
@@ -60,7 +62,17 @@ export function placementRules(tracks: RoutineTrack[]): string[] {
     const mins = t.addonMinutes ?? 10;
     const size = `about ${mins} minutes, so ${Math.max(1, Math.round(mins / 4))} to ${Math.max(1, Math.ceil(mins / 3))} movements, each with "track": "${t.name}"`;
     if (t.type === "Session Warm-up") {
-      rules.push(`Track "${t.name}" is the SESSION WARM-UP: the "warmup" section of every session, ${size}. Build it for THAT day, not one warm-up for all: 1 short pulse raiser (easy cardio or a skipping or jumping drill), then mobility and activation for the joints and muscles the day's main lifts use (for example ankles, hips and glutes before squats; shoulders, upper back and rotator cuff before pressing). On a day that loads an injured joint, include 1 or 2 of that joint's rehab moves. In the notes of the day's first main lift, say to do 2 or 3 lighter ramp-up sets before the working sets.`);
+      const sessionTracks = on.filter((x) => own(x) && x.type !== "Session Warm-up");
+      const skipped = t.warmupFor ? sessionTracks.filter((x) => !t.warmupFor!.includes(x.type)) : [];
+      const kept = sessionTracks.filter((x) => !skipped.includes(x));
+      if (skipped.length && !kept.length) {
+        rules.push(`Track "${t.name}" (session warm-up) goes in NO session: the athlete turned it off for every kind of session. Use no movements with "track": "${t.name}".`);
+        continue;
+      }
+      const where = skipped.length
+        ? `the "warmup" section of the sessions of ${kept.map((x) => `"${x.name}"`).join(", ")} only. Sessions of ${skipped.map((x) => `"${x.name}"`).join(", ")} get NO session warm-up and no movements with "track": "${t.name}"`
+        : `the "warmup" section of every session`;
+      rules.push(`Track "${t.name}" is the SESSION WARM-UP: ${where}, ${size}. Build it for THAT day, not one warm-up for all: 1 short pulse raiser (easy cardio or a skipping or jumping drill), then mobility and activation for the joints and muscles the day's main lifts use (for example ankles, hips and glutes before squats; shoulders, upper back and rotator cuff before pressing). On a day that loads an injured joint, include 1 or 2 of that joint's rehab moves. In the notes of the day's first main lift, say to do 2 or 3 lighter ramp-up sets before the working sets.`);
       continue;
     }
     rules.push(own(t)

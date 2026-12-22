@@ -1,9 +1,10 @@
 /* The 12-week grid, shared by Plan (step 4) and Workout ("Calendar"). Tap a day to see what's on it. Styles: ./Plan.css. */
 import React, { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
 import { ExerciseThumb } from "../../components/ExerciseThumb";
 import { getPhaseForWeek } from "../../data/storage";
-import { WEEKDAYS, dateInWeek, doneInWeek, firstWeekday, nextMonday, weekOrder, weekSessions, scheduleForWeek, dayNumbers, dayOffset, shortDate, weekStartDate, weeksWithOwnRoutine } from "../../planning/weeks";
+import { WEEKDAYS, dateInWeek, doneInWeek, firstWeekday, nextMonday, weekOrder, weekSessions, scheduleForWeek, dayNumbers, dayOffset, shortDate, shortDayName, weekStartDate, weeksWithOwnRoutine } from "../../planning/weeks";
 import { phaseClass } from "../../planning/phases";
 import { hasOwnDays, weeklySessions } from "../../planning/schedule";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -21,6 +22,8 @@ interface CalendarPick {
   weekday: number;
   /** Sessions on this square, with their D-number. */
   days: { day: RoutineDay; key: string }[];
+  /** Which of them to show first (picked from the phone's week pop-up). */
+  start?: number;
 }
 
 /** A week's sessions (test day included) laid out on weekdays. */
@@ -47,7 +50,7 @@ function addonsIn(day: RoutineDay): string[] {
   return [...out];
 }
 
-const TRACK_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", f: "Stretching", m: "Rehab" };
+const TRACK_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", f: "Stretching", m: "Rehab", t: "Test day" };
 
 /** Under the grid, when the plan has more than one kind of session or a no-gym day: what the strips and outline mean. */
 function SessionLegend({ qp }: { qp: UserProfile["quarterPlan"] }) {
@@ -82,6 +85,7 @@ export const LEGEND = (own: boolean) => (
 
 export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; onPick: (p: CalendarPick) => void }) {
   const phone = useIsPhone();
+  if (phone) return <PhoneWeeks profile={profile} onPick={onPick} />;
   const qp = profile.quarterPlan;
   const own = new Set(weeksWithOwnRoutine(qp));
   const away = awaySet(qp);
@@ -143,12 +147,105 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
   );
 }
 
+/** Phones: one card per week with its seven days (a strip per session); tapping one opens the week's sessions. */
+function PhoneWeeks({ profile, onPick }: { profile: UserProfile; onPick: (p: CalendarPick) => void }) {
+  const qp = profile.quarterPlan;
+  const [open, setOpen] = useState<number | null>(null);
+  const away = awaySet(qp);
+  const order = weekOrder(firstWeekday(qp));
+  const start = qp.startDate ?? nextMonday();
+  const kindOf = (d: RoutineDay) => (isTestDay(d) ? "t" : trackKind(qp, d));
+  const phaseName = (w: number) => { const ph = getPhaseForWeek(qp, w); return ph.setsDelta < 0 ? "Lighter week" : ph.name.replace(/^Phase \d+\s*·\s*/, ""); };
+  const done = (w: number, d: RoutineDay) => doneInWeek(profile.workoutHistory, w, d.dayName, qp.startedAt);
+
+  const shown = open === null ? null : weekLayout(profile, open).byWeekday;
+  const sunday = (w: number) => { const d = new Date(weekStartDate(start, w)); d.setDate(d.getDate() + 6); return d; };
+  return (
+    <>
+      <ul className="ip-pl-wklist" aria-label="12-week calendar">
+        {WEEKS.map((w) => {
+          const ph = getPhaseForWeek(qp, w);
+          const deload = ph.setsDelta < 0;
+          const { byWeekday } = weekLayout(profile, w);
+          const now = w === qp.currentWeek;
+          return (
+            <li key={w}>
+              <button type="button" className={cx("ip-pl-wkcard", now && "is-now", deload && "is-light")} aria-haspopup="dialog" onClick={() => setOpen(w)}
+                aria-label={`Week ${w}, ${phaseName(w)}, starts ${shortDate(weekStartDate(start, w))}${now ? ", this week" : ""}: ${byWeekday.flat().length} sessions`}>
+                <span className="ip-pl-wkcard-h">
+                  <i className={phaseClass(Math.max(0, qp.phases.indexOf(ph)), deload)} aria-hidden />
+                  <b>Week {w}</b>
+                  <span>{phaseName(w)} · {shortDate(weekStartDate(start, w))}{now ? " · this week" : ""}</span>
+                  <ChevronRight aria-hidden />
+                </span>
+                <span className="ip-pl-wkcard-days" aria-hidden>
+                  {order.map((i) => {
+                    const keys = byWeekday[i];
+                    return (
+                      <span key={i} className={cx("ip-pl-wkday", keys.length > 0 && "is-on", keys.some((k) => isTestDay(k.day)) && "is-test", keys.length > 0 && keys.every((k) => done(w, k.day)) && "is-done")}>
+                        {WEEKDAYS[i].slice(0, 1)}
+                        <span className="ip-pl-wkday-st">{keys.map((k) => <i key={k.day.id} className={cx(`is-${kindOf(k.day)}`, away.has(`${i}:${k.day.track}`) && "is-away")} />)}</span>
+                      </span>
+                    );
+                  })}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <Modal
+        open={open !== null && !!shown}
+        onClose={() => setOpen(null)}
+        size="lg"
+        eyebrow={open !== null ? `${phaseName(open)} · ${shortDate(weekStartDate(start, open))} – ${shortDate(sunday(open))}` : ""}
+        title={open !== null ? `Week ${open}${open === qp.currentWeek ? " · this week" : ""}` : ""}
+        footer={<Button variant="primary" onClick={() => setOpen(null)}>Done</Button>}
+      >
+        {open !== null && shown && (
+          <>
+            <p className="ip-modal-lede">{shown.filter((k) => k.length).length} training days · {shown.flat().length} sessions</p>
+            {order.filter((i) => shown[i].length).map((i) => (
+              <section key={i} className="ip-pl-wkm-day">
+                <h4>{[...new Set(shown[i].map((k) => k.key))].join(" + ")} · {WEEKDAYS[i]} {shortDate(dateInWeek(start, open, i))}</h4>
+                <ul className="ip-pl-daylist">
+                  {shown[i].map((k, n) => {
+                    const kind = kindOf(k.day);
+                    return (
+                      <li key={k.day.id}>
+                        <button type="button" className="ip-pl-daycard" aria-haspopup="dialog" onClick={() => onPick({ week: open, weekday: i, days: shown[i], start: n })}>
+                          <i className={`ip-pl-daycard-bar is-${kind}`} aria-hidden />
+                          <span className="ip-pl-daycard-main">
+                            <b>{isTestDay(k.day) ? "Test day" : shortDayName(k.day.dayName)}</b>
+                            <span>{TRACK_LABEL[kind] ?? "Training"} · {k.day.exercises.length} {isTestDay(k.day) ? "test" : "movement"}{k.day.exercises.length === 1 ? "" : "s"}</span>
+                            {(away.has(`${i}:${k.day.track}`) || done(open, k.day)) && (
+                              <span className="ip-pl-daycard-tags">
+                                {away.has(`${i}:${k.day.track}`) && <Tag size="sm" tone="info">No gym</Tag>}
+                                {done(open, k.day) && <Tag size="sm" tone="ready">Done</Tag>}
+                              </span>
+                            )}
+                          </span>
+                          <ChevronRight className="ip-pl-trow-go" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </>
+        )}
+      </Modal>
+    </>
+  );
+}
+
 /** What a calendar square holds: the session's movements, or the tests on a test day. */
 function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void; exerciseMap?: Map<string, ExerciseDBItem> }) {
   const qp = profile.quarterPlan;
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(pick?.start ?? 0);
   const [seen, setSeen] = useState(pick);
-  if (pick !== seen) { setSeen(pick); setTab(0); }
+  if (pick !== seen) { setSeen(pick); setTab(pick?.start ?? 0); }
   if (!pick) return <Modal open={false} onClose={onClose} title="" />;
 
   const ph = getPhaseForWeek(qp, pick.week);

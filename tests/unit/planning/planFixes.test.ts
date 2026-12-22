@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESSIONS, draftWeeks, progressionDrafts } from "../../../src/planning/phases";
 import { alignPhases } from "../../../src/planning/request";
-import { isAddon, weeklySessions } from "../../../src/planning/schedule";
+import { dropWarmups, isAddon, warmupSessionTypes, weeklySessions } from "../../../src/planning/schedule";
 import { placementRules } from "../../../src/ai/prompts/routine";
 import { addonCap, checkDays, checkRoutine, routineProblems, type RoutineRules } from "../../../src/planning/check";
 import { DEFAULT_TESTING, rebalance, withTestDay } from "../../../src/planning/testDays";
@@ -80,6 +80,32 @@ describe("rehab placement in the prompt", () => {
     const rules = placementRules([strength, { ...warm, scheduleMode: "daily_addon" }]);
     assert.ok(rules.some((r) => r.includes("SESSION WARM-UP") && r.includes("ramp-up sets")));
     assert.ok(!rules.some((r) => r.startsWith("At most 2 general warm-up drills")));
+  });
+  it("the session warm-up goes only before the kinds of session the athlete picked", () => {
+    const stretching = track({ name: "Stretching", type: "Stretching & Flexibility", days: [1] });
+    const warm = track({ name: "Session warm-up", type: "Session Warm-up", scheduleMode: "daily_addon", addonWhen: "warmup", addonMinutes: 10, warmupFor: ["Strength & Conditioning"] });
+    assert.deepEqual(warmupSessionTypes([strength, stretching, warm]), ["Strength & Conditioning", "Stretching & Flexibility"]);
+    const rule = placementRules([strength, stretching, warm]).find((r) => r.includes("SESSION WARM-UP"))!;
+    assert.match(rule, /sessions of "Strength" only\. Sessions of "Stretching" get NO session warm-up/);
+    assert.ok(placementRules([strength, stretching, { ...warm, warmupFor: [] }]).some((r) => r.includes("goes in NO session")));
+    assert.ok(placementRules([strength, stretching, { ...warm, warmupFor: undefined }]).some((r) => r.includes("of every session")));
+
+    // Turning stretching off takes the warm-up out of stretching days only, straight away.
+    const days = [
+      { ...day("lift", 0, [ex("jacks", "Stamina & Cardio", "warmup", "Session warm-up"), ex("bench", "Compound")]), track: "Strength" },
+      { ...day("stretch", 1, [ex("circles", "Rehab & Mobility", "warmup", "Session warm-up"), ex("pigeon", "Flexibility", "main", "Stretching")]), track: "Stretching" },
+    ];
+    const out = dropWarmups(days, [strength, stretching, warm]);
+    assert.deepEqual(out.map((d) => d.exercises.map((e) => e.uid)), [["jacks", "bench"], ["pigeon"]]);
+    assert.equal(out[0], days[0], "days that don't change are kept as they are");
+    assert.equal(dropWarmups(days, [strength, stretching, { ...warm, warmupFor: undefined }]), days);
+
+    // The check removes a warm-up the AI still put on a stretching session.
+    const fixes: string[] = [];
+    const checked = checkDays([days[0], days[1]], { sessions: [{ weekday: 0, track: strength }, { weekday: 1, track: stretching }], addons: [warm], equipment: ["Full Gym"], exerciseMap: new Map() }, fixes);
+    assert.deepEqual(checked.find((d) => d.track === "Stretching")!.exercises.map((e) => e.uid), ["pigeon"]);
+    assert.ok(checked.find((d) => d.track === "Strength")!.exercises.some((e) => e.uid === "jacks"));
+    assert.ok(fixes.some((f) => f.includes("don't want the session warm-up before Stretching")));
   });
 });
 

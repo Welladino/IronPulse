@@ -17,7 +17,7 @@ import { DEFAULT_TESTING, TESTS, athleteNotes, hasResult, testWeeksFor } from ".
 import { methodsOf, stylesOf } from "./tracks";
 import { rehabBrief, rehabMoveIds, rehabNeeds } from "./rehab";
 import { dayList } from "./weeks";
-import { hasOwnDays, isAddon, trackDays, trainingWeekdays, weeklySessions } from "./schedule";
+import { hasOwnDays, isAddon, isWarmupTrack, trackDays, trainingWeekdays, weeklySessions } from "./schedule";
 
 /* ---------- AI ---------- */
 
@@ -67,7 +67,9 @@ function trackBrief(tracks: TrainingTrack[]) {
     daysPerWeek: hasOwnDays(t) ? map[t.id].length : t.daysPerWeek,
     schedule: hasOwnDays(t)
       ? `own days: ${dayList(map[t.id])}${isAddon(t) ? `; also the ${t.addonWhen === "finisher" ? "finisher" : "warm-up"} of the other sessions, about ${t.addonMinutes ?? 10} minutes` : ""}`
-      : `${t.addonWhen === "finisher" ? "finisher at the end" : "warm-up at the start"} of every session, about ${t.addonMinutes ?? 10} minutes`,
+      : isWarmupTrack(t) && t.warmupFor
+        ? `warm-up at the start of ${tracks.filter((x) => hasOwnDays(x) && t.warmupFor!.includes(x.type)).map((x) => x.name).join(", ") || "no"} sessions only, about ${t.addonMinutes ?? 10} minutes`
+        : `${t.addonWhen === "finisher" ? "finisher at the end" : "warm-up at the start"} of every session, about ${t.addonMinutes ?? 10} minutes`,
   }));
 }
 

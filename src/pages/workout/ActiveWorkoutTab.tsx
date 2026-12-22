@@ -368,7 +368,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
                 onPick={(p) => {
                   setCalOpen(false);
                   setViewWeek(p.week === currentWeek ? null : p.week);
-                  setPreviewDayId(p.days[0].day.id);
+                  setPreviewDayId(p.days[p.start ?? 0].day.id);
                   setPreviewOpen(true);
                 }}
               />

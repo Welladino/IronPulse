@@ -7,7 +7,7 @@ import { uid } from "../../data/storage";
 import { GOAL_OPTIONS, SPLIT_OPTIONS, TRACK_PRESETS, methodOptionsFor, methodsOf, styleOptionsFor, stylesOf, presetFor } from "../../planning/tracks";
 import { PROGRESSIONS, progressionOf, syncPhases } from "../../planning/phases";
 import { WEEKDAYS, dayList } from "../../planning/weeks";
-import { canAlsoBeEverySession, canBeAway, hasOwnDays, isAddon, isWarmupTrack, trackDays, withTrackDays } from "../../planning/schedule";
+import { canAlsoBeEverySession, canBeAway, dropWarmupsFromPlan, hasOwnDays, isAddon, isWarmupTrack, trackDays, warmupBefore, warmupSessionTypes, withTrackDays } from "../../planning/schedule";
 import { Button, Modal, MultiSelect, SegmentedControl, Tag, TermText, TextField } from "../../components/ui";
 import { DEFAULT_TESTING } from "../../planning/testDays";
 import { cx } from "../../components/ui/utils";
@@ -27,6 +27,18 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
   const setTracks = (next: TrainingTrack[]) =>
     onUpdate((p) => ({ ...p, quarterPlan: syncPhases({ ...p.quarterPlan, tracks: next } as QuarterPlanConfig) }), true);
   const patch = (id: string, change: Partial<TrainingTrack>) => setTracks(withTrackDays(tracks).map((t) => (t.id === id ? { ...t, ...change } : t)));
+  /** Which sessions the session warm-up goes before. Turning a kind off removes its warm-up from those days now, with no
+   *  rebuild; turning one on marks the routine out of date, since those days need a warm-up written. */
+  const setWarmupFor = (warm: TrainingTrack, type: TrainingTrackType, on: boolean) => {
+    const kinds = warmupSessionTypes(tracks);
+    const current = kinds.filter((k) => warmupBefore(warm, k));
+    const next = on ? kinds.filter((k) => k === type || current.includes(k)) : current.filter((k) => k !== type);
+    const warmupFor = next.length === kinds.length ? undefined : next;
+    onUpdate((p) => dropWarmupsFromPlan({
+      ...p,
+      quarterPlan: syncPhases({ ...p.quarterPlan, tracks: withTrackDays(p.quarterPlan.tracks ?? []).map((t) => (t.id === warm.id ? { ...t, warmupFor } : t)) } as QuarterPlanConfig),
+    }), on);
+  };
 
   const add = (type: TrainingTrackType) => {
     const id = uid("trk");
@@ -119,7 +131,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
           const preview = !editing.enabled
             ? "This track is off, so the AI leaves it out."
             : warm
-              ? `About ${editing.addonMinutes ?? 10} minutes at the start of every session, built for that day: a short pulse raiser, mobility for the joints the day's lifts use, and lighter ramp-up sets of the first lift. On days that load an injured joint, it adds that joint's prehab drills.`
+              ? `About ${editing.addonMinutes ?? 10} minutes at the start of ${editing.warmupFor ? "the sessions you pick below" : "every session"}, built for that day: a short pulse raiser, mobility for the joints the day's lifts use, and lighter ramp-up sets of the first lift. On days that load an injured joint, it adds that joint's prehab drills.`
             : own
               ? `${editing.name} on ${days.length ? dayList(days) : "no days yet"}. ${isStrength ? `Your 12 weeks (${PROGRESSIONS.find((o) => o.mode === progressionOf(profile.quarterPlan).mode)?.name}) only use the splits you pick here.` : "These sessions keep their own focus all quarter."}`
               : `A ${editing.addonMinutes ?? 10}-minute ${editing.addonWhen === "finisher" ? "finisher at the end" : "warm-up at the start"} of every session, listed under "${editing.addonWhen === "finisher" ? "Finisher" : "Warm-up"}" in each day.`;
@@ -195,6 +207,24 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                     <span className="ip-select-label">Minutes</span>
                     <Stepper value={editing.addonMinutes ?? 10} label="Minutes" min={5} max={30} format={(v) => `${v} min`} onChange={(v) => patch(editing.id, { addonMinutes: v })} />
                   </div>
+                </div>
+              )}
+
+              {warm && warmupSessionTypes(tracks).length > 0 && (
+                <div className="ip-pl-field">
+                  <span className="ip-select-label">Before which sessions</span>
+                  <div className="ip-pl-warmfor">
+                    {warmupSessionTypes(tracks).map((type) => {
+                      const name = tracks.find((t) => hasOwnDays(t) && t.type === type)?.name ?? type;
+                      return (
+                        <div key={type} className="ip-pl-field-h">
+                          <span className="ip-pl-warmfor-name">{React.createElement(ICON[type] ?? Dumbbell, { className: "ip-pl-warmfor-ic" })}{name}</span>
+                          <Switch on={warmupBefore(editing, type)} label={`Session warm-up before ${name} sessions`} onChange={(v) => setWarmupFor(editing, type, v)} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <span className="ip-pl-hint">Turning one off takes its warm-up out of those days now. Turning one back on needs those days rebuilt.</span>
                 </div>
               )}
 

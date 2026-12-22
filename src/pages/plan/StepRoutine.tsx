@@ -1,9 +1,11 @@
 /* Plan step 3: the routine. Empty until the AI or you build it. */
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Hand, Pencil, Play, PlayCircle, Plus, RefreshCw, Repeat, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChevronRight, Hand, Pencil, Play, PlayCircle, Plus, RefreshCw, Repeat, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { ExerciseDBItem, PlannedExercise, QuarterPhase, RoutineDay, UserProfile } from "../../types";
-import { WEEKDAYS, dayList, dayNumbers } from "../../planning/weeks";
-import { hasOwnDays, trackDays } from "../../planning/schedule";
+import { WEEKDAYS, dayList, dayNumbers, sessionMinutes, shortDayName } from "../../planning/weeks";
+import { hasOwnDays, trackDays, weeklySessions } from "../../planning/schedule";
+import { useIsPhone } from "../../hooks/useIsPhone";
+import { KIND } from "./trackParts";
 import { phaseClass, strengthSplitsOf, progressionDrafts, progressionOf, shortSplit } from "../../planning/phases";
 import { PhaseBar } from "./trackParts";
 import { Button, Callout, IconButton, Modal, Select, Tag, TermText, TextField } from "../../components/ui";
@@ -19,6 +21,8 @@ import { focusOf } from "../../planning/coverage";
 import type { BuildState } from "./buildStore";
 export type { BuildState } from "./buildStore";
 
+/** Short track names for the phone day cards, by track kind (KIND in trackParts.tsx). */
+const KIND_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", m: "Rehab", f: "Stretching", w: "Warm-up" };
 const SECTION_LABEL = { warmup: "Warm-up", main: "Main work", finisher: "Finisher" } as const;
 const sectionOf = (e: PlannedExercise) => e.section ?? "main";
 
@@ -68,6 +72,8 @@ export function StepRoutine(p: Props) {
   const { profile, days, build } = p;
   const [moveUid, setMoveUid] = useState<string | null>(null);
   const [dayOpen, setDayOpen] = useState(false);
+  const [daySheet, setDaySheet] = useState(false);
+  const phone = useIsPhone();
   const activeInjuries = profile.injuries.filter((i) => i.active);
   const tracks = (profile.quarterPlan.tracks ?? []).filter((t) => t.enabled);
   const trackMap = trackDays(profile.quarterPlan.tracks ?? []);
@@ -151,6 +157,73 @@ export function StepRoutine(p: Props) {
   const moveIdx = move ? day.exercises.indexOf(move) : -1;
   const moveDb = move ? p.exerciseMap.get(move.exerciseId) : undefined;
   const patchMove = (patch: Partial<PlannedExercise>) => setDay((d) => ({ ...d, exercises: d.exercises.map((x) => (x.uid === moveUid ? { ...x, ...patch } : x)) }));
+  const dayBody = (
+    <>
+      {warnings.length > 0 && <div className="ip-pl-orderwarn"><Callout tone="caution">{warnings.map((w) => w.text).join(" ")}</Callout></div>}
+      {rows.length === 0 ? (
+        <div className="ip-pl-empty-row">
+          Nothing on {key(i)} yet.
+          <div className="ip-pl-row-c">
+            <Button size="sm" variant="primary" icon={Sparkles} onClick={() => p.onRebuildDay(i)}>Let AI fill this day</Button>
+            <Button size="sm" icon={Plus} onClick={() => p.onAdd(i)}>Add from Library</Button>
+          </div>
+        </div>
+      ) : (
+        <ol className="ip-pl-rows ip-pl-moves">
+          {rows.map(({ ex, blocked }, n) => (
+            <React.Fragment key={ex.uid}>
+            {grouped && (n === 0 || sectionOf(rows[n - 1].ex) !== sectionOf(ex)) && (
+              <li className="ip-pl-grouph" aria-hidden>
+                {SECTION_LABEL[sectionOf(ex)]}
+                {ex.track && <Tag size="sm" tone={sectionOf(ex) === "main" ? "neutral" : sectionOf(ex) === "warmup" ? "ready" : "info"}>{ex.track} track</Tag>}
+              </li>
+            )}
+            {blocked ? (
+            <li className="ip-pl-trow is-blocked">
+              <div className="ip-pl-trow-open">
+                <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
+                <span className="ip-pl-trow-main">
+                  <b>{ex.exerciseName}</b>
+                  <span>No safe replacement this week · left out of your workout</span>
+                </span>
+              </div>
+              <IconButton size="sm" variant="ghost" icon={Repeat} label={`Swap ${ex.exerciseName} for another movement`} onClick={() => p.onSwap(i, ex.uid)} />
+              <IconButton size="sm" variant="danger-ghost" icon={Trash2} label={`Remove ${ex.exerciseName}`} onClick={() => p.onRemove(i, ex.uid)} />
+            </li>
+            ) : (
+            <li className="ip-pl-trow">
+              <button type="button" className="ip-pl-trow-open" onClick={() => setMoveUid(ex.uid)} aria-label={`Edit ${ex.exerciseName}`}>
+                <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
+                <span className="ip-pl-trow-main">
+                  <b>{ex.exerciseName}</b>
+                  <span>
+                    <span className="ip-pl-trow-ph">{ex.targetSets} × {ex.targetReps} · {restLabel(ex.restSeconds).replace(" rest", "")} · </span>
+                    <TermText text={ex.block} />{ex.byHand ? " · added by you" : ""}
+                  </span>
+                </span>
+                <span className="ip-pl-trow-sr">{ex.targetSets} × {ex.targetReps}<small>{restLabel(ex.restSeconds)}</small></span>
+                <ChevronRight className="ip-pl-trow-go" aria-hidden />
+              </button>
+            </li>
+            )}
+            </React.Fragment>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+  const versionSelect = p.ownWeeks.length > 0 && (
+          <Select<string>
+            hideLabel
+            label="Which version to edit"
+            value={p.editWeek === null ? "base" : String(p.editWeek)}
+            options={[{ value: "base", label: "Every week", hint: "The base routine" }, ...p.ownWeeks.map((w) => ({ value: String(w), label: `Week ${w} only`, hint: "Its own version from a rebuild" }))]}
+            onChange={(v) => p.onEditWeek(v === "base" ? null : Number(v))}
+          />
+  );
+  const allBlocked = profile.quarterPlan.rotation?.blocked ?? [];
+  const awayKeys = new Set(weeklySessions(profile.quarterPlan.tracks ?? []).filter((x) => x.away).map((x) => `${x.weekday}:${x.track.name}`));
+  const kindOf = (d: RoutineDay) => { const t = (profile.quarterPlan.tracks ?? []).find((x) => x.name === d.track); return t ? KIND[t.type] : "s"; };
 
   return (
     <>
@@ -172,7 +245,7 @@ export function StepRoutine(p: Props) {
           They're greyed out on {blockedDays.map(({ d, n }) => `${key(n)} ${WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? ""}`.trim()).join(", ")} and left out of your workout. Swap or remove them, or check your equipment and injuries and rebuild.
         </Banner>
       )}
-      {p.editWeek === null && <WhyCard profile={profile} />}
+      {!phone && p.editWeek === null && <WhyCard profile={profile} />}
 
       {p.phases.length > 0 && p.phaseId && p.editWeek === null && (
         <>
@@ -199,115 +272,135 @@ export function StepRoutine(p: Props) {
             <div className="ip-pl-glance-lbl" aria-hidden>{Array.from({ length: 12 }, (_, w) => <span key={w}>{w + 1}</span>)}</div>
             <p className="ip-pl-hint" style={{ marginTop: 6 }}>Tap a week to see its movements. They change each week. Sets, reps and rest apply to every week of the phase.</p>
           </div>
-          <div className="ip-pl-phtabs" role="tablist" aria-label="Phases" style={{ gridTemplateColumns: p.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
-            {p.phases.map((ph, n) => (
-              <button
-                key={ph.id}
-                type="button"
-                role="tab"
-                aria-selected={ph.id === p.phaseId}
-                className="ip-pl-phtab"
-                data-ph={ph.setsDelta < 0 ? "L" : (n % 6) + 1}
-                onClick={() => p.onPhase(ph.id)}
-              >
-                <span>Weeks {ph.startWeek}{ph.endWeek > ph.startWeek ? `–${ph.endWeek}` : ""}</span>
-                <b>{ph.name.replace(/^Phase \d+\s*·\s*/, "")}</b>
-                <small>{ph.splitName}</small>
-              </button>
-            ))}
-          </div>
+          {phone ? (
+            <div className="ip-pl-phchips" role="tablist" aria-label="Phases">
+              {p.phases.map((ph, n) => (
+                <button key={ph.id} type="button" role="tab" aria-selected={ph.id === p.phaseId} className="ip-pl-phchip" data-ph={ph.setsDelta < 0 ? "L" : (n % 6) + 1} onClick={() => p.onPhase(ph.id)}>
+                  {ph.setsDelta < 0 ? "Lighter" : ph.name.replace(/^Phase \d+\s*·\s*/, "")}<small>W{ph.startWeek}{ph.endWeek > ph.startWeek ? `–${ph.endWeek}` : ""}</small>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="ip-pl-phtabs" role="tablist" aria-label="Phases" style={{ gridTemplateColumns: p.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
+              {p.phases.map((ph, n) => (
+                <button
+                  key={ph.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={ph.id === p.phaseId}
+                  className="ip-pl-phtab"
+                  data-ph={ph.setsDelta < 0 ? "L" : (n % 6) + 1}
+                  onClick={() => p.onPhase(ph.id)}
+                >
+                  <span>Weeks {ph.startWeek}{ph.endWeek > ph.startWeek ? `–${ph.endWeek}` : ""}</span>
+                  <b>{ph.name.replace(/^Phase \d+\s*·\s*/, "")}</b>
+                  <small>{ph.splitName}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
 
-      <div className="ip-pl-dayhead">
-        <div className="ip-pl-daytabs" role="tablist" aria-label="Routine days">
-          {days.map((d, n) => (
-            <button key={d.id} type="button" role="tab" aria-selected={n === i} onClick={(e) => { e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); p.onDayIdx(n); }}>
-              <span>{key(n)} · {WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? "Unscheduled"}</span>
-              <b>{d.dayName}</b>
-            </button>
-          ))}
-          <button type="button" className="ip-pl-daytab-add" onClick={p.onAddDay} aria-label="Add a day"><Plus /></button>
-        </div>
-        {p.ownWeeks.length > 0 && (
-          <Select<string>
-            hideLabel
-            label="Which version to edit"
-            value={p.editWeek === null ? "base" : String(p.editWeek)}
-            options={[{ value: "base", label: "Every week", hint: "The base routine" }, ...p.ownWeeks.map((w) => ({ value: String(w), label: `Week ${w} only`, hint: "Its own version from a rebuild" }))]}
-            onChange={(v) => p.onEditWeek(v === "base" ? null : Number(v))}
-          />
-        )}
-      </div>
-
-      <PlanCard
-        title={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}${key(i)} · ${day.dayName}`}
-        sub={[day.focus, WEEKDAYS[p.weekdayOf[day.id] ?? -1] ? `lands on ${WEEKDAYS[p.weekdayOf[day.id] ?? 0]}` : ""].filter(Boolean).join(" · ") || "No focus set"}
-        aside={<Button size="sm" variant="primary" icon={Pencil} onClick={() => setDayOpen(true)}>Edit day</Button>}
-        flush
-        footer={
-          <>
-            <Button size="sm" icon={Plus} onClick={() => p.onAdd(i)}>Add movement</Button>
-            <Button size="sm" icon={Sparkles} onClick={() => p.onRebuildDay(i)}>Rebuild this day</Button>
-            <span className="ip-pl-grow" />
-            {day.exercises.length > 0 && <Button size="sm" variant="ghost" icon={Play} onClick={() => p.onStartDay(day)}>Train {key(i)} now</Button>}
-          </>
-        }
-      >
-        {warnings.length > 0 && <div className="ip-pl-orderwarn"><Callout tone="caution">{warnings.map((w) => w.text).join(" ")}</Callout></div>}
-        {rows.length === 0 ? (
-          <div className="ip-pl-empty-row">
-            Nothing on {key(i)} yet.
-            <div className="ip-pl-row-c">
-              <Button size="sm" variant="primary" icon={Sparkles} onClick={() => p.onRebuildDay(i)}>Let AI fill this day</Button>
-              <Button size="sm" icon={Plus} onClick={() => p.onAdd(i)}>Add from Library</Button>
-            </div>
-          </div>
-        ) : (
-          <ol className="ip-pl-rows ip-pl-moves">
-            {rows.map(({ ex, blocked }, n) => (
-              <React.Fragment key={ex.uid}>
-              {grouped && (n === 0 || sectionOf(rows[n - 1].ex) !== sectionOf(ex)) && (
-                <li className="ip-pl-grouph" aria-hidden>
-                  {SECTION_LABEL[sectionOf(ex)]}
-                  {ex.track && <Tag size="sm" tone={sectionOf(ex) === "main" ? "neutral" : sectionOf(ex) === "warmup" ? "ready" : "info"}>{ex.track} track</Tag>}
-                </li>
-              )}
-              {blocked ? (
-              <li className="ip-pl-trow is-blocked">
-                <div className="ip-pl-trow-open">
-                  <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
-                  <span className="ip-pl-trow-main">
-                    <b>{ex.exerciseName}</b>
-                    <span>No safe replacement this week · left out of your workout</span>
-                  </span>
-                </div>
-                <IconButton size="sm" variant="ghost" icon={Repeat} label={`Swap ${ex.exerciseName} for another movement`} onClick={() => p.onSwap(i, ex.uid)} />
-                <IconButton size="sm" variant="danger-ghost" icon={Trash2} label={`Remove ${ex.exerciseName}`} onClick={() => p.onRemove(i, ex.uid)} />
-              </li>
-              ) : (
-              <li className="ip-pl-trow">
-                <button type="button" className="ip-pl-trow-open" onClick={() => setMoveUid(ex.uid)} aria-label={`Edit ${ex.exerciseName}`}>
-                  <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
-                  <span className="ip-pl-trow-main">
-                    <b>{ex.exerciseName}</b>
-                    <span>
-                      <span className="ip-pl-trow-ph">{ex.targetSets} × {ex.targetReps} · {restLabel(ex.restSeconds).replace(" rest", "")} · </span>
-                      <TermText text={ex.block} />{ex.byHand ? " · added by you" : ""}
-                    </span>
-                  </span>
-                  <span className="ip-pl-trow-sr">{ex.targetSets} × {ex.targetReps}<small>{restLabel(ex.restSeconds)}</small></span>
-                  <ChevronRight className="ip-pl-trow-go" aria-hidden />
-                </button>
-              </li>
-              )}
-              </React.Fragment>
+      {!phone && (
+        <>
+        <div className="ip-pl-dayhead">
+          <div className="ip-pl-daytabs" role="tablist" aria-label="Routine days">
+            {days.map((d, n) => (
+              <button key={d.id} type="button" role="tab" aria-selected={n === i} onClick={(e) => { e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); p.onDayIdx(n); }}>
+                <span>{key(n)} · {WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? "Unscheduled"}</span>
+                <b>{d.dayName}</b>
+              </button>
             ))}
-          </ol>
-        )}
-      </PlanCard>
+            <button type="button" className="ip-pl-daytab-add" onClick={p.onAddDay} aria-label="Add a day"><Plus /></button>
+          </div>
+          {versionSelect}
+        </div>
 
-      <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
+        <PlanCard
+          title={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}${key(i)} · ${day.dayName}`}
+          sub={[day.focus, WEEKDAYS[p.weekdayOf[day.id] ?? -1] ? `lands on ${WEEKDAYS[p.weekdayOf[day.id] ?? 0]}` : ""].filter(Boolean).join(" · ") || "No focus set"}
+          aside={<Button size="sm" variant="primary" icon={Pencil} onClick={() => setDayOpen(true)}>Edit day</Button>}
+          flush
+          footer={
+            <>
+              <Button size="sm" icon={Plus} onClick={() => p.onAdd(i)}>Add movement</Button>
+              <Button size="sm" icon={Sparkles} onClick={() => p.onRebuildDay(i)}>Rebuild this day</Button>
+              <span className="ip-pl-grow" />
+              {day.exercises.length > 0 && <Button size="sm" variant="ghost" icon={Play} onClick={() => p.onStartDay(day)}>Train {key(i)} now</Button>}
+            </>
+          }
+        >
+          {dayBody}
+        </PlanCard>
+
+        <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
+        </>
+      )}
+      {phone && (
+        <>
+          {versionSelect && <div className="ip-pl-dayhead">{versionSelect}</div>}
+          <div className="ip-pl-field-h">
+            <span className="ip-label">{p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}{days.length} session{days.length === 1 ? "" : "s"}</span>
+            <span className="ip-pl-hint">Tap a day</span>
+          </div>
+          <ul className="ip-pl-daylist">
+            {days.map((d, n) => {
+              const wd = p.weekdayOf[d.id];
+              const kind = kindOf(d);
+              const away = awayKeys.has(`${wd}:${d.track}`);
+              const missing = (p.baseDays.find((b) => b.id === d.id)?.exercises ?? []).filter((e) => allBlocked.includes(`${p.week}:${e.uid}`)).length;
+              return (
+                <li key={d.id}>
+                  <button type="button" className="ip-pl-daycard" aria-haspopup="dialog" onClick={() => { p.onDayIdx(n); setDaySheet(true); }}>
+                    <span className="ip-pl-daycard-wd"><b>{key(n)}</b><span>{WEEKDAYS[wd ?? -1] ?? "—"}</span></span>
+                    <i className={`ip-pl-daycard-bar is-${kind}`} aria-hidden />
+                    <span className="ip-pl-daycard-main">
+                      <b>{shortDayName(d.dayName)}</b>
+                      <span>{KIND_LABEL[kind] ?? "Training"} · {d.exercises.length} movement{d.exercises.length === 1 ? "" : "s"}{d.exercises.length ? ` · ~${sessionMinutes(d, phase?.setsDelta)} min` : ""}</span>
+                      {(away || missing > 0) && (
+                        <span className="ip-pl-daycard-tags">
+                          {away && <Tag size="sm" tone="info">No gym</Tag>}
+                          {missing > 0 && <Tag size="sm" tone="recover">{missing} missing</Tag>}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight className="ip-pl-trow-go" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+            <li><button type="button" className="ip-pl-daycard is-add" onClick={p.onAddDay}><Plus aria-hidden />Add a day</button></li>
+          </ul>
+          {p.editWeek === null && <WhyCard profile={profile} />}
+          <PlanCard icon={BarChart3} title="Muscle coverage" sub={`Sets per muscle ${p.editWeek ?? p.week ? `in week ${p.editWeek ?? p.week}` : "this week"}`}>
+            <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
+          </PlanCard>
+          <Modal
+            open={daySheet}
+            onClose={() => setDaySheet(false)}
+            size="lg"
+            className="ip-pl-daysheet"
+            eyebrow={`${p.week && p.editWeek === null ? `Week ${p.week} · ` : ""}${key(i)} · ${WEEKDAYS[p.weekdayOf[day.id] ?? -1] ?? "Unscheduled"}${awayKeys.has(`${p.weekdayOf[day.id]}:${day.track}`) ? " · No gym" : ""}`}
+            title={day.dayName}
+            footer={
+              <>
+                {day.exercises.length > 0 && <Button variant="ghost" icon={Play} onClick={() => p.onStartDay(day)}>Train {key(i)} now</Button>}
+                <span className="ip-pl-grow" />
+                <Button variant="primary" onClick={() => setDaySheet(false)}>Done</Button>
+              </>
+            }
+          >
+            {day.focus && <p className="ip-modal-lede">{day.focus}</p>}
+            <div className="ip-pl-sheet-acts">
+              <Button size="sm" icon={Pencil} onClick={() => setDayOpen(true)}>Edit day</Button>
+              <Button size="sm" icon={Plus} onClick={() => p.onAdd(i)}>Add movement</Button>
+              <Button size="sm" icon={Sparkles} onClick={() => p.onRebuildDay(i)}>Rebuild this day</Button>
+            </div>
+            <div className="ip-pl-sheet-list">{dayBody}</div>
+          </Modal>
+        </>
+      )}
 
       <Modal
         open={!!move}
@@ -362,7 +455,7 @@ export function StepRoutine(p: Props) {
         title="Edit day"
         footer={
           <>
-            <Button variant="danger" icon={Trash2} disabled={days.length <= 1} onClick={() => { setDayOpen(false); p.onRemoveDay(i); }}>Delete day</Button>
+            <Button variant="danger" icon={Trash2} disabled={days.length <= 1} onClick={() => { setDayOpen(false); setDaySheet(false); p.onRemoveDay(i); }}>Delete day</Button>
             <span className="ip-pl-grow" />
             <Button variant="primary" onClick={() => setDayOpen(false)}>Done</Button>
           </>

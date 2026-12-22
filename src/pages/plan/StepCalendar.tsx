@@ -1,6 +1,7 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
-import { useState } from "react";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowRight, CalendarCheck, CalendarDays, Layers, RotateCcw, type LucideIcon } from "lucide-react";
+import { useIsPhone } from "../../hooks/useIsPhone";
 import { ExerciseDBItem, UserProfile } from "../../types";
 import { WEEKDAYS, restartQuarter, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../planning/weeks";
 import { Button, Modal, Select, Tag, TermText, TextField, useToast } from "../../components/ui";
@@ -30,6 +31,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
   const movedCount = Object.keys(moved).length;
   const [restartOpen, setRestartOpen] = useState(false);
   const toast = useToast();
+  const phone = useIsPhone();
   const restart = () => {
     const before = profile.quarterPlan;
     const next = restartQuarter(profile);
@@ -45,6 +47,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
 
   return (
     <>
+      <Fold phone={phone} icon={CalendarDays} title="Start week" sub={`Week 1 starts ${shortDate(weekStartDate(startDate, 1))} · this is week ${qp.currentWeek}`}>
       <section className="ip-calendar-settings">
         <header>
           <h2>Start week</h2>
@@ -56,6 +59,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
           <Select block label="This week is" value={String(qp.currentWeek)} options={WEEKS.map((w) => ({ value: String(w), label: `Week ${w}`, hint: shortDate(weekStartDate(startDate, w)) }))} onChange={(v) => setQp({ currentWeek: Number(v) })} />
         </div>
       </section>
+      </Fold>
 
       <Modal open={restartOpen} onClose={() => setRestartOpen(false)} eyebrow="Calendar" title="Start a new 12 weeks?"
         footer={<><Button variant="ghost" onClick={() => setRestartOpen(false)}>Cancel</Button><Button variant="primary" icon={RotateCcw} onClick={restart}>Start week 1</Button></>}>
@@ -67,6 +71,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
         <p>Then use <b>Rebuild with AI</b> on the Plan page if you want a new routine. The AI gets a summary of your recent training.</p>
       </Modal>
 
+      <Fold phone={phone} icon={CalendarCheck} title="Your training days" sub={`${thisWeek.length} session${thisWeek.length === 1 ? "" : "s"} this week`}>
       <section className="ip-calendar-settings">
         <header>
           <h2>Your training days</h2>
@@ -85,7 +90,9 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
           </p>
         )}
       </section>
+      </Fold>
 
+      <Fold phone={phone} icon={Layers} title="Phases" sub={qp.phases.map((ph) => ph.name.replace(/^Phase \d+\s*·\s*/, "")).join(" · ")}>
       <section className="ip-calendar-settings ip-calendar-phases">
         <h2>Phases</h2>
         <div className="ip-pl-phtabs" style={{ gridTemplateColumns: qp.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
@@ -99,6 +106,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
           ))}
         </div>
       </section>
+      </Fold>
 
       <PlanCard
         title="Your 12 weeks"
@@ -109,4 +117,9 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
       </PlanCard>
     </>
   );
+}
+
+/** On phones, a settings section folds into a card that opens it in a pop-up (PlanCard in parts.tsx). */
+function Fold({ phone, icon, title, sub, children }: { phone: boolean; icon: LucideIcon; title: string; sub: string; children: React.ReactNode }) {
+  return phone ? <PlanCard icon={icon} title={title} sub={sub}>{children}</PlanCard> : <>{children}</>;
 }

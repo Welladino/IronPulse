@@ -8,6 +8,10 @@
 .ip-pl-row-wrap { flex-wrap: wrap; }
 .ip-pl-field { display: grid; gap: 8px; min-width: 0; }
 .ip-pl-field-h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; }
+.ip-pl-warmfor { display: grid; gap: 2px; padding: 4px 12px; border-radius: var(--radius-md); background: var(--row-surface); }
+.ip-pl-warmfor > .ip-pl-field-h + .ip-pl-field-h { border-top: 1px solid var(--line); }
+.ip-pl-warmfor-name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; padding: 8px 0; }
+.ip-pl-warmfor-ic { width: 16px; height: 16px; color: var(--ink-muted); }
 .ip-pl-hint { margin: 0; font-size: 13px; color: var(--ink-faint); }
 .ip-pl-hint.is-warn { color: var(--ember-ink); font-weight: 600; }
 .ip-pl-empty-row { border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-5); text-align: center; color: var(--ink-muted); font-size: 14px; display: grid; gap: var(--space-3); }
@@ -563,3 +567,71 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-legend .is-away { border: 2px dashed var(--blue); background: transparent; }
 .ip-pl-legend-sess .ip-pl-hint { font-size: 12px; }
 .ip-pl-cal-demo { margin-top: var(--space-3); }
+
+/* Phone Routine: phase chips, one card per session, and the day pop-up (mockups/2026-12-22_phone-routine-calendar.html). */
+.ip-pl-phchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--plan-inset, 14px)); padding: 2px var(--plan-inset, 14px) 4px; }
+.ip-pl-phchip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.ip-pl-phchip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ph, var(--ink-faint)); }
+.ip-pl-phchip small { font-size: 11px; font-weight: 500; color: var(--ink-faint); }
+.ip-pl-phchip[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ip-pl-phchip[aria-selected="true"] small { color: inherit; opacity: .7; }
+.ip-pl-phchip[data-ph="1"] { --ph: var(--blue); }
+.ip-pl-phchip[data-ph="2"] { --ph: #6f8f00; }
+.ip-pl-phchip[data-ph="3"] { --ph: var(--ember); }
+.ip-pl-phchip[data-ph="4"] { --ph: #8a5cd0; }
+.ip-pl-phchip[data-ph="5"] { --ph: #2f8f83; }
+.ip-pl-phchip[data-ph="6"] { --ph: #b0567a; }
+
+.ip-pl-daylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ip-pl-daycard { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ip-pl-daycard:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ip-pl-daycard-wd { flex: none; width: 40px; display: grid; justify-items: center; }
+.ip-pl-daycard-wd b { font-family: var(--font-mono); font-size: 12px; }
+.ip-pl-daycard-wd span { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.ip-pl-daycard-bar { flex: none; width: 4px; align-self: stretch; border-radius: 4px; background: var(--ink); }
+.ip-pl-daycard-bar.is-c { background: var(--blue); }
+.ip-pl-daycard-bar.is-m { background: var(--success); }
+.ip-pl-daycard-bar.is-f { background: #8a5cd0; }
+.ip-pl-daycard-bar.is-w { background: var(--ember); }
+.ip-pl-daycard-bar.is-t { background: var(--volt); }
+.ip-pl-daycard-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.ip-pl-daycard-main b { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.ip-pl-daycard-main > span { font-size: 12px; color: var(--ink-faint); }
+.ip-pl-daycard-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.ip-pl-daycard.is-add { justify-content: center; gap: 8px; min-height: 52px; border-style: dashed; background: transparent; color: var(--ink-muted); font-size: 13px; font-weight: 700; }
+.ip-pl-daycard.is-add svg { width: 16px; height: 16px; }
+.ip-pl-sheet-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ip-pl-sheet-list { border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: clip; }
+.ip-pl-sheet-list .ip-pl-orderwarn { padding: 10px; }
+
+/* Phone Calendar: one card per week, and the week pop-up. */
+.ip-pl-wklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ip-pl-wkcard { width: 100%; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ip-pl-wkcard:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ip-pl-wkcard.is-now { border-color: var(--volt-edge); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-pl-wkcard.is-light { background: var(--card); }
+.ip-pl-wkcard-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ip-pl-wkcard-h > i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.ip-pl-wkcard-h b { flex: none; font-size: 14px; }
+.ip-pl-wkcard-h > span { flex: 1; min-width: 0; font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ip-pl-wkcard-h svg { flex: none; width: 16px; height: 16px; color: var(--ink-faint); }
+.ip-pl-wkcard-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ip-pl-wkday { display: grid; justify-items: center; gap: 3px; padding: 5px 0; border-radius: var(--radius-sm); background: var(--surface-1); font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--ink-faint); }
+.ip-pl-wkday.is-on { background: var(--surface-2); color: var(--ink); }
+.ip-pl-wkday.is-done { background: var(--volt-soft); color: var(--volt-ink); }
+.ip-pl-wkday.is-test { background: var(--volt); color: var(--on-volt); }
+.ip-pl-wkday-st { display: flex; gap: 2px; height: 4px; }
+.ip-pl-wkday-st i { width: 8px; height: 4px; border-radius: 2px; background: var(--ink); }
+.ip-pl-wkday-st i.is-c { background: var(--blue); }
+.ip-pl-wkday-st i.is-m { background: var(--success); }
+.ip-pl-wkday-st i.is-f { background: #8a5cd0; }
+.ip-pl-wkday-st i.is-w { background: var(--ember); }
+.ip-pl-wkday-st i.is-t { background: var(--on-volt); }
+.ip-pl-wkday-st i.is-away { background-image: repeating-linear-gradient(90deg, transparent 0 2px, var(--card-raised) 2px 3px); }
+.ip-pl-wkm-day { display: grid; gap: 6px; }
+.ip-pl-wkm-day + .ip-pl-wkm-day { margin-top: 10px; }
+.ip-pl-wkm-day h4 { margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 800; }
+/* A settings section opened from its phone card: the pop-up already has the title. */
+.ip-plan-detail .ip-calendar-settings > header > h2, .ip-plan-detail .ip-calendar-phases > h2 { display: none; }
+.ip-plan-detail .ip-calendar-phases { padding-top: 0; border-top: 0; }
+.ip-plan-detail .ip-calendar-phases .ip-pl-phtabs { grid-template-columns: minmax(0, 1fr) !important; }
