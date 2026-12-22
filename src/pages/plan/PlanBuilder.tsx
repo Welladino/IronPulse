@@ -10,6 +10,7 @@ import { STEP_ORDER, StepId, StepState, hasRoutine, patchSetup, planSetup, stepS
 import { blankDays, keepHandEdits, nextMonday, plannedFromExercise, routineForWeek, weekdaysFor, weeksWithOwnRoutine } from "../../planning/weeks";
 import { dayLines, requestRoutine, requestTestPlan, requestWholeRoutine, withTestPlan } from "../../planning/request";
 import { syncPhases } from "../../planning/phases";
+import { currentPhaseIndex, rebuildFromNextSession } from "../../planning/rebuildFrom";
 import { trainingWeekdays } from "../../planning/schedule";
 import { Button, InfoFacts, InfoSection, PageInfo, Tag, useToast } from "../../components/ui";
 import { ExercisePickerModal } from "../../components/ExercisePickerModal";
@@ -66,7 +67,9 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
   const [editWeek, setEditWeek] = useState<number | null>(null);
   const [dayIdx, setDayIdx] = useState(0);
   const build = useBuild();
-  const [rebuildOpen, setRebuildOpen] = useState(false);
+  // The Rebuild with AI pop-up: open, and whether it is a day's own (from "Rebuild this day") or opens on a scope.
+  const [rebuild, setRebuild] = useState<{ day?: number; scope?: "next" } | null>(null);
+  const setRebuildOpen = (open: boolean) => setRebuild(open ? {} : null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const phone = useIsPhone();
   const [picker, setPicker] = useState<PickerMode>(null);
@@ -148,7 +151,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       "Checking every movement against the library",
     ];
     const scope = req?.scope ?? "whole";
-    const label = !req ? "Building your routine…" : scope === "day" ? `Rebuilding D${req.dayIdx + 1}…` : scope === "week" ? `Rebuilding week ${req.week}…` : scope === "month" ? `Rebuilding weeks ${req.month * 4 + 1}–${req.month * 4 + 4}…` : "Rebuilding your plan…";
+    const label = !req ? "Building your routine…" : scope === "next" ? "Rebuilding from your next session…" : scope === "day" ? `Rebuilding D${req.dayIdx + 1}…` : scope === "week" ? `Rebuilding week ${req.week}…` : scope === "month" ? `Rebuilding weeks ${req.month * 4 + 1}–${req.month * 4 + 4}…` : "Rebuilding your plan…";
     setBuild({ status: "building", label, steps, startedAt: Date.now(), long: scope === "whole" });
     onStep("routine");
     const snap = snapshot();
@@ -172,7 +175,10 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       // Only what is being rebuilt is asked for: one day, the phases a week or month falls in, or the whole plan in two waves.
       const weeksFor = scope === "week" ? [req!.week] : scope === "month" ? [1, 2, 3, 4].map((k) => req!.month * 4 + k).filter((w) => w >= qp.currentWeek) : [];
       const phasesFor = weeksFor.length ? [...new Set(weeksFor.map((w) => phaseIndexOf(getPhaseForWeek(sqp, w)?.id)))] : [phaseIndexOf(phase?.id)];
-      const built = scope === "whole"
+      const fromPhase = currentPhaseIndex({ phases: sqp.phases, currentWeek: qp.currentWeek });
+      const built = scope === "next"
+        ? await requestWholeRoutine(synced, exercises, exerciseMap, { extraInstructions: [extra, `The athlete is in week ${qp.currentWeek} of 12 and has trained the weeks before it; this rebuilds the plan from here on.`].filter(Boolean).join(" "), from: fromPhase })
+        : scope === "whole"
         ? await requestWholeRoutine(synced, exercises, exerciseMap, { extraInstructions: extra })
         : scope === "day"
           ? await requestRoutine(synced, exercises, exerciseMap, oneDay
@@ -183,7 +189,12 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       const daysForPhase = (i: number) => built.phaseDays[i] ?? built.phaseDays[built.phaseDays.length - 1] ?? [];
       const all = built.phaseDays.flat();
 
-      if (scope === "whole") {
+      if (scope === "next") {
+        onUpdateProfile((prev) => patchSetup(rebuildFromNextSession(prev, sqp.phases, (i) => (i >= fromPhase ? built.phaseDays[i] ?? [] : []), keep), { routineStale: false }));
+        setEditWeek(null);
+        setPickedPhase(null);
+        setDayIdx(0);
+      } else if (scope === "whole") {
         onUpdateProfile((prev) => {
           const prevPr = prev.quarterPlan.phaseRoutines ?? {};
           const phaseRoutines: Record<string, RoutineDay[]> = {};
@@ -238,7 +249,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       }
       setBuild({ status: "idle" });
       toast({
-        title: !req ? "Your routine is ready" : scope === "day" ? `D${req.dayIdx + 1} rebuilt` : scope === "week" ? `Week ${req.week} rebuilt` : scope === "month" ? `Weeks ${req.month * 4 + 1}–${req.month * 4 + 4} rebuilt` : "Plan rebuilt",
+        title: !req ? "Your routine is ready" : scope === "next" ? "Rebuilt from your next session" : scope === "day" ? `D${req.dayIdx + 1} rebuilt` : scope === "week" ? `Week ${req.week} rebuilt` : scope === "month" ? `Weeks ${req.month * 4 + 1}–${req.month * 4 + 4} rebuilt` : "Plan rebuilt",
         body: (!req && built.phaseDays.length > 1
           ? `${built.phaseDays.length} phases · ${all.reduce((a, d) => a + d.exercises.length, 0)} movements`
           : `${daysForPhase(0).length} days · ${daysForPhase(0).reduce((a, d) => a + d.exercises.length, 0)} movements`
@@ -445,8 +456,9 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
                 onPhase={(id) => { setPickedPhase(id); setViewWeek(null); setDayIdx(0); }}
                 onBuildAI={() => runAI(null)}
                 onBuildByHand={buildByHand}
-                onRebuildDay={(i) => runAI({ scope: "day", dayIdx: i, week: qp.currentWeek, month: 0, keep: true, notes: "" })}
-                onOpenRebuild={() => setRebuildOpen(true)}
+                onRebuildDay={(i) => setRebuild({ day: i })}
+                // Once training has started, a rebuild after a change (an injury, say) starts from the next session.
+                onOpenRebuild={() => setRebuild(qp.currentWeek > 1 || (profile.workoutHistory ?? []).length > 0 ? { scope: "next" } : {})}
                 onKeepStale={() => { onUpdateProfile((p) => patchSetup(p, { routineStale: false })); toast({ title: "Kept your routine as it is", tone: "info" }); }}
                 onSetDays={setDays}
                 onAdd={(i) => setPicker({ kind: "add", dayIdx: i })}
@@ -473,10 +485,13 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
       )}
 
       <RebuildModal
-        open={rebuildOpen}
+        open={rebuild !== null}
         onClose={() => setRebuildOpen(false)}
         days={days}
-        dayIdx={Math.min(dayIdx, Math.max(0, days.length - 1))}
+        dayIdx={Math.min(rebuild?.day ?? dayIdx, Math.max(0, days.length - 1))}
+        dayOnly={rebuild?.day !== undefined}
+        scope={rebuild?.scope}
+        injured={profile.injuries.some((i) => i.active)}
         currentWeek={qp.currentWeek}
         onRun={(r) => { setRebuildOpen(false); runAI(r); }}
       />

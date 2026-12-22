@@ -5,7 +5,6 @@ import { AiRequest, CandidateExercise } from "./types";
 import { routineCatalogue, routinePrompt, RoutineInput } from "./prompts/routine";
 import { progressionPrompt, ProgressionInput } from "./prompts/progression";
 import { swapPrompt, SwapInput } from "./prompts/swap";
-import { parseLogPrompt, ParseLogInput } from "./prompts/parseLog";
 import { coachPrompt, CoachInput } from "./prompts/coach";
 import { testDaysPrompt, TestDaysInput } from "./prompts/testDays";
 import { demoCoachReply } from "../demo/coach";
@@ -120,26 +119,6 @@ export async function aiSwapExercise(input: SwapInput) {
     })
     .slice(0, 3);
   return { substitutes };
-}
-
-export async function aiParseLog(input: ParseLogInput) {
-  if (!input.text.trim()) throw new BridgeError("empty", "Please enter what you lifted.");
-  const data = await askJson<{ summary?: string; entries?: { exerciseId?: string; exerciseName?: string; sets?: { weight?: number; reps?: number; rpe?: number }[] }[] }>(parseLogPrompt(input));
-  const find = known([...input.activeExercises.map((a) => ({ id: a.id, name: a.name, primaryMuscles: [], equipment: null })), ...input.candidateExercises]);
-  const num = (v: unknown, lo: number, hi: number) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
-  };
-  const entries = arr<{ exerciseId?: string; exerciseName?: string; sets?: { weight?: number; reps?: number; rpe?: number }[] }>(data.entries).flatMap((e) => {
-    const hit = find(e.exerciseId, e.exerciseName);
-    if (!hit) return [];
-    const sets = arr<{ weight?: number; reps?: number; rpe?: number }>(e.sets)
-      .slice(0, 20)
-      .map((s) => ({ weight: num(s.weight, 0, 1000), reps: Math.round(num(s.reps, 0, 200)), ...(s.rpe != null ? { rpe: num(s.rpe, 1, 10) } : {}) }))
-      .filter((s) => s.reps > 0);
-    return sets.length ? [{ exerciseId: hit.id, exerciseName: hit.name, sets }] : [];
-  });
-  return { summary: typeof data.summary === "string" ? data.summary : "", entries };
 }
 
 export async function aiCoachChat(input: CoachInput) {

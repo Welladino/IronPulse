@@ -57,15 +57,12 @@ function addonsIn(day: RoutineDay): string[] {
 
 const TRACK_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", f: "Stretching", m: "Rehab", t: "Test day" };
 
-/** When the plan has more than one kind of session or a no-gym day: what the strips and outline mean. */
+/** When the plan has more than one kind of session: what the strip colours mean. */
 function sessionKeys(qp: UserProfile["quarterPlan"]) {
   const kinds = [...new Set((qp.tracks ?? []).filter(hasOwnDays).map((t) => KIND[t.type]))];
-  const away = awaySet(qp).size > 0;
   return (
     <>
       {kinds.length > 1 && kinds.map((k) => <span key={k}><i className={`is-strip is-${k}`} />{TRACK_LABEL[k]}</span>)}
-      {away && <span><i className="is-away" />No gym</span>}
-      {kinds.length > 1 && <span className="ip-pl-legend-note">One strip per session on a day</span>}
     </>
   );
 }
@@ -110,7 +107,7 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
         const testWeek = byWeekday.some((k) => k.some((x) => isTestDay(x.day)));
         return (
           <React.Fragment key={w}>
-            <span className={cx("ip-pl-cal-wk", testWeek && "is-test")} title={testWeek ? `${ph.name} · test week` : ph.name}><i className={phaseClass(n, deload)} />W{w}<small>{shortDate(weekStartDate(qp.startDate ?? nextMonday(), w))}</small></span>
+            <span className={cx("ip-pl-cal-wk", testWeek && "is-test", w === qp.currentWeek && "is-now")} title={testWeek ? `${ph.name} · test week` : ph.name}><i className={phaseClass(n, deload)} />W{w}<small>{shortDate(weekStartDate(qp.startDate ?? nextMonday(), w))}</small></span>
             {order.map((i) => {
               const keys = byWeekday[i];
               const test = keys.some((k) => isTestDay(k.day));

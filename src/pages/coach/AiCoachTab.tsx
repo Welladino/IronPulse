@@ -6,7 +6,7 @@ import { AiSkillsModal } from "./AiSkills";
 import { ChatMessage, UserProfile } from "../../types";
 import { uid } from "../../data/storage";
 import { athleteNotes } from "../../planning/testDays";
-import { Button, InfoFacts, InfoSection, PageInfo, RichText } from "../../components/ui";
+import { Button, CharCount, InfoFacts, InfoSection, PageInfo, RichText, TEXT_MAX } from "../../components/ui";
 
 interface AiCoachTabProps {
   profile: UserProfile;
@@ -213,7 +213,8 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           className="ip-bare"
           rows={1}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          maxLength={TEXT_MAX}
+          onChange={(e) => setInput(e.target.value.slice(0, TEXT_MAX))}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -226,6 +227,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
         />
         <div className="ip-coach-box-foot">
           <span>Enter to send · Shift+Enter for a new line</span>
+          <CharCount value={input} max={TEXT_MAX} />
           <button type="submit" className="ip-coach-send" disabled={loading || !input.trim()} aria-label="Send message">
             {loading ? <Loader2 className="ip-icon ip-icon-sm" aria-hidden /> : <ArrowUp className="ip-icon ip-icon-sm" aria-hidden />}
           </button>

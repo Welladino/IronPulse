@@ -15,7 +15,6 @@
 .ip-pl-hint { margin: 0; font-size: 13px; color: var(--ink-faint); }
 .ip-pl-hint.is-warn { color: var(--ember-ink); font-weight: 600; }
 .ip-pl-empty-row { border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-5); text-align: center; color: var(--ink-muted); font-size: 14px; display: grid; gap: var(--space-3); }
-.ip-pl-textarea { height: auto; padding: 12px 14px; resize: vertical; line-height: 1.45; }
 
 /* Switch */
 .ip-pl-switch { width: 42px; height: 24px; flex: none; border: 0; border-radius: 99px; background: var(--line-strong); position: relative; cursor: pointer; transition: background 200ms; }
@@ -89,13 +88,6 @@
 
 /* Routine: day tabs and movements */
 .ip-pl-dayhead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.ip-pl-daytabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.ip-pl-daytabs button { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--radius-sm); border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
-.ip-pl-daytabs button span { font-family: var(--font-mono); font-size: 11px; font-weight: 700; opacity: .6; }
-.ip-pl-daytabs button:hover { color: var(--ink); }
-.ip-pl-daytabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
-.ip-pl-daytabs .ip-pl-daytab-add { width: 36px; padding: 0; justify-content: center; border-style: dashed; }
-.ip-pl-daytab-add svg { width: 16px; height: 16px; }
 .ip-pl-moves { list-style: none; margin: 0; padding: 0; }
 
 /* Calendar */
@@ -103,7 +95,7 @@
 .ip-pl-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; }
 .ip-pl-legend .is-train { background: var(--ink); }
 .ip-pl-legend .is-deload { background: color-mix(in srgb, var(--ink) 50%, var(--card)); }
-.ip-pl-legend .is-now { box-shadow: inset 0 0 0 2px var(--volt-edge); }
+.ip-pl-legend .is-now { background: var(--now-hl); }
 .ip-pl-legend .is-test { background: var(--volt); }
 .ip-pl-cal-wk.is-test { color: var(--ink); }
 .ip-pl-legend .is-own { background: var(--ember); border-radius: 50%; width: 8px; height: 8px; }
@@ -115,7 +107,11 @@
 .ip-pl-cal-c { height: 34px; border-radius: var(--radius-sharp); background: var(--surface-1); display: grid; place-items: center; font-weight: 800; color: var(--ink-faint); position: relative; }
 .ip-pl-cal-c.is-train { background: var(--ink); color: var(--bg); }
 .ip-pl-cal-c.is-deload { background: color-mix(in srgb, var(--ink) 50%, var(--card)); color: var(--card); }
-.ip-pl-cal-c.is-now { box-shadow: 0 0 0 2px var(--volt-edge); }
+/* This week: the same soft green band as the set you're on in a workout (.ip-wk-set.is-current). */
+.ip-pl-cal, .ip-pl-legend, .ip-pl-wklist { --now-hl: color-mix(in srgb, var(--success) 30%, var(--card)); }
+.ip-pl-cal-c.is-now, .ip-pl-cal-wk.is-now { box-shadow: 0 0 0 3px var(--now-hl); }
+.ip-pl-cal-wk.is-now { background: var(--now-hl); border-radius: var(--radius-sharp); color: var(--ink); }
+span.ip-pl-cal-c.is-now { background: var(--now-hl); }
 .ip-pl-cal-c.is-own::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -378,11 +374,10 @@
 .ip-pl-prow-light { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; }
 .ip-pl-peditor-f { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
 .ip-pl-askbox { display: grid; gap: 10px; }
-.ip-pl-askbox textarea { width: 100%; min-height: 84px; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); padding: 12px 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
-.ip-pl-askbox textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .ip-pl-examples { display: flex; flex-wrap: wrap; gap: 6px; }
 .ip-pl-examples button { border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .ip-pl-examples button:hover { color: var(--ink); }
+.ip-pl-examples button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
 .ip-pl-airesult { border: 1px solid var(--line); border-left: 4px solid var(--volt-edge); border-radius: var(--radius-sharp); padding: 12px 14px; display: grid; gap: 10px; }
 .ip-pl-airesult p { margin: 0; font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
 .ip-pl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -396,13 +391,6 @@
 .ip-pl-glance > .is-now { box-shadow: 0 0 0 2px var(--volt-edge), 0 0 0 4px var(--card); }
 .ip-pl-glance > .is-sel { position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 .ip-pl-glance-lbl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; font-size: 10px; color: var(--ink-faint); text-align: center; font-family: var(--font-mono); margin-top: 4px; }
-.ip-pl-phtabs { display: grid; gap: 4px; }
-.ip-pl-phtab { text-align: left; padding: 10px 12px; border: 1px solid var(--line-strong); border-top-width: 4px; border-radius: var(--radius-sharp); background: var(--card); color: var(--ink); cursor: pointer; display: grid; gap: 2px; min-width: 0; }
-.ip-pl-phtab span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); }
-.ip-pl-phtab b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ip-pl-phtab small { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ip-pl-phtab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-left-color: var(--ink); border-right-color: var(--ink); border-bottom-color: var(--ink); }
-.ip-pl-phtab[aria-selected="true"] span, .ip-pl-phtab[aria-selected="true"] small { color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .ip-pl-grouph { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--surface-1); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
 .ip-pl-rows > .ip-pl-grouph:first-child { border-top: 0; }
 
@@ -445,16 +433,8 @@
   .ip-pl-focusrow > span { padding-top: 0; }
   .ip-pl-daypick button { height: 48px; padding: 0 2px; font-size: 12px; }
   .ip-pl-daypick button small { font-size: 9px; }
-  .ip-pl-phtabs { grid-template-columns: 1fr 1fr !important; }
   .ip-mv-ba { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); font-size: 10px; }
 }
-.ip-pl-phtab[data-ph="1"] { border-top-color: var(--blue); }
-.ip-pl-phtab[data-ph="2"] { border-top-color: #6f8f00; }
-.ip-pl-phtab[data-ph="3"] { border-top-color: var(--ember); }
-.ip-pl-phtab[data-ph="4"] { border-top-color: #8a5cd0; }
-.ip-pl-phtab[data-ph="5"] { border-top-color: #2f8f83; }
-.ip-pl-phtab[data-ph="6"] { border-top-color: #b0567a; }
-.ip-pl-phtab[data-ph="L"] { border-top-color: var(--ink-faint); }
 .ip-wk-when { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
 .ip-wk-when.is-today { color: var(--ink); }
 .ip-wk-when.is-moved { color: var(--ember-ink); }
@@ -564,18 +544,6 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-cal-demo { margin-top: var(--space-3); }
 
 /* Phone Routine: phase chips, one card per session, and the day pop-up (mockups/2026-12-22_phone-routine-calendar.html). */
-.ip-pl-phchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--plan-inset, 14px)); padding: 2px var(--plan-inset, 14px) 4px; }
-.ip-pl-phchip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.ip-pl-phchip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ph, var(--ink-faint)); }
-.ip-pl-phchip small { font-size: 11px; font-weight: 500; color: var(--ink-faint); }
-.ip-pl-phchip[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.ip-pl-phchip[aria-selected="true"] small { color: inherit; opacity: .7; }
-.ip-pl-phchip[data-ph="1"] { --ph: var(--blue); }
-.ip-pl-phchip[data-ph="2"] { --ph: #6f8f00; }
-.ip-pl-phchip[data-ph="3"] { --ph: var(--ember); }
-.ip-pl-phchip[data-ph="4"] { --ph: #8a5cd0; }
-.ip-pl-phchip[data-ph="5"] { --ph: #2f8f83; }
-.ip-pl-phchip[data-ph="6"] { --ph: #b0567a; }
 
 .ip-pl-daylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ip-pl-daycard { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -603,7 +571,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-wklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ip-pl-wkcard { width: 100%; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ip-pl-wkcard:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.ip-pl-wkcard.is-now { border-color: var(--volt-edge); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+.ip-pl-wkcard.is-now { background: var(--now-hl); border-color: transparent; }
 .ip-pl-wkcard.is-light { background: var(--card); }
 .ip-pl-wkcard-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ip-pl-wkcard-h > i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
@@ -628,8 +596,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-wkm-day h4 { margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 800; }
 /* A settings section opened from its phone card: the pop-up already has the title. */
 .ip-plan-detail .ip-calendar-settings > header > h2, .ip-plan-detail .ip-calendar-phases > h2 { display: none; }
-.ip-plan-detail .ip-calendar-phases { padding-top: 0; border-top: 0; }
-.ip-plan-detail .ip-calendar-phases .ip-pl-phtabs { grid-template-columns: minmax(0, 1fr) !important; }
+
 
 /* Phone: training days grouped by weekday, and the calendar day pop-up fitted to the screen. */
 .ip-pl-wkm-day h4 span { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-faint); margin-left: 6px; }
@@ -649,5 +616,51 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 @media (max-width: 767px) { .ip-pl-about { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 
 /* The session keys share the calendar's one legend; on the dark card header the strength strip is light. */
-.ip-pl-legend-note { font-style: italic; opacity: .85; }
 .ip-pl-pc-t .ip-pl-legend .is-strip.is-s { background: var(--pc-head-ink); }
+
+/* Rebuild with AI: a little wider on desktop, so "From your next session on" fits on one line. */
+@media (min-width: 768px) { .ip-modal.ip-rebuild-modal { max-width: 720px; } }
+
+/* Phases as small document cards: white, a colour chip, no picture; a row that scrolls sideways (PhaseDocs.tsx). */
+.ip-pl-docs { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 10px; margin: -4px -4px -10px; scrollbar-width: thin; }
+.ip-pl-docs.is-wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.ip-pl-doc { flex: 0 0 200px; min-height: 132px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-raised); color: var(--ink); text-align: left; font: inherit; box-shadow: 0 1px 2px #0000000f; scroll-snap-align: start; }
+.ip-pl-docs.is-wrap .ip-pl-doc { flex: 1 1 200px; }
+button.ip-pl-doc { cursor: pointer; transition: border-color 150ms, box-shadow 150ms; }
+button.ip-pl-doc:hover { border-color: var(--line-strong); box-shadow: 0 3px 10px #0000001a; }
+button.ip-pl-doc:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ip-pl-doc[aria-selected="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ip-pl-doc-top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+.ip-pl-doc-top i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.ip-pl-doc b { font-size: 15px; line-height: 1.25; }
+.ip-pl-doc small { font-size: 12px; color: var(--ink-muted); }
+.ip-pl-doc p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-faint); }
+.ip-pl-doc-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--ink-faint); }
+.ip-pl-doc.is-now .ip-pl-doc-foot { color: var(--success); font-weight: 800; }
+
+/* Desktop Routine: one day at a time, with previous and next around a day picker, in the day card's header. */
+.ip-pl-dayswitch { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+.ip-pl-dayswitch > * { flex: none; }
+/* The picker has a fixed width so it never squeezes to a letter; its value is cut with an ellipsis instead. */
+.ip-pl-pc-aside .ip-select-wrap.ip-pl-dayselect { display: flex; flex: 0 1 280px; width: 280px; min-width: 160px; }
+.ip-pl-dayselect > .ip-select { flex: 1 1 auto; width: auto; min-width: 0; }
+
+/* Desktop Routine: the 12 weeks as one bar, each phase's name over its weeks (PhaseTimeline in PhaseDocs.tsx). */
+.ip-pl-tl { display: grid; gap: 12px; padding: 16px 20px 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.ip-pl-tl-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ip-pl-tl-bar { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.ip-pl-tl-seg { min-width: 0; display: grid; gap: 4px; }
+.ip-pl-tl-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink-faint); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.ip-pl-tl-name b { font-size: 14px; font-weight: 800; }
+.ip-pl-tl-name small { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ip-pl-tl-seg.is-on .ip-pl-tl-name { color: var(--ink); }
+.ip-pl-tl-seg.is-on .ip-pl-tl-name small { color: var(--ink-muted); }
+.ip-pl-tl-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.ip-pl-tl-weeks { display: grid; gap: 4px; }
+.ip-pl-tl-weeks button { position: relative; height: 34px; border: 0; border-radius: 4px; color: #fff; font-family: var(--font-mono); font-size: 12px; font-weight: 700; cursor: pointer; transition: opacity 150ms, transform 120ms; }
+.ip-pl-tl-seg:not(.is-on) .ip-pl-tl-weeks button { opacity: .5; }
+.ip-pl-tl-weeks button:hover { opacity: 1; transform: translateY(-1px); }
+.ip-pl-tl-weeks button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ip-pl-tl-weeks button[aria-pressed="true"] { z-index: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); opacity: 1; }
+.ip-pl-tl-weeks button.is-now::after { content: "now"; position: absolute; left: 0; right: 0; top: calc(100% + 6px); font-family: var(--font-sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--success); }
+.ip-pl-tl-weeks button.is-own::before { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); }

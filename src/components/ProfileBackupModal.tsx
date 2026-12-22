@@ -273,7 +273,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           ) : (
             <section className="ip-modal-sec">
               <p className="ip-modal-lede">Found a bug, missing an exercise, or want something changed? Tell us here. Only what you type is sent. Don't include your AI key.</p>
-              <TextField label="Your feedback" multiline rows={7} value={fbText} onChange={(v) => { setFbText(v.slice(0, FEEDBACK_MAX)); if (fbState === "error") setFbState("idle"); }} placeholder="What happened, or what would you like?" name="message" />
+              <TextField label="Your feedback" multiline rows={7} max={FEEDBACK_MAX} value={fbText} onChange={(v) => { setFbText(v.slice(0, FEEDBACK_MAX)); if (fbState === "error") setFbState("idle"); }} placeholder="What happened, or what would you like?" name="message" />
               <TextField label="Your email (optional)" type="email" value={fbEmail} onChange={setFbEmail} placeholder="Only if you'd like a reply" name="email" />
               {fbState === "error" && (
                 <div className="ip-modal-error" role="alert"><AlertCircle aria-hidden /><span>Couldn't send it. Check your connection and try again.</span></div>

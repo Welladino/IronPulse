@@ -1,6 +1,6 @@
 import { PlanHero } from "../plan/PlanHome";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, ClipboardList, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Sparkles, Trash2, Undo2, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, ClipboardList, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -24,7 +24,6 @@ import { DayPreviewPanel, dayRecovery } from "./preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../../training/readiness";
 import { RestTimer, SessionList, SetLogger } from "./session";
 import { useRestTimer } from "../../hooks/useRestTimer";
-import { AiLogSheet } from "./AiLogSheet";
 import { stripDayPrefix, weekView } from "./weekView";
 import {
   addSet, freestyleSession, lastLogged, newSessionExercise, startClock, removeExercise, removeSet, sessionFromDay, setTestResult, setValue,
@@ -56,7 +55,7 @@ const EXCLUDE_CHIPS = [
   { id: "machine", label: "No Machines" },
 ];
 
-type SheetKind = "ai" | "crowd" | "prehab" | "finish" | "discard" | "replace" | null;
+type SheetKind = "crowd" | "prehab" | "finish" | "discard" | "replace" | null;
 
 const COMFORT_OPTIONS: { value: JointComfort; desc: string }[] = [
   { value: "Pain-Free", desc: "Joints felt smooth & strong" },
@@ -548,7 +547,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   const goTo = (idx: number) => setActiveExIdx(Math.max(0, Math.min(session.exercises.length - 1, idx)));
 
   const sheetTitle: Record<Exclude<SheetKind, null>, string> = {
-    ai: "AI quick log",
     crowd: "Gym crowded?",
     prehab: "Prehab warm-up",
     finish: "How did your joints feel?",
@@ -574,7 +572,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             <li>Open a movement, enter weight, reps and RPE, then tick the set to start the rest timer.</li>
             <li>The right panel shows the form demo, the steps and the muscles for the movement you are on.</li>
             <li>Gym crowded? Mark the gear that is taken, then swap a movement for one that skips it.</li>
-            <li>AI log fills in sets from plain language. Finish saves the session to your history.</li>
+            <li>Finish saves the session to your history.</li>
           </ul>
         </InfoSection>
         <InfoSection label="Target effort">
@@ -666,9 +664,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
         }
         sheet={
           <ToolSheet open={sheet !== null} title={sheet ? sheetTitle[sheet] : undefined} onClose={closeSheet}>
-            {sheet === "ai" && (
-              <AiLogSheet session={session} profile={profile} exercises={exercises} exerciseMap={exerciseMap} onUpdate={updateSession} />
-            )}
             {sheet === "crowd" && (
               <>
                 <p>Mark what's taken today. Swaps will only suggest movements that skip it.</p>
@@ -714,9 +709,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           <>
             <button type="button" className="ip-wk-tool" onClick={() => { closeSheet(); setShowDays(true); }} title="Back to days">
               <ChevronLeft aria-hidden /><span className="ip-wk-tool-label">Days</span>
-            </button>
-            <button type="button" className="ip-wk-tool" aria-pressed={sheet === "ai" ? "true" : "false"} onClick={() => toggleSheet("ai")} title="AI quick log">
-              <Sparkles aria-hidden /><span className="ip-wk-tool-label">AI log</span>
             </button>
             <button type="button" className="ip-wk-tool" aria-pressed={sheet === "crowd" ? "true" : "false"} onClick={() => toggleSheet("crowd")} title="Gym crowded">
               <Users aria-hidden /><span className="ip-wk-tool-label">Gym crowded</span>

@@ -25,7 +25,7 @@ export function SessionList({
     return (
       <div className="ip-wk-empty">
         <b style={{ color: "var(--ink)" }}>No movements yet</b>
-        <span>Add one from the library, or type what you did with AI log below.</span>
+        <span>Add one from the library.</span>
         <Button variant="primary" icon={Plus} onClick={onAdd}>Add movement</Button>
       </div>
     );

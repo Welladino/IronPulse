@@ -127,7 +127,8 @@ const post: BlogPost = {
     { type: "h", text: "Changing your plan later" },
     { type: "table", head: ["You want to…", "Do this"], rows: [
       ["Redo everything", "Rebuild with AI → whole plan, with any extra requests."],
-      ["Change just part of it", "Rebuild a month, a week or a single day."],
+      ["Change just part of it", "Rebuild a month, a week or a single day. A day's own **Rebuild this day** lets you say what to change first."],
+      ["Change course mid-plan", "After an injury, say: rebuild **from your next session on**. What you've done stays; the rest is planned again."],
       ["Keep your own tweaks", "Tick **Keep movements I added or swapped by hand** before rebuilding."],
       ["Build it yourself", "Start from blank days and pick exercises from the library."],
       ["Change one week only", "A week can have its own version; the rest of its phase is untouched."],
@@ -139,7 +140,6 @@ const post: BlogPost = {
     { type: "table", head: ["Feature", "What it does"], rows: [
       ["Suggest phases", "Turns a description like \"build to a heavy squat by March\" into 12 weeks of phases."],
       ["Swap an exercise", "Suggests replacements that suit your gear and injuries, with a reason for each. On Plan and in a workout, or pick one from the Library yourself."],
-      ["Log in words", "Turns \"3x8 at 60kg, last set hard\" into sets with weight, reps and effort."],
       ["Coach chat", "Answers questions knowing your plan, your week, recent sessions and injuries."],
     ] },
     { type: "p", text: "All of them take the same path: your browser, your script, your key. More on the key in [Why you bring your own AI key](post:gemini-key)." },

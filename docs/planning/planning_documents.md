@@ -43,6 +43,7 @@ Where we record what we look into and what we decide while building IronPulse.
 | 2026-12-21 | [Routine built in waves; rebuilds ask only for their part](notes/2026-12-21_routine-in-waves_note.md) | routine-in-waves |
 | 2026-12-21 | [Code layout: src grouped by what each part does](notes/2026-12-21_code-layout_note.md) | code-layout |
 | 2026-12-22 | [Routine step: rehab moves no longer blocked, day cards in a row, AI summary moved](notes/2026-12-22_routine-step-tidy_note.md) | routine-step-tidy |
+| 2026-12-22 | [Rebuild this day pop-up, rebuild from the next session, 500-character notes, AI log removed](notes/2026-12-22_rebuild-options-and-notes_note.md) | rebuild-options-and-notes |
 | 2026-12-17 | [Landing page spacing and setup help](notes/2026-12-17_landing-setup-help_note.md) | landing-setup-help |
 | 2026-12-18 | [Blog: bullets and AI wording](notes/2026-12-18_blog-ai-wording_note.md) | blog-ai-wording |
 | 2026-12-18 | [Move to Cloudflare](notes/2026-12-18_move-to-cloudflare_note.md) | move-to-cloudflare |

@@ -5,7 +5,7 @@ import { PhaseDraft, Progression, ProgressionMode, UserProfile } from "../../typ
 import { MAX_PHASES, PROGRESSIONS, draftWeeks, phaseClass, progressionDrafts, progressionOf, strengthSplitsOf, syncPhases } from "../../planning/phases";
 import { SPLIT_OPTIONS } from "../../planning/tracks";
 import { requestProgression } from "../../planning/request";
-import { Button, Select, Tag, useToast } from "../../components/ui";
+import { Button, Select, Tag, TextField, useToast } from "../../components/ui";
 import { PlanCard, Switch } from "./parts";
 import { PhaseBar, Stepper, type Update } from "./trackParts";
 
@@ -122,13 +122,13 @@ export function ProgressCard({ profile, onUpdate }: { profile: UserProfile; onUp
 
       {prog.mode === "ai" && (
         <div className="ip-pl-askbox">
-          <label className="ip-select-label" htmlFor="ip-pl-ask">What should the 12 weeks look like?</label>
-          <textarea name="ai-ask"
-            id="ip-pl-ask"
+          <TextField
+            multiline
+            label="What should the 12 weeks look like?"
+            name="ai-ask"
             value={ask}
-            maxLength={600}
             placeholder="e.g. I'm travelling in weeks 4–5 and will only have a hotel gym. I'd like a heavier block near the end."
-            onChange={(e) => setAsk(e.target.value)}
+            onChange={setAsk}
           />
           <div className="ip-pl-examples">
             {AI_EXAMPLES.map((x) => <button key={x.label} type="button" onClick={() => setAsk(x.text)}>{x.label}</button>)}

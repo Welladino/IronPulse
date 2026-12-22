@@ -86,3 +86,18 @@
 - Routine: How we built your plan and Muscles worked moved to the top of the step, under the header card, like the Calendar step's cards.
 - Calendar: the session legend (track strips, "One strip per session on a day", No gym) joined the square legend (Training, Lighter week, This week, Test day, Done) at the top, so there is one legend instead of one above and one below the grid. Same on the Workout page's calendar and the phone weeks pop-up.
 - Typecheck, tests and build pass. Not checked in a browser.
+
+## Follow-up: desktop Routine and Calendar layout (2026-12-22)
+
+- Mockup: [2026-12-22_desktop-routine-calendar.html](../research/mockups/2026-12-22_desktop-routine-calendar.html). The user kept the 12-week strip on Routine and asked for the phase cards under it to look like small document cards (white, no picture, scrolling sideways) instead of the mockup's merged timeline.
+- Calendar: Phases is a third card beside Start week and Your training days on desktop too; its pop-up shows a 12-week bar and a card per phase with split, intensity and focus. The line above the old Phases section is gone.
+- Routine (desktop only): phase document cards (`PhaseDocs.tsx`); the scrolling day tabs are replaced by a list of session cards on the left with the picked day on the right; the day's black header is replaced by a light one with all four actions together. Phones unchanged.
+- Typecheck, 306 tests and the build pass. Not checked in a browser.
+
+### Correction: Routine keeps its layout (2026-12-22)
+
+- I misread the request and also replaced the day tabs with a side list and changed the day header. Both are put back.
+- What the user asked for: the mockup's 12-week timeline on desktop Routine (`PhaseTimeline`), replacing the week strip and the phase cards, and the session tabs as white cards in the scrolling row. Phones unchanged.
+- Typecheck, 306 tests and the build pass. Not checked in a browser.
+- Then the session cards were dropped too, to keep it minimal: desktop Routine shows one day at a time with previous and next buttons around a day picker (`.ip-pl-dayswitch`). Weeks are picked on the 12-week timeline. Old day-tab styles that a macOS `sed` had failed to delete are removed.
+- The switcher then moved into the day card's dark header, next to Edit day, and Add a day became the picker's last option, so there is no row between the 12 weeks and the day.

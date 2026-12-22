@@ -12,7 +12,7 @@ export { Card } from "./Card/Card";
 export { Callout } from "./Callout/Callout";
 export { StatTile, Tiles } from "./StatTile/StatTile";
 export { SegmentedControl } from "./SegmentedControl/SegmentedControl";
-export { TextField } from "./TextField/TextField";
+export { TextField, TEXT_MAX, CharCount, useGrow } from "./TextField/TextField";
 export { usePagination } from "./Pagination/usePagination";
 export { Pagination } from "./Pagination/Pagination";
 export { useTheme, ThemeToggle } from "./ThemeToggle/ThemeToggle";

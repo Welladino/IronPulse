@@ -7,8 +7,9 @@ import { WEEKDAYS, dateInWeek, firstWeekday, restartQuarter, weekOrder, weekSess
 import { weeklySessions } from "../../planning/schedule";
 import { isTestDay } from "../../planning/testDays";
 import { KIND } from "./trackParts";
-import { Button, Modal, Select, Tag, TermText, TextField, useToast } from "../../components/ui";
+import { Button, Modal, Select, Tag, TextField, useToast } from "../../components/ui";
 import { PlanCard } from "./parts";
+import { PhaseBar, PhaseDocs } from "./PhaseDocs";
 import { LEGEND, PlanCalendar } from "./PlanCalendar";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -137,19 +138,12 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
       </section>
       </Fold>
 
-      <Fold on={phone} icon={Layers} title="Phases" sub={qp.phases.map((ph) => ph.name.replace(/^Phase \d+\s*·\s*/, "")).join(" · ")}>
+      <Fold on icon={Layers} title="Phases" sub={qp.phases.map((ph) => ph.name.replace(/^Phase \d+\s*·\s*/, "")).join(" · ")}>
       <section className="ip-calendar-settings ip-calendar-phases">
-        <h2>Phases</h2>
-        <div className="ip-pl-phtabs" style={{ gridTemplateColumns: qp.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
-          {qp.phases.map((ph, i) => (
-            <div key={ph.id} className="ip-pl-phtab" data-ph={ph.setsDelta < 0 ? "L" : (i % 6) + 1} style={{ cursor: "default" }}>
-              <span>Weeks {ph.startWeek}{ph.endWeek > ph.startWeek ? `–${ph.endWeek}` : ""}</span>
-              <b><TermText text={ph.name.replace(/^Phase \d+\s*·\s*/, "")} /></b>
-              <small>{ph.splitName && <TermText text={ph.splitName} />}</small>
-              <small><TermText text={ph.intensityGuidance} /></small>
-            </div>
-          ))}
-        </div>
+        <p className="ip-pl-hint">How your 12 weeks are split. The phases follow the progression you chose on Tracks.</p>
+        <PhaseBar phases={qp.phases} currentWeek={qp.currentWeek} />
+        <PhaseDocs phases={qp.phases} currentWeek={qp.currentWeek} detail wrap />
+        <Button size="sm" iconRight={ArrowRight} onClick={onGoTracks}>Change on Tracks</Button>
       </section>
       </Fold>
 
@@ -159,7 +153,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
 }
 
 /** A settings section folded into a card that opens it in a pop-up (PlanCard in parts.tsx), when `on`. Start week and
- *  training days are always cards; phases only on phones. */
+ *  training days and phases are always cards. */
 function Fold({ on, icon, title, sub, children }: { on: boolean; icon: LucideIcon; title: string; sub: string; children: React.ReactNode }) {
   return on ? <PlanCard icon={icon} title={title} sub={sub} folded>{children}</PlanCard> : <>{children}</>;
 }

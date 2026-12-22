@@ -10,6 +10,7 @@ import {
   UserProfile,
 } from "../types";
 import { classifyExerciseBlock, getDefaultRestForBlock } from "../catalogue/blocks";
+import { lengthenWarmupCardio } from "../planning/warmupCardio";
 
 const STORE_KEY = "ironpulse_app_store_v1";
 
@@ -221,7 +222,13 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
       };
 
 
-  const routineDays: RoutineDay[] = Array.isArray(raw.routineDays)
+  // Plans built before the 5-minute rule: steady-cardio warm-ups of a minute become 5 minutes.
+  const mapDays = <T extends Record<string, RoutineDay[]> | undefined>(rec: T): T =>
+    rec ? (Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, Array.isArray(v) ? lengthenWarmupCardio(v) : v])) as T) : rec;
+  quarterPlan.phaseRoutines = mapDays(quarterPlan.phaseRoutines);
+  quarterPlan.weekRoutines = mapDays(quarterPlan.weekRoutines);
+
+  const routineDays: RoutineDay[] = lengthenWarmupCardio(Array.isArray(raw.routineDays)
     ? raw.routineDays.map((d) => ({
         ...d,
         exercises: (d.exercises || []).map((ex) => ({
@@ -231,7 +238,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
           transitionRestSeconds: ex.transitionRestSeconds ?? 90,
         })),
       }))
-    : [];
+    : []);
 
   // Fields from the removed Diet page; dropped from older saved profiles.
   const legacy = raw as Record<string, unknown>;

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ActiveSession, LoggedWorkout, RoutineDay } from "../../../src/types";
 import {
-  addSet, freestyleSession, lastLogged, removeSet, sessionFromDay, setValue, startClock, toggleSet, withLoggedEntries,
+  addSet, freestyleSession, lastLogged, removeSet, sessionFromDay, setValue, startClock, toggleSet,
 } from "../../../src/pages/workout/sessionEdits";
 import { doneInWeek, restartQuarter } from "../../../src/planning/weeks";
 import { createBlankProfile } from "../../../src/data/storage";
@@ -52,15 +52,6 @@ describe("session edits", () => {
     assert.equal(s.exercises[1].sets.length, 2);
     assert.equal(s.exercises[1].sets[1].weight, 40);
     assert.equal(removeSet(s, "b", "b1").exercises[1].sets.length, 1);
-  });
-
-  it("logged sets fill open sets first, then add more, all ticked", () => {
-    const s = withLoggedEntries(session(), [
-      { exerciseId: "bench", exerciseName: "Bench Press", sets: [{ weight: 65, reps: 6 }, { weight: 65, reps: 6 }, { weight: 65, reps: 5 }] },
-    ] as never, { exerciseMap: new Map(), exercises: [], goals: [] });
-    const sets = s.exercises[0].sets;
-    assert.equal(sets.length, 3);
-    assert.ok(sets.every((x) => x.completed && x.weight === 65));
   });
 
   it("builds a day's session with the phase's sets and last time's weight", () => {

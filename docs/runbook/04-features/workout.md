@@ -4,7 +4,7 @@
 
 - `weekView.ts`: the shown week's days, where they land after moves, done days, up next, and each day's sets and minutes.
 - `sessionEdits.ts`: building a session from a day and every edit to it (tick a set, change values, add or swap a movement, logged sets from the AI). Pure functions, tested in `tests/unit/pages/sessionEdits.test.ts`.
-- `useRestTimer.ts`: the rest timer and its beep. `AiLogSheet.tsx`: the "Log in words" tool.
+- `useRestTimer.ts`: the rest timer and its beep.
 - `panels.tsx`, `preview.tsx`, `session.tsx`, `testDay.tsx`, `formCheck.tsx`, `MoveSessionModal.tsx`: the panels, preview, logger, test logger, form check and move pop-up.
 
 ## Before the session: the day preview
@@ -27,7 +27,6 @@
 - **Form demo** shows the exercise's pictures and instructions (`FormDemoModal.tsx`).
 - **Form check** (`pages/workout/formCheck.tsx`, `training/formCheck.ts`, prompt in `ai/prompts/formCheck.ts`): a **Form check** button at the top of the right panel opens a pop-up (`FormCheckModal`) with three steps: how to film this lift, the prompt to copy into any AI that takes video, and a box to paste the answer back. The answer is read from GOOD / FIX / SAFETY / NEXT SET lines (`parseFormReply`); anything else is kept as a note. It's saved on the set (`LoggedSet.form`, an "F" mark on the row) and syncs inside the workout's JSON, so the script needs no change. The right panel's **Your form** section (a tab on phones) shows past checks; the next prompt includes the last fix. The prompt is built when the pop-up opens, so it always uses the latest body check, movement limits (from the movement check or the latest test day) and injuries.
   - Every library exercise is sorted into one of 16 movement families by rules (`familyOf`: category, then name, then force and muscles). Each family has filming tips and a checklist; 51 main lifts have their own checklist (`LIFT_CUES`). `tests/unit/training/formCheck.test.ts` checks the whole library against a copy in `tests/fixtures/` and fails if more than 2% fall to the general fallback.
-- **Log in words:** type what was done ("3x8 at 60kg, last set hard") and the AI fills in the sets (`aiParseLog`).
 - At the end: how the joints felt (Pain-Free, Mild Tightness, Flared Up), then save. The workout goes into the history and syncs to the sheet.
 - **Save session** opens Progress on its History section (`initialView="history"` on `DashboardTab`, set by `handleWorkoutSaved` in `App.tsx`), with the new workout at the top.
 - **Done days:** a day counts as done for a week when a workout with its name was logged as that week (`doneInWeek` in `planning/weeks.ts`; for the current week, a workout since the week started also counts; weeks start on the start date's weekday). Its card on Pick a day shows **Done** instead of Up next and readiness, and the 12-week calendar colours the square green (with a Done entry in the legend and a Done tag in the day pop-up).

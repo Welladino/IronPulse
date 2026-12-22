@@ -21,7 +21,6 @@ The prompts live in the app, not the script. Changing a prompt is a normal deplo
 | Build or rebuild the routine | `aiGenerateRoutine` (via `requestRoutine`, or `requestWholeRoutine` for the whole plan in two waves, in `planning/request.ts`) | `prompts/routine.ts` | JSON: phases → days → exercises, with a schema |
 | Suggest 12-week phases | `aiPlanProgression` | `prompts/progression.ts` | JSON |
 | Swap an exercise | `aiSwapExercise` | `prompts/swap.ts` | JSON |
-| Log a workout in words | `aiParseLog` | `prompts/parseLog.ts` | JSON |
 | Coach chat | `aiCoachChat` | `prompts/coach.ts` | Text (Markdown, shown with `RichText`) |
 
 JSON answers use Gemini's `responseSchema`. Through OpenRouter, the script turns the same schema into standard JSON Schema (`jsonSchema_`) and sets `provider.require_parameters`, so only providers that can follow it are used. Either way, the app still checks the answers: unknown exercise ids are dropped (`known()` in `client.ts`) and routines are matched to the library (`reconcileRoutineWithDb`).

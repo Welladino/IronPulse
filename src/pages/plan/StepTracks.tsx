@@ -277,7 +277,7 @@ export function StepTracks({ profile, onUpdate, onGoProfile }: { profile: UserPr
                 )}
                 <MultiSelect<TrainingMethod> block label="Methods" min={1} values={methodsOf(editing)} options={methodOptionsFor(editing.type)} onChange={(v) => patch(editing.id, { trainingMethods: v })} />
               </div>}
-              <TextField label="Notes for the AI" value={editing.notes ?? ""} placeholder={warm ? "e.g. Include a 5-minute bike" : "e.g. Keep sessions under an hour"} onChange={(v) => patch(editing.id, { notes: v })} />
+              <TextField multiline rows={2} label="Notes for the AI" value={editing.notes ?? ""} placeholder={warm ? "e.g. Include a 5-minute bike" : "e.g. Keep sessions under an hour"} onChange={(v) => patch(editing.id, { notes: v })} />
             </>
           );
         })()}

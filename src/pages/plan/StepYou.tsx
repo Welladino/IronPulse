@@ -130,7 +130,7 @@ export function StepYou({ profile, onUpdate }: { profile: UserProfile; onUpdate:
           <TextField label="Where" value={area} placeholder="e.g. Left shoulder" onChange={setArea} />
           <Select block label="How bad" value={severity} options={SEVERITY} onChange={setSeverity} />
         </div>
-        <TextField label="What to avoid" hint="Optional. Leave it empty if you're not sure: the AI works it out from the details below." value={notes} placeholder="e.g. Heavy overhead pressing" onChange={setNotes} />
+        <TextField multiline rows={2} label="What to avoid" hint="Optional. Leave it empty if you're not sure: the AI works it out from the details below." value={notes} placeholder="e.g. Heavy overhead pressing" onChange={setNotes} />
         <TextField
           multiline
           rows={5}

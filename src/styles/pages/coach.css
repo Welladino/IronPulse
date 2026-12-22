@@ -29,6 +29,7 @@
 .ip-coach-box textarea::placeholder { color: var(--ink-faint); }
 .ip-coach-box-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ip-coach-box-foot > span { font-size: 12px; color: var(--ink-faint); }
+.ip-coach-box-foot .ip-field-count { margin: 0 0 0 auto; }
 .ip-coach-send { margin-left: auto; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: var(--ink); color: var(--bg); cursor: pointer; }
 .ip-coach-send:disabled { opacity: .3; cursor: default; }
 .ip-coach-send:disabled svg { animation: none; }

@@ -7,6 +7,7 @@ import { FOUNDATIONAL_STABILITY_MUSCLES, STABILITY_MUSCLES, muscleLabel } from "
 import { exerciseTags } from "../catalogue/tags";
 import { uid } from "../data/storage";
 import { trainingSummary } from "../training/trainingSummary";
+import { lengthenWarmupCardio } from "./warmupCardio";
 import { ExerciseDBItem, LiftingBlock, PhaseDraft, PlannedExercise, QuarterPhase, RoutineDay, TestDayPlan, TestingPlan, TrainingTrack, UserProfile } from "../types";
 import { type RoutineRules, checkRoutine, routineProblems } from "./check";
 import { focusOf, priorityMuscles, targetsFor } from "./coverage";
@@ -212,7 +213,7 @@ export async function requestRoutine(
   if (problems.length) throw new Error(`The AI routine did not match your setup: ${problems.slice(0, 3).join("; ")}. Your previous routine has not changed.`);
   // Each movement the AI picked becomes a slot, so the weekly rotation can change it (planning/rotation.ts).
   const phaseDays: RoutineDay[][] = phases.map(() => []);
-  wanted.forEach((i, k) => { phaseDays[i] = withSlots(checked.phaseDays[k], exerciseMap); });
+  wanted.forEach((i, k) => { phaseDays[i] = withSlots(lengthenWarmupCardio(checked.phaseDays[k]), exerciseMap); });
   return { phaseDays, title: data.quarterTitle, summary: data.routineSummary, fixes: checked.fixes };
 }
 
@@ -224,15 +225,19 @@ export async function requestWholeRoutine(
   p: UserProfile,
   exercises: ExerciseDBItem[],
   exerciseMap: Map<string, ExerciseDBItem>,
-  opts: { extraInstructions?: string } = {},
+  /** `from`: the first phase to build; earlier ones come back empty ("From your next session on"). */
+  opts: { extraInstructions?: string; from?: number } = {},
 ): Promise<BuiltRoutine> {
   const n = p.quarterPlan.phases.length;
-  if (n <= 1) return requestRoutine(p, exercises, exerciseMap, opts);
-  const first = await requestRoutine(p, exercises, exerciseMap, { ...opts, phases: [0] });
-  const context = dayLines(first.phaseDays[0], p.quarterPlan.phases[0].name);
-  const one = (i: number) => requestRoutine(p, exercises, exerciseMap, { ...opts, phases: [i], context });
-  const rest = await Promise.all(Array.from({ length: n - 1 }, (_, k) => one(k + 1).catch(() => one(k + 1))));
-  const phaseDays = first.phaseDays.map((d, i) => (i === 0 ? d : rest[i - 1].phaseDays[i]));
+  const from = Math.min(Math.max(0, opts.from ?? 0), n - 1);
+  const ask = { extraInstructions: opts.extraInstructions };
+  if (n - from <= 1) return requestRoutine(p, exercises, exerciseMap, from ? { ...ask, phases: [from] } : ask);
+  const first = await requestRoutine(p, exercises, exerciseMap, { ...ask, phases: [from] });
+  const context = dayLines(first.phaseDays[from], p.quarterPlan.phases[from].name);
+  const one = (i: number) => requestRoutine(p, exercises, exerciseMap, { ...ask, phases: [i], context });
+  const later = Array.from({ length: n - from - 1 }, (_, k) => from + 1 + k);
+  const rest = await Promise.all(later.map((i) => one(i).catch(() => one(i))));
+  const phaseDays = first.phaseDays.map((d, i) => (i <= from ? d : rest[i - from - 1].phaseDays[i]));
   return { phaseDays, title: first.title, summary: first.summary, fixes: [first, ...rest].flatMap((b) => b.fixes) };
 }
 

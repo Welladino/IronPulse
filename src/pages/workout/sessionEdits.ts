@@ -1,6 +1,5 @@
 /* What changes a running workout session: building it from a day, and each edit to its movements and sets.
    Pure functions: each takes a session (and what it needs) and returns the new one. The Workout page saves the result. */
-import type { aiParseLog } from "../../ai/client";
 import type { ActiveSession, ExerciseDBItem, LoggedWorkout, QuarterPhase, RoutineDay, SessionExercise, TestResult, UserProfile } from "../../types";
 import { classifyExerciseBlock, getDefaultRestForBlock } from "../../catalogue/blocks";
 import { uid } from "../../data/storage";
@@ -261,51 +260,4 @@ export function swapExercise(sess: ActiveSession, target: SessionExercise, newEx
         : ex,
     ),
   };
-}
-
-type LoggedEntry = Awaited<ReturnType<typeof aiParseLog>>["entries"][number];
-
-/** Sets the AI read from "Log in words": they fill the movement's open sets first, then add more;
- *  a movement not in the session yet is added from the library. All of them count as done. */
-export function withLoggedEntries(sess: ActiveSession, entries: LoggedEntry[], { exerciseMap, exercises, goals }: {
-  exerciseMap: Map<string, ExerciseDBItem>; exercises: ExerciseDBItem[]; goals: UserProfile["goals"];
-}): ActiveSession {
-  const updated = [...sess.exercises];
-  for (const entry of entries) {
-    const parsedSets = (entry.sets || []).map((s: { weight: number; reps: number; rpe?: number }) => ({
-      id: uid("set"),
-      weight: Number(s.weight) || 0,
-      reps: Math.max(1, Number(s.reps) || 1),
-      rpe: s.rpe,
-      completed: true,
-    }));
-    const name = (entry.exerciseName || "").toLowerCase();
-    const existingIdx = updated.findIndex((ex) => ex.exerciseId === entry.exerciseId || ex.exerciseName.toLowerCase() === name);
-    if (existingIdx >= 0) {
-      const target = updated[existingIdx];
-      const nextSets = [...target.sets];
-      let p = 0;
-      for (let i = 0; i < nextSets.length && p < parsedSets.length; i++) {
-        if (!nextSets[i].completed) nextSets[i] = parsedSets[p++];
-      }
-      while (p < parsedSets.length) nextSets.push(parsedSets[p++]);
-      updated[existingIdx] = { ...target, sets: nextSets };
-    } else {
-      const dbItem = exerciseMap.get(entry.exerciseId) ?? exercises.find((item) => item.name.toLowerCase() === name);
-      const block = classifyExerciseBlock(dbItem);
-      const restDefaults = getDefaultRestForBlock(block, goals);
-      updated.push({
-        uid: uid("sx"),
-        exerciseId: dbItem?.id ?? entry.exerciseId,
-        exerciseName: dbItem?.name ?? entry.exerciseName,
-        block,
-        primaryMuscles: dbItem?.primaryMuscles ?? ["other"],
-        equipment: dbItem?.equipment ?? null,
-        restSeconds: restDefaults.restSeconds,
-        transitionRestSeconds: restDefaults.transitionRestSeconds,
-        sets: parsedSets,
-      });
-    }
-  }
-  return { ...sess, exercises: updated };
 }
