@@ -68,7 +68,7 @@
 
 ## Update 2026-12-22: Watch session set by set (decided direction)
 
-The user chose to start with the Watch shortcut, running a whole session set by set (not just "mark done"). Mockup: [2026-12-22_watch-shortcut.html](mockups/2026-12-22_watch-shortcut.html).
+The user chose to start with the Watch shortcut, running a whole session set by set (not just "mark done"). Mockup: `mockups/2026-12-22_watch-shortcut.html`.
 
 - **One tap per step.** Each run of the shortcut does one step and closes (start, then one set per tap, then finish). A shortcut that runs for the whole session would be stopped when the Watch screen sleeps.
 - **The script drives it.** The shortcut is a thin loop: it POSTs `{action: "watch", key, choice, values}`, and the script replies with what to show: a title, a line of text, a list of options, or a number to ask for (weight, reps, seconds). So the shortcut never needs changing when the flow does; only `Code.gs` and the app do.

@@ -1,7 +1,7 @@
 # Form check
 
 **Date:** 2026-12-16
-**Mockup:** [research/mockups/2026-12-16_form-check.html](../research/mockups/2026-12-16_form-check.html)
+**Mockup:** `mockups/2026-12-16_form-check.html`
 
 ## What changed
 

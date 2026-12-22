@@ -5,7 +5,7 @@ Where we record what we look into and what we decide while building IronPulse.
 ## Structure
 
 - `docs/planning/research/`: research briefs. The question, options considered, and a recommendation.
-- `docs/planning/research/mockups/`: HTML mockups (plain HTML, open in a browser). Name new ones `YYYY-MM-DD_topic-slug.html`.
+- `docs/planning/research/mockups/`: HTML mockups (plain HTML, open in a browser). Name new ones `YYYY-MM-DD_topic-slug.html`. Delete them once the work is built or dropped; older mockups are in git history only (all removed on 2026-12-23).
 - `docs/planning/notes/`: implementation notes. The decision made, why, and what changed.
 - `docs/planning/templates/`: templates for the above.
 - `docs/architecture/`: how IronPulse works today. Updated in place, not dated.
@@ -39,6 +39,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Note | Topic |
 |---|---|---|
+| 2026-12-23 | [Landing page redesign: minimal, always Night, FAQ kept](notes/2026-12-23_landing-redesign_note.md) | landing-redesign |
 | 2026-12-22 | [Sign in with Google (dropped)](notes/2026-12-22_google-signin_note.md) | google-signin |
 | 2026-12-22 | [Move and swap sessions](notes/2026-12-22_move-and-swap-sessions_note.md) | move-and-swap-sessions |
 | 2026-12-22 | [Watch shortcut: built, then dropped](notes/2026-12-22_watch-shortcut_note.md) | watch-shortcut |

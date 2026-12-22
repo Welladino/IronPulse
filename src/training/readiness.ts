@@ -2,7 +2,6 @@
   Day preview maths for the Workout "Pick a day" screen, all worked out from the
   workout history the app already saves:
   - how recovered each muscle is (days since it was last trained),
-  - sets per muscle this week against a weekly target,
   - what you did last time on a day, and
   - a simple next target for each movement.
 */
@@ -10,9 +9,6 @@ import { ExerciseDBItem, LoggedWorkout, RoutineDay, SessionExercise, WeightUnit 
 import { setText } from "./timedSets";
 
 export type Recovery = "ready" | "recover" | "tired";
-
-/** Weekly working sets per muscle that this screen aims for. Secondary work counts as half a set. */
-export const WEEKLY_SET_TARGET = 10;
 
 const DAY_MS = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -62,23 +58,6 @@ export function weekStart(now = new Date(), first = 0) {
   return d;
 }
 
-/** Completed sets per muscle since the week started. Primary sets count 1, secondary 0.5. */
-export function weekSetsDone(history: LoggedWorkout[], map: Map<string, ExerciseDBItem>, now = new Date(), first = 0) {
-  const from = weekStart(now, first).getTime();
-  const out: Record<string, number> = {};
-  history.forEach((w) => {
-    if (new Date(w.date).getTime() < from) return;
-    w.exercises.forEach((ex) => {
-      const n = ex.sets.filter((s) => s.completed).length;
-      if (!n) return;
-      const { primary, secondary } = musclesOf(ex, map);
-      primary.forEach((m) => (out[m] = (out[m] ?? 0) + n));
-      secondary.forEach((m) => (out[m] = (out[m] ?? 0) + n / 2));
-    });
-  });
-  return out;
-}
-
 /** Planned sets per muscle for a routine day (primary 1, secondary 0.5), and its main muscles. */
 export function daySets(day: RoutineDay, map: Map<string, ExerciseDBItem>, setsDelta: number) {
   const all: Record<string, number> = {};
@@ -95,23 +74,6 @@ export function daySets(day: RoutineDay, map: Map<string, ExerciseDBItem>, setsD
     });
   });
   return { all, primary };
-}
-
-/** Mon–Sun strip for this week: the workouts done each day. */
-export function weekStrip(history: LoggedWorkout[], now = new Date(), first = 0) {
-  const start = weekStart(now, first);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + i);
-    const done = history.filter((w) => daysBetween(new Date(w.date), date) === 0).map((w) => w.dayName);
-    return {
-      label: date.toLocaleDateString(undefined, { weekday: "short" }),
-      date,
-      done,
-      isToday: daysBetween(date, now) === 0,
-      isPast: daysBetween(date, now) > 0,
-    };
-  });
 }
 
 const e1rm = (w: number, r: number) => w * (1 + r / 30);

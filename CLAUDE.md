@@ -56,7 +56,7 @@ The site holds a 12-hour session to each user's sheet, so any script that runs o
 Record what we look into and what we decide. Full rules: `docs/planning/planning_documents.md`.
 
 - `docs/planning/research/`: research briefs (question, options, recommendation), from `templates/RESEARCH_BRIEF_TEMPLATE.md`. Named `YYYY-MM-DD_topic-slug_research.md`.
-- `docs/planning/research/mockups/`: plain HTML mockups, opened in a browser, named `YYYY-MM-DD_topic-slug.html`. Mock up larger UI changes here before building.
+- `docs/planning/research/mockups/`: plain HTML mockups, opened in a browser, named `YYYY-MM-DD_topic-slug.html`. Mock up larger UI changes here before building; delete them once built or dropped (old ones are in git history).
 - `docs/planning/notes/`: implementation notes (what changed, why, what was checked), from `templates/IMPLEMENTATION_NOTE_TEMPLATE.md`. Named `YYYY-MM-DD_topic-slug_note.md`. Follow-ups to the same piece of work are appended to its note as new sections.
 - If a decision changes an earlier one, write a new note that points to the old one rather than rewriting it.
 - Add each new brief or note to the index tables in `planning_documents.md`.

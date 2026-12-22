@@ -4,7 +4,7 @@ import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
 import { PingReply, clearScriptFromUrl, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../data/bridge";
 import { Button, GuideNavProvider, GuideTarget, Modal, Spinner } from "../../components/ui";
-import { Landing, LandingNav } from "./Landing";
+import { Landing, LandingFoot, LandingNav } from "./Landing";
 import { SetupPage } from "./Setup";
 
 // The public Guide loads only when opened.
@@ -31,12 +31,19 @@ export function Welcome({
   const [view, setView] = useState<"home" | "setup" | "guide" | "blog">(startAt);
   const [blogSlug, setBlogSlug] = useState<string | null>(null);
   const [guideTarget, setGuideTarget] = useState<(GuideTarget & { at: number }) | null>(null);
-  const [scrollTo, setScrollTo] = useState<string | null>(null);
   const [url, setUrl] = useState(saved ?? "");
   const [check, setCheck] = useState<PingReply | null>(null);
   const [busy, setBusy] = useState<"check" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // The public pages are always in the Night colours. The app's own theme choice comes back after sign-in or the demo.
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.getAttribute("data-theme");
+    root.setAttribute("data-theme", "night");
+    return () => { if (before) root.setAttribute("data-theme", before); };
+  }, []);
 
   const connect = async () => {
     const clean = normalizeScriptUrl(url);
@@ -134,33 +141,33 @@ export function Welcome({
   const signInOrSetup = saved ? doSignIn : openSetup;
 
   if (view === "home") {
-    return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} scrollTo={scrollTo} />);
+    return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} onGuide={openGuide} />);
   }
 
-  // Section links on the Guide and Blog pages go back to the landing page at that section.
-  const toHome = (id: string) => { setScrollTo(id === "top" ? null : id); setView("home"); if (id === "top") window.scrollTo({ top: 0 }); };
+  // The brand on the Guide and Blog pages goes back to the top of the landing page.
+  const toHome = () => { setView("home"); window.scrollTo({ top: 0 }); };
 
   if (view === "blog") {
     return withWait(
       <div className="ip-lp">
         {/* A plain page for reading: no dot field or glow behind the posts. */}
-        <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} active="blog" />
+        <LandingNav onHome={toHome} onGuide={openGuide} onBlog={openBlog} onSignIn={signInOrSetup} active="blog" />
         {/* A glossary term in a post opens the Guide at that term. */}
         <GuideNavProvider value={(t) => { setGuideTarget({ ...t, at: Date.now() }); openGuide(); }}>
           <Suspense fallback={null}>
             <BlogPage slug={blogSlug} onOpen={setBlogSlug} onDemo={onDemo} />
           </Suspense>
         </GuideNavProvider>
+        <LandingFoot onGuide={openGuide} onBlog={openBlog} />
       </div>
     );
   }
 
-  // The Guide has no nav link; a glossary term's "Read in the Guide" in a blog post opens it.
+  // The public Guide: from the top bar, the footer, or a glossary term's "Read in the Guide" in a blog post.
   if (view === "guide") {
     return withWait(
       <div className="ip-lp">
-        <div className="ip-lp-glow" aria-hidden />
-        <LandingNav returning={!!saved} onLink={toHome} onBlog={openBlog} onDemo={onDemo} onSignIn={signInOrSetup} />
+        <LandingNav onHome={toHome} onGuide={openGuide} onBlog={openBlog} onSignIn={signInOrSetup} active="guide" />
         <main className="ip-lp-guide">
           <GuideNavProvider value={(t) => setGuideTarget({ ...t, at: Date.now() })}>
             <Suspense fallback={null}>
@@ -168,6 +175,7 @@ export function Welcome({
             </Suspense>
           </GuideNavProvider>
         </main>
+        <LandingFoot onGuide={openGuide} onBlog={openBlog} />
       </div>
     );
   }

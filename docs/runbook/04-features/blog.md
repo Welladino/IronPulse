@@ -1,11 +1,11 @@
 # Blog
 
-A public blog on the landing page (nav → Blog), written for users. The landing nav has no Guide link any more; the Guide opens from "Read in the Guide" on a glossary term in a post. Posts explain how IronPulse works, with diagrams. They're the friendly version of this runbook, so when a change makes a runbook page wrong, check the matching post too.
+A public blog on the landing page (top bar → Blog), written for users. The top bar and footer also link to the public Guide, and "Read in the Guide" on a glossary term in a post opens it there. Posts explain how IronPulse works, with diagrams. They're the friendly version of this runbook, so when a change makes a runbook page wrong, check the matching post too.
 
 ## Where things are
 
 - **Posts:** `src/content/blog/<slug>.ts`, one file each, exporting a `BlogPost` (`src/content/blogPosts.ts`). Picked up automatically and sorted by `order`; the lowest is the featured post.
-- **Background:** the same drifting dot field as the landing page (`pages/welcome/DotField.tsx`).
+- **Frame:** the landing page's top bar and footer (`LandingNav`, `LandingFoot` in `pages/welcome/Landing.tsx`). Like all the public pages, it is always in the Night colours.
 - **Pages:** `src/pages/guide/BlogPage.tsx` (list and post, with a contents list on desktop) and `figures.tsx` (the figures). Loaded only when the blog is opened.
 - **Styles:** `src/styles/pages/blog.css`.
 - **Routing:** the `blog` view in `pages/welcome/Welcome.tsx`. There are no URL routes, so posts can't be linked to directly yet.

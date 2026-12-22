@@ -1,0 +1,33 @@
+# Implementation Note
+
+## Topic
+- landing-redesign
+
+## Context
+- The landing page was a centred hero with a dot field, a glass window showing the real app (Workout, Plan, Progress, Coach), four feature cards, a data diagram, setup steps and an FAQ.
+- The user asked for a calmer, more minimal page, taking ideas from a phone-first product site, but not copying it. Several mockups were tried. The chosen one was `mockups/2026-12-23_landing-minimal.html` (v6, then v12 with the hero curve; deleted once built, in git history); the "chapters" version was not chosen.
+- This replaces the layout described in [Landing page and demo mode](2026-12-12_landing-page-and-demo.md) and the setup row from [Landing page spacing and setup help](2026-12-17_landing-setup-help_note.md).
+
+## Decision
+- **Always Night.** The public pages (landing, setup, Blog, Guide) are always in the Night colours. `Welcome.tsx` sets `data-theme="night"` while it's shown and puts the user's own theme back when they leave (demo or sign-in). The saved theme choice isn't changed. There's no theme button on the public pages any more.
+- **Top bar:** a serif "IronPulse" wordmark with a lime dot, then Guide, Blog, Sign in and a GitHub icon. Phones keep only Sign in and GitHub.
+- **Hero:** left-aligned, using the device's own serif (nothing is downloaded). The headline "A coach for *every* kind of training." ends with the two buttons set into its last line: **Try the demo** in white, and **Set up your own** in lime. On a device that has set up before, the lime button is **Sign in**. The buttons are sized from the headline, so they grow and shrink with it. One line of text sits underneath.
+- **Hero curve:** a 3:4 Lissajous curve (x = sin(3t + phase), y = sin(4t)) in 1,100 very small, faint dots, on the right of the hero and level with the middle of the words (centred and fainter on phones). The phase drifts slowly, so it seems to turn. It scrolls away with the hero and stops drawing when off screen; with reduced motion it stays still. `HeroCurve.tsx`, a canvas, no package. Tried first and dropped: a different figure per section (spirals, gym kit), drawing it in on scroll, and turning it with scroll.
+- **Seven numbered sections:** Tracks, Plan, Train, Recover, Progress, Coach, Yours. Each has a heading, a short paragraph, an optional list of extras, and a small drawn piece of the app (plain HTML, not the real components). A section "lights up" once its top passes 60% down the screen: the number turns lime, the heading goes from grey to white, and the piece fades in. Sections stay lit.
+- **FAQ:** kept, in two columns (heading on the left, questions on the right), opening in place. Same questions as before.
+- **Close:** "Start your twelve weeks." with the same two buttons, then a footer with Guide, Blog, Privacy, Terms and GitHub. Blog and Guide now share the top bar and footer.
+- **Removed:** `DotField.tsx`, `LandingPanes.tsx`, the glow, the glass styles, the app-window tabs, the feature cards, the data diagram, the setup-steps row (the setup page has the steps), and the "What's the difference?" tip.
+
+## Rationale
+- One kind of message per section reads faster than a tabbed window, and drawn pieces load instantly and never break when the app's screens change.
+- Two clear ways in, right in the headline, rather than three buttons and a tip.
+- One theme keeps the public pages simple to design.
+
+## Impact
+- `src/pages/welcome/Landing.tsx` and `Landing.css` were rewritten. `Welcome.tsx` has the new nav props, forces Night, and adds the footer to Blog and Guide.
+- Runbooks updated: `03-user-setup/sheet-and-script.md`, `04-features/blog.md`, `04-features/guide-and-glossary.md`.
+- No security changes: no new hosts, no raw HTML, and external links use `rel="noopener noreferrer"`.
+- Checked: typecheck, `npm test` (321 pass), build. Not yet checked in a browser at 1440×900 and 390×844.
+
+## Follow-Ups
+- The section pieces are drawn by hand: if the app's labels change (recovery labels, phase names), update them.

@@ -570,7 +570,7 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-pl-legend .is-away { border: 2px dashed var(--blue); background: transparent; }
 .ip-pl-cal-demo { margin-top: var(--space-3); }
 
-/* Phone Routine: phase chips, one card per session, and the day pop-up (mockups/2026-12-22_phone-routine-calendar.html). */
+/* Phone Routine: phase chips, one card per session, and the day pop-up. */
 
 .ip-pl-daylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ip-pl-daycard { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }

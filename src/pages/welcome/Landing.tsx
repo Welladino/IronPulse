@@ -1,49 +1,15 @@
-/* The landing page: what IronPulse is, a look at the app (real components with demo data, ./LandingPanes.tsx),
- * where data lives, setup, the way in (demo, setup or sign-in) and an FAQ. Styles: ./Landing.css */
-import React, { useEffect, useState } from "react";
-import type { LucideIcon } from "lucide-react";
-
-/** The public repo. Private until it is opened up; the links go live with it. */
-const REPO_URL = "https://github.com/Welladino/IronPulse";
-import { ArrowRight, CalendarDays, Check, Clock, Dumbbell, Github, KeyRound, LineChart, LogIn, MessageSquare, Monitor, Play, Send, Sheet, Sparkles, UserRound } from "lucide-react";
-import { Callout, ThemeToggle, Tip } from "../../components/ui";
+/* The landing page: a plain hero whose headline ends with the two ways in (a turning dot curve behind it, ./HeroCurve.tsx), seven numbered sections that light up as
+ * you scroll (each with a small drawn piece of the app), the FAQ, and a closing call. Always in the Night colours
+ * (Welcome.tsx sets them while the public pages are open). Mockup:
+ * docs/planning/research/mockups/2026-12-23_landing-minimal.html. Styles: ./Landing.css */
+import React, { useEffect, useRef } from "react";
+import { Github } from "lucide-react";
+import { Callout } from "../../components/ui";
 import { TEMPLATE_SHEET_COPY_URL } from "../../app/config";
-import { DotField } from "./DotField";
-import { DEMO_CHAT } from "../../demo/coach";
-import { PlanPane, ProgressPane, WorkoutPane, useDemoAthlete } from "./LandingPanes";
+import { HeroCurve } from "./HeroCurve";
 
-type Pane = "workout" | "plan" | "progress" | "coach";
-
-const PANES: { id: Pane; label: string; icon: LucideIcon; title: string }[] = [
-  { id: "workout", label: "Workout", icon: Dumbbell, title: "Workout" },
-  { id: "plan", label: "Plan", icon: CalendarDays, title: "Plan" },
-  { id: "progress", label: "Progress", icon: LineChart, title: "Progress" },
-  { id: "coach", label: "Coach", icon: MessageSquare, title: "Coach" },
-];
-
-const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: CalendarDays, title: "Plan", text: "A 12-week block in phases, built around your goals, days and equipment. When it ends, the next one is built from how this one went." },
-  { icon: Dumbbell, title: "Train", text: "Every session set by set, with rest timers, form demos and quick swaps." },
-  { icon: MessageSquare, title: "Coach", text: "An AI coach that knows your plan, history and injuries, and adjusts with you." },
-  { icon: LineChart, title: "Progress", text: "Volume, best lifts and a year of training days, plus sleep and recovery from your Apple Watch." },
-];
-
-/** The five setup steps. The setup page (Welcome.tsx) has the full detail and links. */
-const STEPS: [string, string][] = [
-  ["Make your sheet", "Copy the IronPulse sheet to your Google Drive."],
-  ["Add your AI key", "Get a free key from Google AI Studio, or use OpenRouter credits, and paste it into the sheet's script."],
-  ["Deploy the script", "Publish it as a web app, so IronPulse can reach it."],
-  ["Connect it", "Paste its address on the setup page and press Check."],
-  ["Sign in", "With the Google account that owns the sheet."],
-];
-
-/** What you need before starting. */
-const NEEDS: { icon: LucideIcon; text: string }[] = [
-  { icon: UserRound, text: "A Gmail account" },
-  { icon: Monitor, text: "A computer" },
-  { icon: KeyRound, text: "No card needed" },
-  { icon: Clock, text: "About 10 minutes" },
-];
+/** The public repo. */
+const REPO_URL = "https://github.com/Welladino/IronPulse";
 
 /** Questions people ask, setup snags first. */
 const FAQ: [string, React.ReactNode][] = [
@@ -52,11 +18,31 @@ const FAQ: [string, React.ReactNode][] = [
   ["Google says the app isn't verified", <>That's your own script, not someone else's app. Choose <b>Advanced</b>, then <b>Go to IronPulse</b>, then <b>Allow</b>. Google shows this for every personal script.</>],
   ["Sign-in says the sheet is set up for another account", <>Your browser is signed in to more than one Google account, and Google picked the wrong one. Open a private window (or a browser profile) signed in to <b>only</b> the account that owns the sheet, and sign in there.</>],
   ["Is \"Who has access: Anyone\" safe?", <>Yes. It only lets the IronPulse website reach your script. Every request still needs your sign-in, and the script only lets in the account that owns the sheet. Each sign-in is listed on the sheet's <b>Access</b> tab.</>],
-  ["Can I use OpenRouter instead of Google AI Studio?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script: copy it again and redeploy.</>],
+  ["Can I use OpenRouter instead of Google AI Studio?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script: copy it again from the setup page if yours is older.</>],
   ["The AI says there's no AI key", <>Check the script property is named exactly <code>GEMINI_API_KEY</code> (or <code>OPENROUTER_API_KEY</code>), with no spaces, and the key is pasted in full. Press <b>Check</b> on the setup page again: it says whether the key is found.</>],
   ["I can't find the Web app URL", <>In the script editor, choose <b>Deploy → Manage deployments</b>. The URL ends in <code>/exec</code>. Copy that whole line.</>],
   ["I changed or updated the script", <>Choose <b>Deploy → Manage deployments</b>, edit the web app, set the version to <b>New version</b> and deploy. The URL stays the same, so there's nothing to change in IronPulse.</>],
 ];
+
+type WayProps = { returning: boolean; onDemo: () => void; onSetup: () => void; onSignIn: () => void; large?: boolean };
+
+/** The two ways in: try the demo, and set up (or sign in, on a device that has set up before). */
+function Ways({ returning, onDemo, onSetup, onSignIn, large }: WayProps) {
+  const cls = (tone: string) => `ip-lp-way ip-lp-way-${tone}${large ? " is-lg" : ""}`;
+  return (
+    <>
+      <button type="button" className={cls("ink")} onClick={onDemo}>Try the demo</button>
+      {returning ? (
+        <button type="button" className={cls("volt")} onClick={onSignIn}>Sign in</button>
+      ) : TEMPLATE_SHEET_COPY_URL ? (
+        // Opens the sheet copy in a new tab and moves this tab on to the setup steps.
+        <a className={cls("volt")} href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noopener noreferrer" onClick={onSetup}>Set up your own</a>
+      ) : (
+        <button type="button" className={cls("volt")} onClick={onSetup}>Set up your own</button>
+      )}
+    </>
+  );
+}
 
 export function Landing({
   returning,
@@ -65,7 +51,7 @@ export function Landing({
   onSetup,
   onSignIn,
   onBlog,
-  scrollTo,
+  onGuide,
 }: {
   /** This device has connected a sheet before, so signing in comes first. */
   returning: boolean;
@@ -73,248 +59,262 @@ export function Landing({
   onDemo: () => void;
   onSetup: () => void;
   onSignIn: () => void;
-  /** Open the blog. */
   onBlog: () => void;
-  /** Section to scroll to on arrival (from the Guide page's nav). */
-  scrollTo?: string | null;
+  onGuide: () => void;
 }) {
-  const [pane, setPane] = useState<Pane>("workout");
-  const athlete = useDemoAthlete();
-  const current = PANES.find((p) => p.id === pane)!;
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const page = useRef<HTMLDivElement>(null);
+
+  // A section lights up once its top passes 60% down the screen, and stays lit.
   useEffect(() => {
-    if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
-  }, [scrollTo]);
+    const secs = [...(page.current?.querySelectorAll<HTMLElement>(".ip-lp-st") ?? [])];
+    const onScroll = () => {
+      const line = window.innerHeight * 0.6;
+      for (const s of secs) s.classList.toggle("is-lit", s.getBoundingClientRect().top < line);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+  }, []);
+
+  const ways = { returning, onDemo, onSetup, onSignIn };
 
   return (
-    <div className="ip-lp">
-      <div className="ip-lp-glow" aria-hidden />
-      <DotField />
+    <div className="ip-lp" ref={page}>
+      <LandingNav onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })} onGuide={onGuide} onBlog={onBlog} onSignIn={onSignIn} />
 
-      <LandingNav returning={returning} onLink={(id) => (id === "top" ? window.scrollTo({ top: 0, behavior: "smooth" }) : go(id))} onBlog={onBlog} onDemo={onDemo} onSignIn={onSignIn} />
-
-      <header className="ip-lp-hero" data-pattern="spiral">
+      <header className="ip-lp-hero">
+        <HeroCurve />
         <div className="ip-lp-hero-in">
-          <span className="ip-lp-pill ip-lp-glass"><b>Free</b>Your plan, your log, your AI coach</span>
-          <h1 className="ip-lp-h1">Train with a plan.<br /><span>Keep every rep.</span></h1>
-          <p className="ip-lp-lede">IronPulse builds your recurring 12-week training plan, runs every session with you, and saves it all to a Google Sheet only you own.</p>
+          <h1 className="ip-lp-h1">
+            A coach for <em>every</em> kind of training.{" "}
+            <span className="ip-lp-inways"><Ways {...ways} /></span>
+          </h1>
+          <p className="ip-lp-lede">Lifting, cardio, mobility and stretching, planned together and run with you set by set. Free, and saved to a sheet only you own.</p>
           {sessionEnded && <div className="ip-lp-banner"><Callout tone="caution">Your session ended after 12 hours. Sign in again to carry on.</Callout></div>}
-          <div className="ip-lp-ctas">
-            {returning ? (
-              <>
-                <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onSignIn}><LogIn className="ip-icon" aria-hidden />Sign in</button>
-                <button type="button" className="ip-btn ip-btn-lg ip-lp-glass" onClick={onDemo}>Try the demo</button>
-              </>
-            ) : TEMPLATE_SHEET_COPY_URL ? (
-              <>
-                <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}><Play className="ip-icon" aria-hidden />Try the demo</button>
-                {/* Opens the copy in a new tab and moves this tab on to the setup steps. */}
-                <a className="ip-btn ip-btn-lg ip-lp-glass" href={TEMPLATE_SHEET_COPY_URL} target="_blank" rel="noreferrer noopener" onClick={onSetup}><Sheet className="ip-icon" aria-hidden />Set up</a>
-                <button type="button" className="ip-btn ip-btn-lg ip-lp-glass" onClick={onSignIn}><LogIn className="ip-icon" aria-hidden />Sign in</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}><Play className="ip-icon" aria-hidden />Try the demo</button>
-                <button type="button" className="ip-btn ip-btn-lg ip-lp-glass" onClick={onSetup}>Set up your own</button>
-              </>
-            )}
-          </div>
-          {returning ? (
-            <p className="ip-lp-fine">Use a browser window signed into only the Google account that owns your sheet. <button type="button" onClick={onSetup}>Setup and help</button></p>
-          ) : TEMPLATE_SHEET_COPY_URL ? (
-            <p className="ip-lp-fine">
-              New? Set up first. Already set up? Sign in.{" "}
-              <Tip label="What's the difference?">
-                <span className="ip-lp-tiprow"><b>Set up</b>First time only. Copies your own IronPulse sheet into your Google Drive, then walks you through the rest. Everything you log is saved there.</span>
-                <span className="ip-lp-tiprow"><b>Sign in</b>Every time after. Opens the sheet you set up, with the Google account that owns it.</span>
-                <span className="ip-lp-tiprow"><b>Try the demo</b>Look around with sample data. Nothing is saved.</span>
-              </Tip>
-            </p>
-          ) : (
-            <p className="ip-lp-fine">No account needed for the demo. Already set up? <button type="button" onClick={onSignIn}>Sign in</button></p>
-          )}
-          <div className="ip-lp-cue" aria-hidden>Scroll<i /></div>
         </div>
       </header>
 
-      <section className="ip-lp-sec ip-lp-sec-tight" id="lp-product" data-pattern="waves">
-        <div className="ip-lp-in">
-          <div className="ip-lp-tabs">
-            <div className="ip-lp-tabs-in ip-lp-glass">
-              <div className="ip-lp-tablist" role="tablist" aria-label="Parts of the app">
-                {PANES.map((p) => (
-                  <button key={p.id} type="button" role="tab" className="ip-lp-tab" aria-selected={pane === p.id} onClick={() => setPane(p.id)}>
-                    <p.icon className="ip-icon ip-icon-sm" aria-hidden />{p.label}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="ip-lp-tab ip-lp-tab-demo" onClick={onDemo} title="Sample data. Nothing is saved, and AI answers are pre-written examples.">
-                <Play className="ip-icon ip-icon-sm" aria-hidden />Open demo
-              </button>
-            </div>
-          </div>
+      <Section n={1} kick="Tracks" title="One week, everything in it." also={["Mobility every morning", "Zone 2 on rest days", "Stretching after lifting"]}
+        text="Pick the tracks you want: strength, cardio, mobility, stretching, and a warm-up built for each day's lifts. Choose their days and IronPulse fits them around each other.">
+        <WeekPiece />
+      </Section>
+      <Section n={2} kick="Plan" title="Twelve weeks that build, peak and ease off." also={["8 goals, from strength to rehab", "Full gym or just bands", "Rehab moves for sore joints"]}
+        text="Tell it your goal, your gear, your level and anything that hurts. Each phase changes your sets and reps, then two lighter weeks let you recover before the next block.">
+        <PlanPiece />
+      </Section>
+      <Section n={3} kick="Train" title="Every set comes with a reason." also={["Swap a lift when the gym's busy", "Form demos and form checks", "Tap any gym word to learn it"]}
+        text="Open today's session and it walks you through it, with a target for every set and a timer for every rest. Wondering why it's there? It tells you.">
+        <SetPiece />
+      </Section>
+      <Section n={4} kick="Recover" title="Know when to push, and when to wait."
+        text="Before each session it shows how rested the muscles you're about to train are. Add your Apple Watch data for sleep, resting heart rate and HRV. It's read on your phone and never leaves it.">
+        <ReadyPiece />
+      </Section>
+      <Section n={5} kick="Progress" title="Test days show what changed." also={["Strength and fitness tests", "Weigh-ins and measurements", "Sets per muscle each week"]}
+        text="Your lifts and volume, week by week. Add test days to your plan, and each one is compared with your first, so you can see how far you've come.">
+        <ProgressPiece />
+      </Section>
+      <Section n={6} kick="Coach" title="Ask, and it knows your plan."
+        text="A coach that answers from your own plan, sets and injuries. It runs on your own Gemini or OpenRouter key.">
+        <CoachPiece />
+      </Section>
+      <Section n={7} kick="Yours" title="Kept in your sheet, not ours."
+        text="Everything you log goes to a Google Sheet in your own account. There's no IronPulse server and no account with us. Your AI key stays in your sheet's script.">
+        <SheetPiece />
+      </Section>
 
-          <div className="ip-lp-win ip-lp-glass" role="tabpanel" aria-label={current.label}>
-            <div className="ip-lp-winbar" aria-hidden><i /><i /><i /><span>{current.title}</span></div>
-            <div className="ip-lp-winbody">
-              <div className="ip-lp-pane" key={pane}>
-                {pane === "workout" && <div className="ip-lp-app"><WorkoutPane athlete={athlete} /></div>}
-                {pane === "plan" && <div className="ip-lp-app"><PlanPane athlete={athlete} onDemo={onDemo} /></div>}
-                {pane === "progress" && <div className="ip-lp-app"><ProgressPane athlete={athlete} /></div>}
-                {pane === "coach" && <CoachPane />}
-              </div>
-            </div>
-          </div>
+      <section className="ip-lp-faq" id="lp-faq">
+        <div>
+          <div className="ip-lp-kick">Questions</div>
+          <h2 className="ip-lp-h2">Before you start.</h2>
+          <p>Including the places setup usually gets stuck. The <button type="button" className="ip-lp-link" onClick={onGuide}>Guide</button> has the rest.</p>
+        </div>
+        <div className="ip-lp-qs">
+          {FAQ.map(([q, a]) => (
+            <details key={q}>
+              <summary>{q}<i aria-hidden /></summary>
+              <p>{a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
-      <section className="ip-lp-sec" id="lp-what" data-pattern="ripple">
-        <div className="ip-lp-in">
-          <div className="ip-lp-head">
-            <span className="ip-lp-k">What it does</span>
-            <h2 className="ip-lp-h2">From plan to progress</h2>
-            <p>Most apps log your sets or hand you a plan. IronPulse does both, so what you log shapes what comes next.</p>
-          </div>
-          <div className="ip-lp-cards">
-            {PILLARS.map((p) => (
-              <article key={p.title} className="ip-lp-card ip-lp-glass">
-                <span className="ip-lp-ic"><p.icon aria-hidden /></span>
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
+      <section className="ip-lp-close">
+        <h2 className="ip-lp-h2">Start your twelve weeks.</h2>
+        <div className="ip-lp-ways"><Ways {...ways} large /></div>
       </section>
 
-      <section className="ip-lp-sec" id="lp-data" data-pattern="cross">
-        <div className="ip-lp-in">
-          <div className="ip-lp-head">
-            <span className="ip-lp-k">Your data</span>
-            <h2 className="ip-lp-h2">Yours, in a sheet you own</h2>
-            <p>No IronPulse database, no accounts. The website is just the app.</p>
-          </div>
-          <div className="ip-lp-flow">
-            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Monitor aria-hidden /></span><h3>This website</h3><p>Shows the app. Stores nothing and never sees your key.</p></div>
-            <ArrowRight className="ip-lp-arrow" aria-hidden />
-            <div className="ip-lp-node ip-lp-glass ip-lp-mine"><span className="ip-lp-ic"><Sheet aria-hidden /></span><h3>Your Google Sheet</h3><p>Holds your data and your AI key. Only you can sign in.</p></div>
-            <ArrowRight className="ip-lp-arrow" aria-hidden />
-            <div className="ip-lp-node ip-lp-glass"><span className="ip-lp-ic"><Sparkles aria-hidden /></span><h3>Your AI</h3><p>Google AI Studio or OpenRouter, called by your script with your own key.</p></div>
-          </div>
-          <div className="ip-lp-facts">
-            {["Every set is a row you can read", "An Access tab lists every sign-in", "Apple Watch data stays on your device"].map((f) => (
-              <span key={f} className="ip-lp-glass"><Check aria-hidden />{f}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="ip-lp-sec" id="lp-setup" data-pattern="spiral">
-        <div className="ip-lp-in">
-          <div className="ip-lp-head">
-            <span className="ip-lp-k">Setup</span>
-            <h2 className="ip-lp-h2">Ready in about 10 minutes</h2>
-            <p>Once only. After that, you just sign in. The setup page walks you through each step.</p>
-          </div>
-          <ul className="ip-lp-need" aria-label="What you need">
-            {NEEDS.map((n) => <li key={n.text} className="ip-lp-glass"><n.icon aria-hidden />{n.text}</li>)}
-          </ul>
-          <ol className="ip-lp-steps">
-            {STEPS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
-          </ol>
-          <div className="ip-lp-under ip-lp-setup-under">
-            <button type="button" className="ip-btn ip-btn-primary" onClick={returning ? onSignIn : onSetup}>{returning ? <><LogIn className="ip-icon" aria-hidden />Sign in</> : <>Start setup<ArrowRight className="ip-icon" aria-hidden /></>}</button>
-            <p>Stuck? See the <button type="button" className="ip-lp-link" onClick={() => go("lp-faq")}>FAQ</button> at the bottom of the page.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="ip-lp-in ip-lp-endwrap" data-pattern="spiral">
-        <div className="ip-lp-end ip-lp-glass">
-          <span className="ip-lp-k">Start today</span>
-          <h2 className="ip-lp-h2">Start your 12 weeks</h2>
-          <p>Try it with sample data, or set up your own in about 10 minutes.</p>
-          <div className="ip-lp-ctas">
-            <button type="button" className="ip-btn ip-btn-primary ip-btn-lg" onClick={onDemo}>Try the demo</button>
-            <button type="button" className="ip-btn ip-btn-lg" onClick={returning ? onSignIn : onSetup}>{returning ? "Sign in" : "Start setup"}</button>
-          </div>
-        </div>
-        <div className="ip-lp-faq" id="lp-faq">
-          <div className="ip-lp-head">
-            <span className="ip-lp-k">FAQ</span>
-            <h2 className="ip-lp-h2">Questions</h2>
-            <p>Including the places setup usually gets stuck.</p>
-          </div>
-          <div className="ip-lp-help">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="ip-lp-glass">
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-        <footer className="ip-lp-foot"><span>IronPulse · made by Welladino · <a href={REPO_URL} target="_blank" rel="noreferrer noopener">GitHub</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span><span>Not medical advice. Train within your limits.</span></footer>
-      </section>
+      <LandingFoot onGuide={onGuide} onBlog={onBlog} />
     </div>
   );
 }
 
-/** The top nav, a solid bar the page scrolls under: brand, GitHub and theme left, section links centred, sign-in and demo right. Shared with the Blog and Guide pages. */
-export function LandingNav({ returning, onLink, onBlog, onDemo, onSignIn, active }: {
-  returning: boolean;
-  onLink: (id: string) => void;
+/** One numbered section: words on the left, a piece of the app on the right. */
+function Section({ n, kick, title, text, also, children }: { n: number; kick: string; title: string; text: string; also?: string[]; children: React.ReactNode }) {
+  return (
+    <section className="ip-lp-st">
+      <span className="ip-lp-n" aria-hidden>{String(n).padStart(2, "0")}</span>
+      <div>
+        <div className="ip-lp-kick">{kick}</div>
+        <h2 className="ip-lp-h2">{title}</h2>
+        <p>{text}</p>
+        {also && <ul className="ip-lp-also">{also.map((a) => <li key={a}>{a}</li>)}</ul>}
+      </div>
+      <div className="ip-lp-piece" aria-hidden>{children}</div>
+    </section>
+  );
+}
+
+/** The top bar, shared with the public Blog and Guide pages. */
+export function LandingNav({ onHome, onGuide, onBlog, onSignIn, active }: {
+  onHome: () => void;
+  onGuide: () => void;
   onBlog: () => void;
-  onDemo: () => void;
   onSignIn: () => void;
-  active?: "blog";
+  active?: "blog" | "guide";
 }) {
   return (
     <nav className="ip-lp-nav">
-      <div className="ip-lp-navpill">
-        {/* Desktop: GitHub and the theme toggle sit beside the title. Phones: the toggle moves right, GitHub is in the footer. */}
-        <div className="ip-lp-left">
-          <button type="button" className="ip-lp-brand" onClick={() => onLink("top")} aria-label="IronPulse, back to the top">
-            <span className="ip-lp-logo"><Dumbbell aria-hidden /></span><span className="ip-lp-word">IronPulse</span>
-          </button>
-          <a className="ip-btn ip-iconbtn ip-btn-sm ip-lp-gh" href={REPO_URL} target="_blank" rel="noreferrer noopener" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
-          <span className="ip-lp-theme-l"><ThemeToggle compact /></span>
-        </div>
-        <div className="ip-lp-links">
-          <button type="button" onClick={() => onLink("lp-product")}>Demo</button>
-          <button type="button" onClick={() => onLink("lp-what")}>What it does</button>
-          <button type="button" onClick={() => onLink("lp-data")}>Your data</button>
-          <button type="button" onClick={() => onLink("lp-setup")}>Setup</button>
-          <button type="button" onClick={() => onLink("lp-faq")}>FAQ</button>
-          <button type="button" className={active === "blog" ? "ip-lp-gl is-on" : "ip-lp-gl"} aria-current={active === "blog" ? "page" : undefined} onClick={onBlog}>Blog</button>
-        </div>
-        <div className="ip-lp-actions">
-          <span className="ip-lp-theme-r"><ThemeToggle compact /></span>
-          {returning ? (
-            <>
-              <button type="button" className="ip-btn ip-btn-ghost ip-btn-sm ip-lp-hide-sm" onClick={onDemo}>Try the demo</button>
-              <button type="button" className="ip-btn ip-btn-primary ip-btn-sm" onClick={onSignIn}>Sign in</button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="ip-btn ip-btn-ghost ip-btn-sm ip-lp-hide-sm" onClick={onSignIn}>Sign in</button>
-              <button type="button" className="ip-btn ip-btn-primary ip-btn-sm" onClick={onDemo}>Try the demo</button>
-            </>
-          )}
-        </div>
+      <button type="button" className="ip-lp-brand" onClick={onHome} aria-label="IronPulse, back to the top">IronPulse<i aria-hidden /></button>
+      <div className="ip-lp-links">
+        <button type="button" className="ip-lp-hide-sm" aria-current={active === "guide" ? "page" : undefined} onClick={onGuide}>Guide</button>
+        <button type="button" className="ip-lp-hide-sm" aria-current={active === "blog" ? "page" : undefined} onClick={onBlog}>Blog</button>
+        <button type="button" onClick={onSignIn}>Sign in</button>
+        <a className="ip-lp-gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
       </div>
     </nav>
   );
 }
 
-/* ---------- The Coach pane: a still picture of the chat (the others are the real app, in ./LandingPanes.tsx) ---------- */
-
-function CoachPane() {
+/** The footer, shared with the public Blog and Guide pages. */
+export function LandingFoot({ onGuide, onBlog }: { onGuide: () => void; onBlog: () => void }) {
   return (
-    <div className="ip-lp-chat">
-      <div className="ip-lp-msg is-me">{DEMO_CHAT[0]}</div>
-      <div className="ip-lp-msg">{DEMO_CHAT[1]}</div>
-      <div className="ip-lp-input" aria-hidden><span>Ask your coach…</span><span className="ip-lp-sp" /><span className="ip-btn ip-btn-primary ip-btn-sm ip-iconbtn"><Send className="ip-icon ip-icon-sm" /></span></div>
+    <footer className="ip-lp-foot">
+      <span>IronPulse, a free gym coach by Welladino. Not medical advice: train within your limits.</span>
+      <nav>
+        <button type="button" onClick={onGuide}>Guide</button>
+        <button type="button" onClick={onBlog}>Blog</button>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </footer>
+  );
+}
+
+/* ---------- Pieces of the app, drawn plainly (not the real components) ---------- */
+
+const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const TRACK_ROWS: { name: string; tone: string; on: number[] }[] = [
+  { name: "Strength", tone: "str", on: [0, 1, 3, 4] },
+  { name: "Cardio", tone: "car", on: [2, 5] },
+  { name: "Mobility", tone: "mob", on: [0, 1, 2, 3, 4, 5, 6] },
+  { name: "Stretching", tone: "stx", on: [0, 3, 6] },
+];
+
+function WeekPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Your week</div>
+      <div className="ip-lp-ph">4 tracks, 7 days</div>
+      <div className="ip-lp-grid">
+        <span />
+        {DAYS.map((d, i) => <span key={i} className="ip-lp-d">{d}</span>)}
+        {TRACK_ROWS.map((t) => (
+          <React.Fragment key={t.name}>
+            <span className="ip-lp-lab"><i className={`ip-lp-t-${t.tone}`} />{t.name}</span>
+            {DAYS.map((_, i) => <span key={i} className={t.on.includes(i) ? `ip-lp-c ip-lp-t-${t.tone}` : "ip-lp-c"} />)}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Base 4, Build 3, Peak 3, then 2 lighter weeks: the app's default (planning/phases.ts). */
+const WEEKS = ["", "", "", "", "b", "b", "b", "p", "p", "p", "l", "l"];
+const GOALS = ["Strength", "Hypertrophy", "Fat loss", "Stamina", "Mobility", "Core", "Stabilisers", "Rehab"];
+
+function PlanPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Week 5 of 12</div>
+      <div className="ip-lp-ph">Build phase</div>
+      <div className="ip-lp-weeks">{WEEKS.map((w, i) => <i key={i} className={`${w ? `is-${w}` : ""}${i === 4 ? " is-now" : ""}`} />)}</div>
+      <div className="ip-lp-wl"><span>Base</span><span>Build</span><span>Peak</span><span>Lighter</span></div>
+      <div className="ip-lp-goals">{GOALS.map((g, i) => <span key={g} className={i === 0 ? "is-on" : undefined}>{g}</span>)}</div>
+    </div>
+  );
+}
+
+function SetPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Upper A · 1 of 6</div>
+      <div className="ip-lp-ph">Bench press</div>
+      {[true, true, false].map((done, i) => (
+        <div key={i} className={done ? "ip-lp-set is-done" : "ip-lp-set"}><span>{i + 1}</span><span>62.5 kg</span><span>8 reps</span><i /></div>
+      ))}
+      <div className="ip-lp-why"><b>Why</b>First lift of the day, while you're fresh. 8 reps in the Build phase, 2.5 kg up on last week.</div>
+    </div>
+  );
+}
+
+function ReadyPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Before Upper A</div>
+      <div className="ip-lp-ph">Ready?</div>
+      <div className="ip-lp-mus">
+        <div>Chest <span className="ip-lp-tag is-ok">Ready</span></div>
+        <div>Back <span className="ip-lp-tag is-ok">Ready</span></div>
+        <div>Shoulders <span className="ip-lp-tag is-mid">Recovering</span></div>
+      </div>
+      <div className="ip-lp-trio"><span>Sleep<b>7h 20m</b></span><span>Resting HR<b>54</b></span><span>HRV<b>61 ms</b></span></div>
+    </div>
+  );
+}
+
+function ProgressPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-big"><b>+7.5 kg</b><span>Bench press, 5 weeks</span></div>
+      <svg className="ip-lp-chart" viewBox="0 0 300 110" preserveAspectRatio="none">
+        <line x1="0" y1="96" x2="300" y2="96" />
+        <path d="M4 94 L54 86 L104 78 L154 80 L204 58 L254 46 L296 20" />
+        <circle cx="296" cy="20" r="5" />
+      </svg>
+      <div className="ip-lp-tests"><span>Test day, week 1<b>Squat 80 kg × 6</b></span><span>Test day, week 12<b>Squat 92.5 kg × 6 <em>+12.5</em></b></span></div>
+    </div>
+  );
+}
+
+function CoachPiece() {
+  return (
+    <div className="ip-lp-panel ip-lp-chat">
+      <div className="ip-lp-q is-me">Shoulder's tight on bench. Skip it?</div>
+      <div className="ip-lp-q">Keep it, but switch to a neutral-grip dumbbell press this week at 7 out of 10 effort. Add band pull-aparts to your warm-up.</div>
+    </div>
+  );
+}
+
+const ROWS: [string, string, string, string][] = [
+  ["15 Dec", "Bench press", "62.5", "8"],
+  ["15 Dec", "Bench press", "62.5", "8"],
+  ["15 Dec", "Row", "55", "10"],
+  ["16 Dec", "Squat", "82.5", "6"],
+];
+
+function SheetPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Your Google Sheet · Workouts</div>
+      <table className="ip-lp-cells">
+        <thead><tr><th>Date</th><th>Exercise</th><th>kg</th><th>Reps</th></tr></thead>
+        <tbody>{ROWS.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={i === 3 && j > 1 ? "is-new" : undefined}>{c}</td>)}</tr>)}</tbody>
+      </table>
+      <div className="ip-lp-pills"><span>Free</span><span>No account</span><span>Works offline</span><span>Export any time</span></div>
     </div>
   );
 }

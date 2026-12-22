@@ -4,7 +4,7 @@
 - move-and-swap-sessions
 
 ## What changed
-- The Workout page's move pop-up (`pages/workout/MoveSessionModal.tsx`) was rebuilt from the mockup [2026-12-22_move-and-swap-sessions.html](../research/mockups/2026-12-22_move-and-swap-sessions.html):
+- The Workout page's move pop-up (`pages/workout/MoveSessionModal.tsx`) was rebuilt from the mockup `mockups/2026-12-22_move-and-swap-sessions.html`:
   - four actions as tiles: **Move it** (**Do it later** for a missed day), **Swap days** (new), **Push week back**, **Skip it**;
   - a week strip to tap the day for Move and Swap, and a second strip with the week after the change, moved days outlined with "was Mon";
   - short names (`shortDayName`): no weekday or track prefix, which also fixes the "MON · MON" eyebrow; a day's other sessions show as chips ("+ Stretching");

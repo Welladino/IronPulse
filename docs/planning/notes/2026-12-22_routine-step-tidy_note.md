@@ -34,7 +34,7 @@
 
 ### Context
 - The Session warm-up track went before every session. The athlete wanted it before strength and cardio, not before stretching and rehab.
-- Phone layout for Routine and Calendar: mocked up in [2026-12-22_phone-routine-calendar.html](../research/mockups/2026-12-22_phone-routine-calendar.html) for a decision; not built yet.
+- Phone layout for Routine and Calendar: mocked up in `mockups/2026-12-22_phone-routine-calendar.html` for a decision; not built yet.
 
 ### Decision
 - `TrainingTrack.warmupFor`: the kinds of session (track types) the warm-up goes before. Not set means every session, so saved plans don't change. All on is saved as not set.
@@ -49,7 +49,7 @@
 ## Follow-up: phone Routine and Calendar (2026-12-22)
 
 ### Decision
-- Built from the mockup [2026-12-22_phone-routine-calendar.html](../research/mockups/2026-12-22_phone-routine-calendar.html). Desktop is unchanged.
+- Built from the mockup `mockups/2026-12-22_phone-routine-calendar.html`. Desktop is unchanged.
 - Routine (`StepRoutine.tsx`, phone only): phase chips, one card per session, a day pop-up holding the same movement list as the desktop card (`dayBody`), and How we built your plan and Muscle coverage as cards. Time per session is estimated by `sessionMinutes` (work at about 3 s a rep or the set's time, rest, and the move to the next exercise, rounded to 5 minutes).
 - Calendar (`PlanCalendar.tsx`): `PlanCalendarGrid` shows `PhoneWeeks` on phones: week cards and a week pop-up. A session opens the existing day pop-up at that session (`CalendarPick.start`). The Workout page's calendar gets the same, since it shares the grid.
 - Calendar step settings (Start week, training days, Phases) fold into phone cards (`Fold` in `StepCalendar.tsx`).
@@ -61,7 +61,7 @@
 
 ### Context
 - After using the phone layout: coverage hid most muscles behind a link, How we built your plan needed a second tap, the 12 weeks sat in a header card, training days were a wall of tags, and the calendar's day pop-up ran off the screen with a squashed close button.
-- Mockup: [2026-12-22_routine-calendar-cards-v2.html](../research/mockups/2026-12-22_routine-calendar-cards-v2.html). It also showed the cards on desktop; the user chose phone fixes only, so desktop keeps its tabs and grid.
+- Mockup: `mockups/2026-12-22_routine-calendar-cards-v2.html`. It also showed the cards on desktop; the user chose phone fixes only, so desktop keeps its tabs and grid.
 
 ### Decision
 - Muscle coverage lists every muscle (priorities, then gaps, then the rest), phone and desktop; the "Show every muscle" link is gone.
@@ -89,7 +89,7 @@
 
 ## Follow-up: desktop Routine and Calendar layout (2026-12-22)
 
-- Mockup: [2026-12-22_desktop-routine-calendar.html](../research/mockups/2026-12-22_desktop-routine-calendar.html). The user kept the 12-week strip on Routine and asked for the phase cards under it to look like small document cards (white, no picture, scrolling sideways) instead of the mockup's merged timeline.
+- Mockup: `mockups/2026-12-22_desktop-routine-calendar.html`. The user kept the 12-week strip on Routine and asked for the phase cards under it to look like small document cards (white, no picture, scrolling sideways) instead of the mockup's merged timeline.
 - Calendar: Phases is a third card beside Start week and Your training days on desktop too; its pop-up shows a 12-week bar and a card per phase with split, intensity and focus. The line above the old Phases section is gone.
 - Routine (desktop only): phase document cards (`PhaseDocs.tsx`); the scrolling day tabs are replaced by a list of session cards on the left with the picked day on the right; the day's black header is replaced by a light one with all four actions together. Phones unchanged.
 - Typecheck, 306 tests and the build pass. Not checked in a browser.

@@ -1,5 +1,4 @@
-/* The demo coach's words: the chat Alex already had, and pre-written answers picked by what a new message is about.
- * The landing page's Coach preview shows DEMO_CHAT too, so the two always match. */
+/* The demo coach's words: the chat Alex already had, and pre-written answers picked by what a new message is about. */
 
 /** Alex's earlier chat: [question, coach answer]. */
 export const DEMO_CHAT: [string, string] = [

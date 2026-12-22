@@ -9,10 +9,7 @@ The setup page itself is `pages/welcome/Setup.tsx`. It shows one step at a time 
 
 Phones stack the drawing above the instructions. The drawings are HTML, not screenshots. If Google moves a button that a step depends on, update the drawing and the step's wording together.
 
-The landing page (`pages/welcome/Landing.tsx`) covers setup in two places:
-
-- **Setup** shows what you need (`NEEDS`) and the five steps (`STEPS`), each in one line.
-- **FAQ**, at the bottom (`FAQ`), answers whether it's free and whether it works on a phone, then the usual setup snags:
+The landing page (`pages/welcome/Landing.tsx`) has an **FAQ** near the bottom (`FAQ`). It answers whether it's free and whether it works on a phone, then the usual setup snags:
   - the unverified-app warning;
   - a sign-in refused because several Google accounts are signed in;
   - whether "Anyone" access is safe;
@@ -24,7 +21,7 @@ When the setup flow or the script's refusal messages change, update those answer
 
 ## Set up
 
-1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/app/config.ts`). New visitors see a **Set up** button (it copies the sheet) on the landing page, between Try the demo (lime) and Sign in; it opens the copy in a new tab and moves the page on to these steps. A "What's the difference?" tip under the buttons explains copy, sign in and demo. Without the template link, the landing page shows "Set up your own" and setup says to make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
+1. **Make the sheet.** Copy the template sheet (if `TEMPLATE_SHEET_COPY_URL` is set in `src/app/config.ts`). New visitors see **Set up your own** (lime) beside **Try the demo** at the end of the landing page's headline, and again at the bottom of the page. It opens the copy in a new tab and moves the page on to these steps. On a device that has set up before, the lime button is **Sign in** instead. Without the template link, the button just opens these steps, and setup says to make a blank Google Sheet and paste `apps-script/Code.gs` into Extensions → Apps Script.
 2. **Add an AI key.** The setup page has a Google AI Studio / OpenRouter switch, and each side shows its own steps and drawing. For Google AI Studio (free), get a key at <https://aistudio.google.com/apikey> and add `GEMINI_API_KEY` in Apps Script → Project Settings → Script Properties. For OpenRouter (paid credits), get a key at <https://openrouter.ai/settings/keys>, add `OPENROUTER_API_KEY`, and optionally add `OPENROUTER_MODEL` (the page suggests `deepseek/deepseek-v4.1-flash-1214`; the script's own default is `google/gemini-3.8-flash`). Both can be set; Settings → AI provider then picks one. The Connect step's check shows which keys the script found.
 3. **Run `setup` once.** In the editor, choose `setup` and Run. Google asks for permission. This creates the tabs and the session secret.
 4. **Deploy as a web app.** Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**.

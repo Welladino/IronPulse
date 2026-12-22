@@ -1,6 +1,5 @@
 /* "Can't train today?": move a day within this week, swap it with another day, push the week back, or skip it.
- * The logic is in planning/weekChange.ts. Styles: ../plan/Plan.css (.ip-mv-*). Mockup:
- * docs/planning/research/mockups/2026-12-22_move-and-swap-sessions.html */
+ * The logic is in planning/weekChange.ts. Styles: ../plan/Plan.css (.ip-mv-*). */
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Timer } from "lucide-react";
 import { RoutineDay } from "../../types";
