@@ -7,6 +7,7 @@ import { priorityMuscles } from "./coverage";
 import { STABILITY_MUSCLES, muscleUse, type Muscle } from "../catalogue/muscles";
 import { filterExercisesByUserEquipment } from "../catalogue/equipment";
 import { exerciseTags, type Joint, type MovementFamily } from "../catalogue/tags";
+import { rehabMoveIds } from "./rehab";
 
 export interface RoutinePickInput {
   equipment: EquipmentOption[];
@@ -80,12 +81,18 @@ export function allowedForUser(exercises: ExerciseDBItem[], input: Omit<RoutineP
   const pool = filtered;
   const level = input.experienceLevel ?? "Intermediate";
 
-  // Joints to protect: severe means nothing loading it (warm-up and cool-down work is fine); moderate keeps only staples.
+  // Joints to protect: severe means nothing loading it (warm-up and cool-down work is fine); moderate keeps only staples,
+  // plus the rehab moves for a moderate injury (planning/rehab.ts): they are the work for that joint, not a risk to it.
   const severe = new Set<Joint>();
   const moderate = new Set<Joint>();
+  const needs: Parameters<typeof rehabMoveIds>[0] = [];
   for (const inj of input.injuries.filter((i) => i.active)) {
-    for (const j of injuredJoints(inj)) (inj.severity === "Severe" ? severe : inj.severity === "Moderate" ? moderate : new Set<Joint>()).add(j);
+    for (const j of injuredJoints(inj)) {
+      (inj.severity === "Severe" ? severe : inj.severity === "Moderate" ? moderate : new Set<Joint>()).add(j);
+      if (inj.severity === "Moderate") needs.push({ joint: j, why: "Moderate", source: inj.area });
+    }
   }
+  const rehab = new Set(rehabMoveIds(needs));
 
   return pool.filter((ex) => {
     const t = exerciseTags(ex);
@@ -94,7 +101,7 @@ export function allowedForUser(exercises: ExerciseDBItem[], input: Omit<RoutineP
     if (level === "Beginner" && (t.family === "olympic" || lvl === "expert" || (ex.training && lvl === "intermediate"))) return false;
     if (level === "Intermediate" && lvl === "expert" && t.tier !== "staple") return false;
     if (t.role !== "prep" && t.joints.some((j) => severe.has(j))) return false;
-    if ((t.tier !== "staple" || ex.training) && t.joints.some((j) => moderate.has(j))) return false;
+    if ((t.tier !== "staple" || ex.training) && !rehab.has(ex.id) && t.joints.some((j) => moderate.has(j))) return false;
     return true;
   });
 }

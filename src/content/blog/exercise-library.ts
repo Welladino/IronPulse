@@ -52,7 +52,7 @@ const post: BlogPost = {
       items: [
         "**Your equipment.** Only movements you can do with what you have.",
         "**Your level.** Beginners get no olympic lifts and no expert-only movements. Advanced lifters get everything.",
-        "**Your injuries,** read from your own words. A severe knee injury removes everything that loads the knee, except gentle warm-up and cool-down work. A moderate one leaves only the staples, and the AI is told about the injury so it can choose among them.",
+        "**Your injuries,** read from your own words. A severe knee injury removes everything that loads the knee, except gentle warm-up and cool-down work. A moderate one leaves only the staples and the rehab moves for that joint, and the AI is told about the injury so it can choose among them.",
         "**A fair mix of each pattern.** A set number per pattern (around 12 squats, 12 hinges, 12 pushes and so on), so one pattern can't crowd out the others. Every staple is always kept, plus anything you've done recently.",
         "**Your goals add room.** Strength adds main lifts, hypertrophy adds isolation work, flexibility adds stretches and mobility drills, and so on.",
       ],

@@ -177,6 +177,10 @@
 .ip-pl-trow-main b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-pl-trow-main > span { font-size: 13px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-pl-trow.is-off .ip-pl-trow-main, .ip-pl-trow.is-off .ip-pl-track-ic { opacity: .5; }
+.ip-pl-trow.is-blocked { gap: 4px; }
+.ip-pl-trow.is-blocked .ip-pl-trow-open { cursor: default; }
+.ip-pl-trow.is-blocked :is(.ip-pl-trow-open > :first-child, .ip-pl-trow-main b) { opacity: .45; }
+.ip-pl-trow.is-blocked .ip-pl-trow-main > span { color: var(--ember-ink); font-weight: 600; }
 .ip-pl-trow-go { width: 16px; height: 16px; flex: none; color: var(--ink-faint); }
 .ip-pl-trow-sr { flex: none; font-family: var(--font-mono); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .ip-pl-trow-sr small { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-faint); margin-left: 6px; }

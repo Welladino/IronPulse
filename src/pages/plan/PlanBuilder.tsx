@@ -284,7 +284,14 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
     const swapIn = (list: RoutineDay[]) => list.map((d, n) => (n === dayAt ? { ...d, exercises: d.exercises.map((e) => (e.uid === exUid ? { ...plannedFromExercise(ex, profile.goals), uid: e.uid, section: e.section, track: e.track, targetSets: e.targetSets, restSeconds: e.restSeconds } : e)) } : d));
     if (editWeek === null && phase && shownWeek !== null && shownWeek !== phase.startWeek) {
       const w = shownWeek;
-      onUpdateProfile((prev) => ({ ...prev, quarterPlan: { ...prev.quarterPlan, weekRoutines: { ...prev.quarterPlan.weekRoutines, [String(w)]: swapIn(shownDays) } } }));
+      // A movement with no safe replacement this week isn't in the shown days: put it back in its place to swap it.
+      const withTarget = shownDays.map((d, n) => {
+        const missing = n === dayAt && !d.exercises.some((e) => e.uid === exUid) ? days[n]?.exercises.find((e) => e.uid === exUid) : undefined;
+        if (!missing) return d;
+        const at = (u: string) => { const k = days[n].exercises.findIndex((e) => e.uid === u); return k < 0 ? Infinity : k; };
+        return { ...d, exercises: [...d.exercises, missing].sort((x, y) => at(x.uid) - at(y.uid)) };
+      });
+      onUpdateProfile((prev) => ({ ...prev, quarterPlan: { ...prev.quarterPlan, weekRoutines: { ...prev.quarterPlan.weekRoutines, [String(w)]: swapIn(withTarget) } } }));
       setEditWeek(w);
       toast({ title: `Swapped in week ${w} only`, body: `Week ${w} now has its own version. The other weeks keep changing as before.`, tone: "info" });
       return;
@@ -421,6 +428,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
               <StepRoutine
                 profile={profile}
                 days={shownDays}
+                baseDays={days}
                 week={editWeek === null ? shownWeek : null}
                 onWeek={pickWeek}
                 dayIdx={dayIdx}

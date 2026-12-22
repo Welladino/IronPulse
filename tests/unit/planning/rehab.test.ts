@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { REHAB_MOVES, rehabBrief, rehabMoveIds, rehabNeeds } from "../../../src/planning/rehab";
+import { allowedForUser } from "../../../src/planning/pick";
+import { exerciseTags } from "../../../src/catalogue/tags";
 import type { ExerciseDBItem, Injury } from "../../../src/types";
 
 const all = JSON.parse(readFileSync(new URL("../../../public/catalogue/exercises-v2.json", import.meta.url), "utf8")) as ExerciseDBItem[];
@@ -38,5 +40,18 @@ describe("rehab moves", () => {
     const needs = rehabNeeds({ injuries: [{ ...injury("Moderate"), active: false }], movement: { date: "2026-12-01", results: { ankle: { left: 4, right: 12 } } } });
     assert.deepEqual(needs.map((n) => [n.joint, n.why]), [["ankle", "limited"]]);
     assert.ok(rehabMoveIds(needs).every((id) => REHAB_MOVES.ankle.range.includes(id)));
+  });
+
+  it("lets a moderate injury's rehab moves through the injury filter, and keeps a severe one to range work", () => {
+    const allowed = (severity: Injury["severity"]) => new Set(allowedForUser(all, { equipment: ["Full Gym"], experienceLevel: "Intermediate", injuries: [injury(severity)] }).map((e) => e.id));
+    const moderate = allowed("Moderate");
+    for (const id of ["ip_band_ankle_mobilisation", "ip_band_ankle_eversion", "ip_band_ankle_inversion", "ip_standing_short_foot"]) assert.ok(moderate.has(id), `${id} with a moderate ankle`);
+    assert.ok(!moderate.has("Single-Leg_Lateral_Hop"), "no hops while moderate");
+    const rehab = new Set(rehabMoveIds(rehabNeeds({ injuries: [injury("Moderate")] })));
+    const otherAnkle = all.filter((e) => !rehab.has(e.id) && exerciseTags(e).tier !== "staple" && exerciseTags(e).joints.includes("ankle"));
+    assert.ok(otherAnkle.length > 0 && otherAnkle.every((e) => !moderate.has(e.id)), "other movements that load the ankle stay out");
+    const severe = allowed("Severe");
+    assert.ok(!severe.has("ip_band_ankle_eversion") && !severe.has("ip_standing_short_foot"), "severe blocks strength and balance work");
+    assert.ok(severe.has("ip_band_ankle_mobilisation"), "severe keeps range work");
   });
 });

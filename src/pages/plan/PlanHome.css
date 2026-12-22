@@ -93,12 +93,13 @@
 .ip-plan-sections > .ip-pl-pc { grid-column: 1 / -1; padding: 0 var(--plan-inset) var(--plan-inset); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .ip-plan-sections .ip-pl-pc-h { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .ip-plan-editor .ip-pl-foot { padding-inline: var(--space-8); padding-bottom: calc(var(--space-3) + var(--bottom-inset)); }
-.ip-plan-editor .ip-pl-daytabs { max-width: 100%; gap: 8px; }
-.ip-plan-editor .ip-pl-daytabs button { display: grid; gap: 4px; height: auto; padding: 10px 16px; text-align: left; min-width: 0; border-radius: 12px; }
-.ip-plan-editor .ip-pl-daytabs b { overflow-wrap: anywhere; }
+/* Day cards: one row that scrolls sideways and snaps to each card, so long day names don't crowd. */
+.ip-plan-editor .ip-pl-daytabs { flex: 1 1 100%; min-width: 0; max-width: 100%; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; padding: 4px 4px 8px; margin: -4px -4px -8px; scrollbar-width: thin; }
+.ip-plan-editor .ip-pl-daytabs button { flex: 0 0 clamp(220px, 24%, 280px); display: grid; align-content: start; gap: 4px; height: auto; min-height: 76px; padding: 10px 16px; text-align: left; min-width: 0; border-radius: 12px; scroll-snap-align: start; }
+.ip-plan-editor .ip-pl-daytabs b { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ip-plan-editor .ip-pl-daytabs button[aria-selected=true] { background: var(--volt-soft); color: var(--volt-ink); box-shadow: var(--shadow-inset), inset 0 0 0 1px var(--volt-edge); }
 .ip-plan-editor .ip-pl-daytabs button span { opacity: .85; }
-.ip-plan-editor .ip-pl-daytabs .ip-pl-daytab-add { width: 48px; min-height: 44px; place-items: center; }
+.ip-plan-editor .ip-pl-daytabs .ip-pl-daytab-add { flex: 0 0 48px; width: 48px; min-height: 76px; place-items: center; }
 @media (min-width: 1150px) {
   .ip-plan-sections:is(.is-you, .is-tracks) > .ip-pl-pc:nth-child(-n+2) { grid-column: auto; }
 }
@@ -125,5 +126,5 @@
   .ip-plan-actions .ip-btn { padding-inline: 6px; font-size: 12px; }
   .ip-plan-editor .ip-pl-foot { padding-inline: 10px; gap: 4px; }
   .ip-plan-editor .ip-pl-foot .ip-btn { padding-inline: 10px; font-size: 13px; }
-  .ip-plan-editor .ip-pl-daytabs button { padding: 9px; }
+  .ip-plan-editor .ip-pl-daytabs button { flex-basis: 72%; padding: 9px; }
 }

@@ -29,6 +29,8 @@ const restOptions = (cur: number) => (REST.some((r) => r.value === String(cur)) 
 type Props = {
   profile: UserProfile;
   days: RoutineDay[];
+  /** The phase's days before this week's rotation: where movements with no safe replacement this week are found. */
+  baseDays: RoutineDay[];
   dayIdx: number;
   onDayIdx: (i: number) => void;
   editWeek: number | null;
@@ -128,8 +130,22 @@ export function StepRoutine(p: Props) {
   const warnings = orderWarnings(day, p.exerciseMap, focus);
   const phase = p.phases.find((ph) => ph.id === p.phaseId);
 
+  // Movements with no safe replacement this week (planning/rotation.ts): shown greyed out where they sit, not dropped.
+  const blockedIds = new Set(p.editWeek === null && p.week !== null ? (profile.quarterPlan.rotation?.blocked ?? []).filter((b) => b.startsWith(`${p.week}:`)).map((b) => b.slice(String(p.week).length + 1)) : []);
+  const base = p.baseDays.find((d) => d.id === day.id);
+  const shownByUid = new Map(day.exercises.map((e) => [e.uid, e]));
+  const rows: { ex: PlannedExercise; blocked: boolean }[] = blockedIds.size && base
+    ? [
+        ...base.exercises.flatMap((e) => (blockedIds.has(e.uid) ? [{ ex: e, blocked: true }] : shownByUid.has(e.uid) ? [{ ex: shownByUid.get(e.uid)!, blocked: false }] : [])),
+        ...day.exercises.filter((e) => !base.exercises.some((b) => b.uid === e.uid)).map((ex) => ({ ex, blocked: false })),
+      ]
+    : day.exercises.map((ex) => ({ ex, blocked: false }));
+  const blockedDays = p.editWeek === null && p.week !== null
+    ? p.baseDays.map((d, n) => ({ d, n })).filter(({ d }) => d.exercises.some((e) => (profile.quarterPlan.rotation?.blocked ?? []).includes(`${p.week}:${e.uid}`)))
+    : [];
+
   // Group warm-up, main work and finisher when the AI marked them; keep the order otherwise.
-  const grouped = day.exercises.some((e) => e.section && e.section !== "main");
+  const grouped = rows.some(({ ex }) => ex.section && ex.section !== "main");
 
   const move = day.exercises.find((e) => e.uid === moveUid) ?? null;
   const moveIdx = move ? day.exercises.indexOf(move) : -1;
@@ -151,12 +167,11 @@ export function StepRoutine(p: Props) {
       {build.status === "failed" && (
         <Banner tone="err" icon={AlertTriangle} title="The rebuild didn't work">{build.error} Nothing was changed.</Banner>
       )}
-      {p.editWeek === null && p.week !== null && profile.quarterPlan.rotation?.blocked?.some((entry) => entry.startsWith(`${p.week}:`)) && (
-        <Banner tone="warn" icon={AlertTriangle} title="Some movements have no suitable replacement" actions={<Button size="sm" onClick={p.onOpenRebuild}>Rebuild…</Button>}>
-          They are omitted from this week's routine. Review your equipment and injuries before rebuilding.
+      {blockedDays.length > 0 && (
+        <Banner tone="warn" icon={AlertTriangle} title="Some movements have no safe replacement this week" actions={<Button size="sm" onClick={p.onOpenRebuild}>Rebuild…</Button>}>
+          They're greyed out on {blockedDays.map(({ d, n }) => `${key(n)} ${WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? ""}`.trim()).join(", ")} and left out of your workout. Swap or remove them, or check your equipment and injuries and rebuild.
         </Banner>
       )}
-      {profile.quarterPlan.summary && p.editWeek === null && <Callout tone="tip">{profile.quarterPlan.summary}</Callout>}
       {p.editWeek === null && <WhyCard profile={profile} />}
 
       {p.phases.length > 0 && p.phaseId && p.editWeek === null && (
@@ -207,7 +222,7 @@ export function StepRoutine(p: Props) {
       <div className="ip-pl-dayhead">
         <div className="ip-pl-daytabs" role="tablist" aria-label="Routine days">
           {days.map((d, n) => (
-            <button key={d.id} type="button" role="tab" aria-selected={n === i} onClick={() => p.onDayIdx(n)}>
+            <button key={d.id} type="button" role="tab" aria-selected={n === i} onClick={(e) => { e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); p.onDayIdx(n); }}>
               <span>{key(n)} · {WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? "Unscheduled"}</span>
               <b>{d.dayName}</b>
             </button>
@@ -240,7 +255,7 @@ export function StepRoutine(p: Props) {
         }
       >
         {warnings.length > 0 && <div className="ip-pl-orderwarn"><Callout tone="caution">{warnings.map((w) => w.text).join(" ")}</Callout></div>}
-        {day.exercises.length === 0 ? (
+        {rows.length === 0 ? (
           <div className="ip-pl-empty-row">
             Nothing on {key(i)} yet.
             <div className="ip-pl-row-c">
@@ -250,14 +265,27 @@ export function StepRoutine(p: Props) {
           </div>
         ) : (
           <ol className="ip-pl-rows ip-pl-moves">
-            {day.exercises.map((ex, n) => (
+            {rows.map(({ ex, blocked }, n) => (
               <React.Fragment key={ex.uid}>
-              {grouped && (n === 0 || sectionOf(day.exercises[n - 1]) !== sectionOf(ex)) && (
+              {grouped && (n === 0 || sectionOf(rows[n - 1].ex) !== sectionOf(ex)) && (
                 <li className="ip-pl-grouph" aria-hidden>
                   {SECTION_LABEL[sectionOf(ex)]}
                   {ex.track && <Tag size="sm" tone={sectionOf(ex) === "main" ? "neutral" : sectionOf(ex) === "warmup" ? "ready" : "info"}>{ex.track} track</Tag>}
                 </li>
               )}
+              {blocked ? (
+              <li className="ip-pl-trow is-blocked">
+                <div className="ip-pl-trow-open">
+                  <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
+                  <span className="ip-pl-trow-main">
+                    <b>{ex.exerciseName}</b>
+                    <span>No safe replacement this week · left out of your workout</span>
+                  </span>
+                </div>
+                <IconButton size="sm" variant="ghost" icon={Repeat} label={`Swap ${ex.exerciseName} for another movement`} onClick={() => p.onSwap(i, ex.uid)} />
+                <IconButton size="sm" variant="danger-ghost" icon={Trash2} label={`Remove ${ex.exerciseName}`} onClick={() => p.onRemove(i, ex.uid)} />
+              </li>
+              ) : (
               <li className="ip-pl-trow">
                 <button type="button" className="ip-pl-trow-open" onClick={() => setMoveUid(ex.uid)} aria-label={`Edit ${ex.exerciseName}`}>
                   <ExerciseThumb exercise={p.exerciseMap.get(ex.exerciseId)} name={ex.exerciseName} sizeClass="w-11 h-11" />
@@ -272,6 +300,7 @@ export function StepRoutine(p: Props) {
                   <ChevronRight className="ip-pl-trow-go" aria-hidden />
                 </button>
               </li>
+              )}
               </React.Fragment>
             ))}
           </ol>
