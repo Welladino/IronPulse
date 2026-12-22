@@ -28,6 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
+| 2026-12-22 | [Feedback to GitHub issues; Firebase sign-in](research/2026-12-22_feedback-issues-and-firebase-auth_research.md) | Decided: a dropped; b Firebase sign-in that remembers your sheet in D1 (planned) |
 | 2026-12-22 | [Watch and iPhone shortcuts](research/2026-12-22_watch-shortcuts_research.md) | Dropped: Watch shortcut built, then removed (shortcut file format too hard to get right; [note](notes/2026-12-22_watch-shortcut_note.md)) |
 | 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching, 10 band mobility moves added |
 | 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |

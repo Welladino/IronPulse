@@ -22,7 +22,7 @@ const MESSAGES: Record<string, string> = {
   "no-key": "Add your AI key (GEMINI_API_KEY, or OPENROUTER_API_KEY) in your script's Script Properties.",
   "bad-key": "Your AI key was refused. Check it in your script's Script Properties.",
   quota: "Your AI quota is used up for now. Try again later.",
-  "no-credits": "Your OpenRouter credits have run out. Top up at openrouter.ai, then try again.",
+  "no-credits": "OpenRouter says there isn't enough credit for this request. Check your balance and the key's credit limit at openrouter.ai, then try again.",
   "ai-busy": "The AI is busy right now. Try again in a few minutes, or switch to another model in your script's Script Properties.",
   "too-large": "That request is too large.",
   busy: "Your sheet is busy. Try again in a moment.",
@@ -198,11 +198,19 @@ export async function callBridge<T extends Reply = Reply>(action: string, payloa
   if (!data.ok) {
     const code = data.error ?? "error";
     if (code === "not-signed-in") setSession(null);
-    // For these two, the app's own wording says what to do; the provider's says only what went wrong.
-    const ours = code === "ai-busy" || code === "no-credits" ? MESSAGES[code] : undefined;
+    // For these two, the app's own wording says what to do. For no-credits the provider's own words follow it:
+    // OpenRouter also refuses when the balance can't cover the longest answer the request allows, or a key's limit.
+    const ours = code === "ai-busy" ? MESSAGES[code] : code === "no-credits" ? noCredits(data.message) : undefined;
     throw new BridgeError(code, ours ?? data.message ?? MESSAGES[code] ?? "Your script returned an error.");
   }
   return data;
+}
+
+/** The no-credits message, with what OpenRouter said when it said something. */
+export function noCredits(said?: string): string {
+  const detail = typeof said === "string" ? said.trim() : "";
+  if (!detail || /^OpenRouter returned \d+$/.test(detail)) return MESSAGES["no-credits"];
+  return `${MESSAGES["no-credits"]} OpenRouter said: "${detail}"`;
 }
 
 /** `ai` and `model` come from script version 3 on, `providers` from version 4. */
