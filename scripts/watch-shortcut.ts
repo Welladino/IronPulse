@@ -69,12 +69,22 @@ function getKey(key: string, from: string) {
 }
 function ifIs(name: string, value: string, body: () => void) {
   const group = randomUUID().toUpperCase();
+  // Newer Shortcuts read the condition from WFConditions (a filter template) and leave "is …" blank without it;
+  // the older top-level keys are kept for older versions. The compared text is a token string in both.
+  const input: P = { Type: "Variable", Variable: attachment(variable(name)) };
   add(action("conditional", {
     GroupingIdentifier: group,
     WFControlFlowMode: 0,
     WFCondition: 4,
-    WFConditionalActionString: value,
-    WFInput: { Type: "Variable", Variable: attachment(variable(name)) },
+    WFConditionalActionString: plainText(value),
+    WFInput: input,
+    WFConditions: {
+      Value: {
+        WFActionParameterFilterPrefix: 1,
+        WFActionParameterFilterTemplates: [{ WFCondition: 4, WFConditionalActionString: plainText(value), WFInput: input }],
+      },
+      WFSerializationType: "WFContentPredicateTableTemplate",
+    },
   }));
   body();
   add(action("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 }));

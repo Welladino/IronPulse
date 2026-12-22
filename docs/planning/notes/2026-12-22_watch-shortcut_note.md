@@ -21,3 +21,7 @@
 
 ## Docs
 - New runbook page `docs/runbook/04-features/watch-shortcut.md`; `script-updates.md` (version 5), `sign-in-and-security.md` (shortcut key).
+
+## Follow-up: If steps blank on iOS
+
+- First try on the iPhone: the shortcut imported and asked its questions, but each If showed "Kind is" with the value missing ("Please choose a value for each parameter"). Newer Shortcuts read the condition from `WFConditions` (a `WFContentPredicateTableTemplate` filter), with the compared text as a token string. `scripts/watch-shortcut.ts` now writes that, and keeps the older keys too. Re-signed and pushed; still to be checked on the phone.
