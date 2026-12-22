@@ -8,7 +8,7 @@ const SESSION_KEY = "ironpulse_session";
 const SESSION_EVENT = "ironpulse:session";
 
 /** The bridge version this app expects. Older scripts get an "Update your script" prompt. */
-export const BRIDGE_VERSION = 5;
+export const BRIDGE_VERSION = 4;
 
 export class BridgeError extends Error {
   constructor(public code: string, message: string) {

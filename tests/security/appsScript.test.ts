@@ -326,7 +326,7 @@ describe("Choosing the AI provider (Settings → AI provider)", () => {
 
   it("ping lists both providers and their models, never a key", () => {
     const r = both({ GEMINI_API_KEY: "" }).post({ action: "ping" });
-    assert.equal(r.version, 5);
+    assert.equal(r.version, 4);
     assert.deepEqual(Object.keys(r.providers).sort(), ["gemini", "openrouter"]);
     assert.equal(r.providers.gemini.hasKey, false);
     assert.equal(r.providers.openrouter.hasKey, true);

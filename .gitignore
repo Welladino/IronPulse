@@ -9,4 +9,3 @@ coverage/
 # AI integration test output (full Gemini replies)
 tests/integration/output/
 .netlify/
-scripts/.watch-shortcut.unsigned.shortcut

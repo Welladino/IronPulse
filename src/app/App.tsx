@@ -41,7 +41,6 @@ import { PlanBuilder } from "../pages/plan/PlanBuilder";
 import { ActiveWorkoutTab } from "../pages/workout/ActiveWorkoutTab";
 import { DashboardTab } from "../pages/progress/DashboardTab";
 import { AiCoachTab } from "../pages/coach/AiCoachTab";
-import { buildWatchPlan, samePlan } from "../training/watchPlan";
 
 export default function App() {
   const [store, setStore] = useState<AppStore>(() => loadStore());
@@ -109,22 +108,6 @@ export default function App() {
       return profiles.some((p, i) => p !== prev.profiles[i]) ? { ...prev, profiles } : prev;
     });
   }, [store.profiles, exercises, changeStore]);
-
-  // With the Watch shortcut on, keep the sessions it can start in the profile, so they reach the sheet (training/watchPlan.ts).
-  useEffect(() => {
-    if (!exercises.length || !store.profiles.some((p) => p.watchShortcut)) return;
-    changeStore((prev) => {
-      let changed = false;
-      const profiles = prev.profiles.map((p) => {
-        if (!p.watchShortcut) return p;
-        const plan = buildWatchPlan(p, exerciseMap);
-        if (samePlan(p.watchPlan, plan)) return p;
-        changed = true;
-        return { ...p, watchPlan: plan };
-      });
-      return changed ? { ...prev, profiles } : prev;
-    });
-  }, [store.profiles, exercises, exerciseMap, changeStore]);
 
   const activeProfile = useMemo(() => {
     return (
@@ -515,7 +498,6 @@ export default function App() {
         onSetUnit={handleSetUnit}
         onImportProfileData={handleImportProfileData}
         onApplyTrainingImport={(imp) => updateProfile((prev) => applyTrainingImport(prev, imp))}
-        onSetWatchShortcut={(on) => updateProfile((prev) => (on ? { ...prev, watchShortcut: true } : { ...prev, watchShortcut: false, watchPlan: undefined }))}
         exerciseMap={exerciseMap}
       />
     </div>

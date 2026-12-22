@@ -104,7 +104,6 @@ export function HistorySection({ profile, onUpdateProfile, hidden }: {
                       <span>{w.date.slice(0, 10)}</span>
                       <span>· W{w.weekNumber ?? 1}</span>
                       <span>· {w.durationMinutes} min</span>
-                      {w.source === "watch" && <span>· Logged on Watch</span>}
                       <span>· {w.totalVolume.toLocaleString()} {profile.unit}</span>
                       <span className={`font-sans font-medium ${comfortColor(comfort)}`}>
                         · {comfort}

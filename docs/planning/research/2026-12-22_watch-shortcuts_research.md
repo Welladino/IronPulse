@@ -75,3 +75,7 @@ The user chose to start with the Watch shortcut, running a whole session set by 
 - **Plan for the Watch:** on each save the app writes the next 7 days' sessions as the Watch needs them (movements, planned weight and reps from `sessionFromDay`, rest), so the script never has to work out the plan.
 - **During and after:** the script keeps the Watch session in a hidden tab, one row per set. The app turns a finished one into a logged workout ("Logged on Watch"); an unfinished one shows on the Workout page.
 - **Setting up the shortcut itself:** we build it once in the Shortcuts app and share it as an iCloud link, with two Import Questions (script address, shortcut key) that each user answers when they add it. "Show on Apple Watch" is on, so it syncs to the Watch, where it can sit on a watch face. A signed `.shortcut` file (`shortcuts sign` on a Mac) is a fallback if we want it in the repo.
+
+## Outcome
+
+- Built, then dropped on 2026-12-22. See [the note](../notes/2026-12-22_watch-shortcut_note.md).

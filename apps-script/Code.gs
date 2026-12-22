@@ -17,19 +17,16 @@
  *  ALLOWED_ORIGIN   optional, extra app addresses allowed to sign in, comma-separated (e.g. http://localhost:3000)
  *  SESSION_SECRET   created automatically; never share it. Delete it to sign out everywhere.
  *  OWNER_EMAIL      saved on the owner's first sign-in; only this account can sign in. Delete it after changing owner.
- *  SHORTCUT_KEY     made when you turn on the Watch shortcut in IronPulse Settings. It only lets the Watch shortcut run a
- *                   session (the "watch" steps below); it can't read or change anything else. Delete it to stop the shortcut.
  *
  * Tabs it keeps:
  *  Profiles, Workouts, Chat   your data. The app reads only the hidden columns on the right (ids and json);
  *                             the columns you see are a readable copy, rewritten on every save.
  *  Sets, Routine, Injuries    readable copies, rebuilt from your data on every save.
  *  Access                     sign-ins and refused requests, newest first (the last 500).
- *  Watch                      sets saved from the Watch shortcut, newest first. WatchState (hidden) keeps the session going.
  * Edit your data in the app: edits in the sheet are replaced on the next save.
  */
 
-var BRIDGE_VERSION = 5;
+var BRIDGE_VERSION = 4;
 /** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
 var APP_ORIGIN = 'https://ironpulse.ironpulse-b51.workers.dev';
 var SESSION_HOURS = 12;
@@ -37,8 +34,6 @@ var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.8-flash';
 var AI_PER_HOUR_DEFAULT = 60;
 var SYNC_PER_HOUR = 600;
-/** Watch shortcut steps per hour: a few per set, so plenty for a long session. */
-var WATCH_PER_HOUR = 400;
 /** Answer and thinking together, for Gemini and OpenRouter alike. */
 var MAX_OUTPUT_TOKENS = 100000;
 var MAX_REQUEST_CHARS = 400000;
@@ -53,9 +48,6 @@ var TAB_ROUTINE = 'Routine';
 var TAB_INJURIES = 'Injuries';
 var TAB_ACCESS = 'Access';
 var MAX_ACCESS_ROWS = 500;
-var TAB_WATCH = 'Watch';
-var TAB_WATCH_STATE = 'WatchState';
-var MAX_WATCH_ROWS = 1000;
 
 /**
  * Columns of each tab: [header, kind]. Kinds: t = plain text, n = number, b = true/false, d = date and time.
@@ -100,14 +92,6 @@ function doPost(e) {
   }
   if (!body || typeof body !== 'object') return json_({ ok: false, error: 'bad-request' });
   if (body.action === 'ping') return json_(ping_());
-  // The Watch shortcut can't sign in, so it carries the shortcut key instead. The key allows only these steps.
-  if (body.action === 'watch') {
-    try {
-      return json_(watch_(body));
-    } catch (err) {
-      return json_(watchSay_('Something went wrong', String(err && err.message || err).slice(0, 120)));
-    }
-  }
 
   var session = checkSession_(body.session);
   if (!session) {
@@ -126,8 +110,6 @@ function doPost(e) {
       case 'push':
         if (!allow_('sync', SYNC_PER_HOUR)) return json_({ ok: false, error: 'rate-limited' });
         return json_(push_(body));
-      case 'watchkey':
-        return json_(watchKey_(body.reset === true));
       case 'ai':
         var limit = Number(props_().getProperty('AI_PER_HOUR')) || AI_PER_HOUR_DEFAULT;
         if (!allow_('ai', limit)) return json_({ ok: false, error: 'rate-limited', message: 'AI limit reached (' + limit + ' an hour). Try again later.' });
@@ -545,7 +527,7 @@ function push_(body) {
         var keep = {};
         p.workoutIds.forEach(function (x) { keep[x] = true; });
         d.workouts.forEach(function (w) {
-          if (w.profileId === id && !keep[w.id] && !w.deleted && !freshFromWatch_(w)) { w.deleted = true; w.updated = now; setsChanged = true; }
+          if (w.profileId === id && !keep[w.id] && !w.deleted) { w.deleted = true; w.updated = now; setsChanged = true; }
         });
       }
 
@@ -569,11 +551,6 @@ function push_(body) {
   } finally {
     lock.releaseLock();
   }
-}
-
-/** A session just finished on the Watch: a device that synced before it arrived doesn't know it yet, so it isn't deleted. */
-function freshFromWatch_(w) {
-  return !!(w.w && w.w.source === 'watch') && Date.now() - new Date(w.updated).getTime() < 15 * 60000;
 }
 
 /** Write the data tabs and rebuild the readable ones. The Sets tab is only rebuilt when workouts changed. */
@@ -728,395 +705,6 @@ function dress_(sh, name) {
   sh.showColumns(1, sh.getMaxColumns());
   if (RECORD_FROM[name]) hideRecord_(sh, name);
   if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) sh.protect().setDescription('IronPulse').setWarningOnly(true);
-}
-
-/* ======================= Watch shortcut ======================= */
-/*
- * The Watch shortcut is a thin loop: it sends { action: 'watch', key, choice, value } and shows what comes back:
- *   { kind: 'menu', prompt, options }   a list to pick from; the picked label comes back as `choice`
- *   { kind: 'number', prompt, default } a number to type; it comes back as `value`
- *   { kind: 'done', prompt }            a message, and the shortcut stops
- * Each tap of the shortcut is one short run (start, one set, finish), so the Watch never runs it for long.
- * What's planned comes from the app: it saves the next sessions in the profile (watchPlan). The session in
- * progress lives in the hidden WatchState tab; each set is also written to the Watch tab as it's saved. A finished
- * session becomes a normal workout (source: 'watch') in the Workouts tab, which the app reads on its next sync.
- */
-
-var EFFORT_RPE = { easy: 6, normal: 7.5, hard: 9 };
-
-/** The shortcut key, made on first use. `reset` makes a new one, so the old one stops working. */
-function watchKey_(reset) {
-  var p = props_();
-  var k = p.getProperty('SHORTCUT_KEY');
-  if (!k || reset) {
-    k = 'ipk_' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-    p.setProperty('SHORTCUT_KEY', k);
-  }
-  return { ok: true, key: k };
-}
-
-function watchAuthed_(key) {
-  var k = props_().getProperty('SHORTCUT_KEY');
-  return !!k && typeof key === 'string' && key.length <= 200 && same_(key, k);
-}
-
-function watch_(body) {
-  if (!watchAuthed_(body.key)) {
-    logAccess_('Request refused', (body.key ? 'wrong shortcut key' : 'no shortcut key') + ' · watch');
-    var r = watchSay_('Shortcut not set up', 'Open IronPulse, Settings, Watch shortcut, and add the shortcut again.');
-    r.ok = false;
-    r.error = 'bad-key';
-    return r;
-  }
-  if (!allow_('watch', WATCH_PER_HOUR)) return watchSay_('Too many taps', 'Try again in a few minutes.');
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return watchSay_('Busy', 'Your sheet is saving. Try again.');
-  try {
-    var st = watchState_();
-    var ask = st.ask;
-    st.ask = null;
-    var choice = typeof body.choice === 'string' ? body.choice.slice(0, 120) : '';
-    var value = body.value;
-    var reply;
-    if (ask && ask.kind === 'menu' && choice && ask.map && Object.prototype.hasOwnProperty.call(ask.map, choice)) reply = watchDo_(st, ask.map[choice]);
-    else if (ask && ask.kind === 'number' && value !== '' && value != null) reply = watchNumber_(st, ask, value);
-    else reply = watchHome_(st);
-    watchSetState_(st);
-    return reply;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ---------- Replies ---------- */
-
-function watchSay_(title, text) {
-  return { ok: true, kind: 'done', prompt: title + (text ? '\n' + text : '') };
-}
-
-function watchMenu_(st, title, text, items) {
-  var map = {};
-  items.forEach(function (it) { map[it[0]] = it[1]; });
-  st.ask = { kind: 'menu', map: map };
-  return { ok: true, kind: 'menu', prompt: title + (text ? '\n' + text : ''), options: items.map(function (it) { return it[0]; }) };
-}
-
-function watchAsk_(st, title, text, def, field, tmp) {
-  st.ask = { kind: 'number', field: field, tmp: tmp || null };
-  return { ok: true, kind: 'number', prompt: title + (text ? '\n' + text : ''), 'default': def };
-}
-
-/* ---------- Words ---------- */
-
-function watchNum_(n) {
-  n = Number(n) || 0;
-  return String(Math.round(n * 100) / 100);
-}
-
-/** "40 kg × 8", "60 s", "8 reps". */
-function watchTarget_(s, ex, unit) {
-  if (ex.timed) return watchNum_(s.sec) + ' s' + (s.w ? ' · ' + watchNum_(s.w) + ' ' + unit : '');
-  return (s.w ? watchNum_(s.w) + ' ' + unit + ' × ' : '') + watchNum_(s.r) + ' reps';
-}
-
-function watchRest_(sec) {
-  sec = Math.max(0, Math.round(Number(sec) || 0));
-  return sec >= 60 ? Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2) : sec + ' s';
-}
-
-function watchSummary_(p) {
-  var sets = 0;
-  (p.ex || []).forEach(function (e) { sets += (e.sets || []).length; });
-  return (p.ex || []).length + ' movements · ' + sets + ' sets · ~' + (p.minutes || 0) + ' min';
-}
-
-function watchLabel_(p) {
-  return (p.key ? p.key + ' · ' : '') + (WEEKDAYS[p.weekday] || '') + ' · ' + p.name;
-}
-
-/* ---------- The session ---------- */
-
-/** The next set to do: [exercise index, set index], or null when every set is done or skipped. */
-function watchNext_(s) {
-  for (var i = 0; i < s.ex.length; i++) {
-    for (var j = 0; j < s.ex[i].sets.length; j++) {
-      var t = s.ex[i].sets[j];
-      if (!t.done && !t.skip) return [i, j];
-    }
-  }
-  return null;
-}
-
-function watchLine_(s, at) {
-  var ex = s.ex[at[0]];
-  return ex.name + ' · set ' + (at[1] + 1) + ' of ' + ex.sets.length + '\n' + watchTarget_(ex.sets[at[1]], ex, s.unit);
-}
-
-function watchCounts_(s) {
-  var done = 0, total = 0, volume = 0;
-  s.ex.forEach(function (e) {
-    e.sets.forEach(function (t) {
-      total++;
-      if (t.done) {
-        done++;
-        if (!e.timed) volume += (Number(t.w) || 0) * (Number(t.r) || 0);
-      }
-    });
-  });
-  var mins = Math.max(1, Math.round((Date.now() - new Date(s.startedAt).getTime()) / 60000));
-  return { done: done, total: total, volume: Math.round(volume * 10) / 10, mins: mins };
-}
-
-function watchHome_(st) {
-  if (st.s) return watchSetMenu_(st);
-  var src = watchPlan_();
-  if (!src || !src.plan.sessions.length) return watchSay_('No plan on the Watch yet', 'Open IronPulse on your phone once, so your plan reaches your sheet.');
-  var today = watchToday_();
-  var left = watchLeft_(st, src, today);
-  var todays = left.filter(function (p) { return p.date === today; });
-  if (!todays.length) return watchOther_(st, left, 'Nothing planned today');
-  var items = todays.map(function (p) { return ['Start ' + p.name, 'start:' + p.id]; });
-  items.push(['Another day…', 'other'], ['Cancel', 'cancel']);
-  return watchMenu_(st, 'Today · ' + (todays.length === 1 ? todays[0].name : todays.length + ' sessions'), todays.length === 1 ? watchSummary_(todays[0]) : '', items);
-}
-
-/** Sessions from today on that haven't been done on the Watch. */
-function watchLeft_(st, src, today) {
-  return src.plan.sessions.filter(function (p) { return st.done.indexOf(p.id) < 0 && String(p.date) >= today; });
-}
-
-function watchOther_(st, left, title) {
-  if (!left.length) return watchSay_('Nothing left this week', 'Open IronPulse to plan more.');
-  var items = left.slice(0, 14).map(function (p) { return [watchLabel_(p), 'start:' + p.id]; });
-  items.push(['Cancel', 'cancel']);
-  return watchMenu_(st, title || 'Pick a session', '', items);
-}
-
-function watchSetMenu_(st) {
-  var s = st.s;
-  var at = watchNext_(s);
-  if (!at) return watchFinishMenu_(st, 'All sets done');
-  var ex = s.ex[at[0]];
-  return watchMenu_(st, ex.name, 'Set ' + (at[1] + 1) + ' of ' + ex.sets.length + ' · ' + watchTarget_(ex.sets[at[1]], ex, s.unit),
-    [['Done', 'done'], ['Change…', 'change'], ['More…', 'more']]);
-}
-
-function watchFinishMenu_(st, title) {
-  var c = watchCounts_(st.s);
-  var items = c.done ? [['Easy', 'effort:easy'], ['Normal', 'effort:normal'], ['Hard', 'effort:hard']] : [['Discard session', 'discard']];
-  if (watchNext_(st.s)) items.push(['Back', 'back']);
-  return watchMenu_(st, c.done ? title + ' · how did it feel?' : title, c.done + ' of ' + c.total + ' sets · ' + c.mins + ' min', items);
-}
-
-function watchDo_(st, code) {
-  var s = st.s;
-  if (code === 'cancel') return watchSay_('OK', 'Nothing changed.');
-  if (code === 'other') {
-    var src = watchPlan_();
-    return watchOther_(st, src ? watchLeft_(st, src, watchToday_()) : [], 'Pick a session');
-  }
-  if (code.indexOf('start:') === 0) return watchStart_(st, code.slice(6));
-  if (!s) return watchHome_(st);
-  var at = watchNext_(s);
-  if (code === 'back') return watchSetMenu_(st);
-  if (code === 'finish') return watchFinishMenu_(st, 'Finish');
-  if (code === 'discard') {
-    st.s = null;
-    return watchSay_('Session discarded', 'Nothing was saved.');
-  }
-  if (code.indexOf('effort:') === 0) return watchFinish_(st, code.slice(7));
-  if (!at) return watchFinishMenu_(st, 'All sets done');
-  var ex = s.ex[at[0]];
-  var set = ex.sets[at[1]];
-  if (code === 'done') return watchSave_(st, at, set.w, set.r, set.sec);
-  if (code === 'change') {
-    if (ex.timed) return watchAsk_(st, ex.name, 'Seconds', Number(set.sec) || 0, 'seconds');
-    return watchAsk_(st, ex.name, 'Weight (' + s.unit + ')', Number(set.w) || 0, 'weight');
-  }
-  if (code === 'more') {
-    return watchMenu_(st, ex.name, 'Set ' + (at[1] + 1) + ' of ' + ex.sets.length,
-      [['Skip this set', 'skipset'], ['Skip ' + ex.name, 'skipex'], ['Add a set', 'addset'], ['Finish session', 'finish'], ['Back', 'back']]);
-  }
-  if (code === 'skipset') {
-    set.skip = true;
-    watchLog_(s, ex, at[1], set);
-    return watchAfter_(st, 'Skipped set ' + (at[1] + 1), at);
-  }
-  if (code === 'skipex') {
-    ex.sets.forEach(function (t, k) { if (!t.done && !t.skip) { t.skip = true; watchLog_(s, ex, k, t); } });
-    return watchAfter_(st, 'Skipped ' + ex.name, at);
-  }
-  if (code === 'addset') {
-    var last = ex.sets[ex.sets.length - 1];
-    ex.sets.push({ w: last.w, r: last.r, sec: last.sec, done: false, skip: false });
-    return watchSay_('Added a set', ex.name + ' now has ' + ex.sets.length + ' sets.');
-  }
-  return watchSetMenu_(st);
-}
-
-function watchNumber_(st, ask, value) {
-  var s = st.s;
-  var at = s && watchNext_(s);
-  if (!at) return watchHome_(st);
-  var ex = s.ex[at[0]];
-  var set = ex.sets[at[1]];
-  var n = Number(String(value).replace(',', '.'));
-  if (!isFinite(n) || n < 0 || n > 10000) {
-    st.ask = ask;
-    return { ok: true, kind: 'number', prompt: 'That isn\'t a number. Try again.', 'default': 0 };
-  }
-  if (ask.field === 'weight') return watchAsk_(st, ex.name, 'Reps', Number(set.r) || 0, 'reps', { w: n });
-  if (ask.field === 'reps') return watchSave_(st, at, ask.tmp ? ask.tmp.w : set.w, Math.round(n), set.sec);
-  if (ask.field === 'seconds') return watchSave_(st, at, set.w, set.r, Math.round(n));
-  return watchSetMenu_(st);
-}
-
-function watchSave_(st, at, w, r, sec) {
-  var s = st.s;
-  var ex = s.ex[at[0]];
-  var set = ex.sets[at[1]];
-  set.w = Number(w) || 0;
-  set.r = Number(r) || 0;
-  if (ex.timed) set.sec = Number(sec) || 0;
-  set.done = true;
-  watchLog_(s, ex, at[1], set);
-  return watchAfter_(st, 'Saved ' + watchTarget_(set, ex, s.unit), at);
-}
-
-/** After a set: the rest and what's next, or the finish question after the last set. */
-function watchAfter_(st, said, was) {
-  var s = st.s;
-  var next = watchNext_(s);
-  if (!next) return watchFinishMenu_(st, said + ' · all sets done');
-  var ex = s.ex[was[0]];
-  var rest = next[0] === was[0] ? ex.rest : ex.change;
-  return watchSay_(said, (rest ? 'Rest ' + watchRest_(rest) + '\n' : '') + 'Next: ' + watchLine_(s, next));
-}
-
-function watchStart_(st, id) {
-  var src = watchPlan_();
-  var p = src && src.plan.sessions.filter(function (x) { return x.id === id; })[0];
-  if (!p) return watchSay_('Session not found', 'Open IronPulse to refresh your plan.');
-  st.s = {
-    id: 'wk_watch_' + Utilities.getUuid().replace(/-/g, '').slice(0, 16),
-    planId: p.id,
-    profileId: src.profileId,
-    unit: src.unit,
-    name: str_(p.name, 100),
-    week: Number(p.week) || undefined,
-    startedAt: new Date(Date.now()).toISOString(),
-    ex: (p.ex || []).slice(0, 30).map(function (e) {
-      return {
-        id: str_(e.id, 100), name: str_(e.name, 100), block: e.block, muscles: Array.isArray(e.muscles) ? e.muscles.slice(0, 10) : [],
-        equipment: e.equipment || null, rest: Number(e.rest) || 0, change: Number(e.change) || 0, timed: !!e.timed,
-        sets: (Array.isArray(e.sets) ? e.sets : []).slice(0, 20).map(function (t) {
-          return { w: Number(t[0]) || 0, r: Number(t[1]) || 0, sec: Number(t[2]) || 0, done: false, skip: false };
-        }),
-      };
-    }).filter(function (e) { return e.sets.length; }),
-  };
-  var first = watchNext_(st.s);
-  if (!first) {
-    st.s = null;
-    return watchSay_('Nothing to log', p.name + ' has no sets.');
-  }
-  return watchSay_(p.name + ' started', 'First: ' + watchLine_(st.s, first) + '\nTap IronPulse after each set.');
-}
-
-function watchFinish_(st, effort) {
-  var s = st.s;
-  var c = watchCounts_(s);
-  var rpe = EFFORT_RPE[effort] || EFFORT_RPE.normal;
-  var w = {
-    id: s.id,
-    date: new Date(Date.now()).toISOString(),
-    dayName: s.name,
-    weekNumber: s.week,
-    durationMinutes: c.mins,
-    totalVolume: c.volume,
-    source: 'watch',
-    exercises: s.ex.map(function (e, i) {
-      var x = {
-        uid: s.id + '_x' + i, exerciseId: e.id, exerciseName: e.name, block: e.block, primaryMuscles: e.muscles,
-        equipment: e.equipment, restSeconds: e.rest, transitionRestSeconds: e.change,
-        sets: e.sets.map(function (t, k) {
-          var set = { id: s.id + '_s' + i + '_' + k, weight: t.w, reps: e.timed ? 0 : t.r, completed: !!t.done };
-          if (e.timed) set.seconds = t.sec;
-          if (t.done) set.rpe = rpe;
-          return set;
-        }),
-      };
-      if (e.timed) x.timed = true;
-      return x;
-    }),
-  };
-  watchSaveWorkout_(s.profileId, w);
-  st.done.push(s.planId);
-  st.done = st.done.slice(-40);
-  st.s = null;
-  return watchSay_(s.name + ' done', c.done + ' sets · ' + (c.volume ? c.volume + ' ' + s.unit + ' lifted · ' : '') + c.mins + ' min\nOpen IronPulse to see it in History.');
-}
-
-/* ---------- Storage (replaced in tests) ---------- */
-
-/** The plan the app saved for the Watch: from the profile that has one, the most recently saved. */
-function watchPlan_() {
-  var best = null;
-  load_().profiles.forEach(function (p) {
-    if (p.deleted || !p.core || !p.core.watchPlan || !Array.isArray(p.core.watchPlan.sessions)) return;
-    if (!best || String(p.updated) > String(best.updated)) best = p;
-  });
-  return best ? { profileId: best.id, unit: best.core.unit || 'kg', plan: best.core.watchPlan } : null;
-}
-
-function watchToday_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var tz = (ss && ss.getSpreadsheetTimeZone()) || Session.getScriptTimeZone();
-  return Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-}
-
-function watchState_() {
-  var st = null;
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB_WATCH_STATE);
-  if (sh) {
-    try { st = JSON.parse(String(sh.getRange(1, 1).getValue() || 'null')); } catch (err) {}
-  }
-  if (!st || typeof st !== 'object') st = {};
-  if (!Array.isArray(st.done)) st.done = [];
-  if (!st.s || !Array.isArray(st.s.ex)) st.s = null;
-  return st;
-}
-
-function watchSetState_(st) {
-  var sh = tab_(TAB_WATCH_STATE);
-  sh.getRange(1, 1).setNumberFormat('@').setValue(JSON.stringify(st));
-  if (!sh.isSheetHidden()) sh.hideSheet();
-}
-
-/** Each set as it's saved or skipped, newest first, so the sheet shows the session as it goes. */
-function watchLog_(s, ex, k, t) {
-  try {
-    var sh = tab_(TAB_WATCH);
-    var head = ['Time', 'Session', 'Exercise', 'Set', 'Weight', 'Reps', 'Seconds', 'Unit', 'Status'];
-    if (sh.getLastRow() < 1) {
-      sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
-      sh.setFrozenRows(1);
-    }
-    sh.insertRowAfter(1);
-    sh.getRange(2, 1, 1, head.length).setNumberFormats([['yyyy-mm-dd hh:mm', '@', '@', '0', '0.##', '0', '0', '@', '@']])
-      .setValues([[new Date(), str_(s.name, 100), str_(ex.name, 100), k + 1, ex.timed ? '' : t.w, ex.timed ? '' : t.r, ex.timed ? t.sec : '', s.unit, t.done ? 'Done' : 'Skipped']]);
-    var last = sh.getLastRow();
-    if (last > MAX_WATCH_ROWS + 1) sh.deleteRows(MAX_WATCH_ROWS + 2, last - MAX_WATCH_ROWS - 1);
-  } catch (err) {
-    // The readable log must never stop a set being saved.
-  }
-}
-
-function watchSaveWorkout_(profileId, w) {
-  var d = load_();
-  var now = new Date().toISOString();
-  d.workouts.push({ id: w.id, profileId: profileId, w: w, text: JSON.stringify(w), deleted: false, updated: now });
-  save_(d, true);
 }
 
 /* ======================= Access log ======================= */

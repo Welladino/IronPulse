@@ -19,9 +19,7 @@ import {
   Smartphone,
   Copy,
   Share2,
-  Watch,
 } from "lucide-react";
-import { WatchShortcutView } from "./WatchShortcut/WatchShortcutView";
 import { getScriptUrl, phoneLink } from "../data/bridge";
 import { cx } from "./ui/utils";
 import { ExerciseDBItem, FitnessGoal, UserProfile, WeightUnit } from "../types";
@@ -51,8 +49,6 @@ interface ProfileBackupModalProps {
   onSetUnit: (unit: WeightUnit) => void;
   onImportProfileData: (imported: Partial<UserProfile>) => void;
   onApplyTrainingImport: (imp: TrainingImport) => void;
-  /** Turn the Watch shortcut on or off for the active profile. */
-  onSetWatchShortcut: (on: boolean) => void;
   exerciseMap: Map<string, ExerciseDBItem>;
 }
 
@@ -87,7 +83,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   onSetUnit,
   onImportProfileData,
   onApplyTrainingImport,
-  onSetWatchShortcut,
   exerciseMap,
 }) => {
   const [newName, setNewName] = useState("");
@@ -106,7 +101,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [wipeAsk, setWipeAsk] = useState(false);
   const [wiped, setWiped] = useState<string | null>(null);
 
-  const [view, setView] = useState<"main" | "feedback" | "import" | "phone" | "watch">("main");
+  const [view, setView] = useState<"main" | "feedback" | "import" | "phone">("main");
   // Open on your phone: a link to this site with the script's address, shown as a QR code.
   const scriptUrl = getScriptUrl();
   const link = scriptUrl ? phoneLink(scriptUrl) : null;
@@ -323,21 +318,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
     );
   }
 
-  if (view === "watch") {
-    return (
-      <Modal
-        open
-        onClose={onClose}
-        size="md"
-        eyebrow="Settings"
-        title="Watch shortcut"
-        footer={<Button variant="ghost" icon={ArrowLeft} onClick={() => setView("main")}>Back</Button>}
-      >
-        <WatchShortcutView on={!!activeProfile.watchShortcut} onTurn={onSetWatchShortcut} />
-      </Modal>
-    );
-  }
-
   return (
     <Modal
       open
@@ -474,20 +454,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
             <span className="ip-set-fbcard-t">
               <b>Open on your phone</b>
               <span>Scan a code to use IronPulse on your phone, without pasting your script's address.</span>
-            </span>
-            <ChevronRight className="ip-set-fbcard-go" aria-hidden />
-          </button>
-        </section>
-      )}
-
-      {/* Watch shortcut */}
-      {signedIn && link && (
-        <section className="ip-modal-sec">
-          <button type="button" className="ip-set-fbcard" onClick={() => setView("watch")}>
-            <span className="ip-set-fbcard-ic"><Watch aria-hidden /></span>
-            <span className="ip-set-fbcard-t">
-              <b>Watch shortcut</b>
-              <span>{activeProfile.watchShortcut ? "On. Run a session from your Apple Watch, one tap per set." : "Run a session from your Apple Watch, one tap per set."}</span>
             </span>
             <ChevronRight className="ip-set-fbcard-go" aria-hidden />
           </button>
