@@ -98,6 +98,20 @@ export function targetsFor(p: Pick<UserProfile, "experienceLevel" | "goals" | "i
   return { ...TARGETS, priority: adjust(TARGETS.priority), main: adjust(TARGETS.main), maintain: adjust(TARGETS.maintain) };
 }
 
+/** Why targetsFor lowered the weekly targets, in plain words (empty when they are the usual ones). */
+export function targetReasons(p: Pick<UserProfile, "experienceLevel" | "goals" | "injuries" | "quarterPlan">, phase?: Pick<QuarterPhase, "setsDelta">): string[] {
+  const strength = (p.quarterPlan.tracks ?? []).filter((t) => t.enabled && t.type === "Strength & Conditioning");
+  const days = strength.reduce((n, t) => n + (t.days?.length ?? t.daysPerWeek), 0);
+  const goals = strength.length ? strength.flatMap((t) => t.goals) : p.goals;
+  const out: string[] = [];
+  if (p.experienceLevel === "Beginner") out.push("you're a beginner");
+  if (!goals.includes("Hypertrophy")) out.push("building muscle size isn't a goal");
+  if (days > 0 && days <= 2) out.push(`you lift ${days === 1 ? "one day" : "two days"} a week`);
+  if (p.injuries.some((i) => i.active && i.severity !== "Mild")) out.push("you have an injury");
+  if ((phase?.setsDelta ?? 0) < 0) out.push("this is a lighter week");
+  return out;
+}
+
 /** One target definition shared by the planner, coverage and educational explanations. */
 export function muscleTarget(m: Muscle, f: MuscleFocus, targets = TARGETS): number {
   if (priorityMuscles(f).includes(m)) return STABILITY_MUSCLES.includes(m) ? Math.min(targets.priority, Math.max(targets.stability, targets.main)) : targets.priority;

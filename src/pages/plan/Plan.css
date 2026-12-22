@@ -269,6 +269,18 @@ span.ip-pl-cal-c.is-now { background: var(--now-hl); }
 .ip-pl-cov li.is-gap .ip-pl-cov-bar i { background: var(--ember); }
 .ip-pl-cov-n { font-size: 13px; font-weight: 800; text-align: right; }
 .ip-pl-cov-sub { grid-column: 1 / -1; font-size: 12px; color: var(--ink-faint); }
+.ip-pl-cov-sub.is-steady { margin-top: -4px; color: var(--ink-muted); }
+.ip-pl-cov-n small { font-weight: 600; color: var(--ink-faint); }
+.ip-pl-cov-target { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.ip-pl-cov-target b { color: var(--ink); }
+.ip-pl-cov-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-muted); }
+.ip-pl-cov-key li { display: inline-flex; align-items: center; gap: 6px; }
+.ip-pl-cov-key b { color: var(--ink); font-weight: 700; }
+.ip-pl-cov-key i { width: 22px; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; position: relative; }
+.ip-pl-cov-key i.is-full { background: var(--success); }
+.ip-pl-cov-key i.is-half { background: linear-gradient(90deg, var(--success) 50%, var(--surface-2) 50%); }
+.ip-pl-cov-key i.is-none { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ip-pl-cov-key .is-note { flex-basis: 100%; font-size: 12px; color: var(--ink-faint); }
 
 /* Why this exercise, order warnings, How we built your plan */
 .ip-pl-movewhy { border-top: 1px solid var(--line); padding-top: 14px; }

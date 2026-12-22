@@ -30,7 +30,6 @@ const post: BlogPost = {
       rows: [
         ["Today's plan", "The planned exercises, with what you lifted last time next to today's targets."],
         ["Ready?", "Recovery for the muscles you're about to train, from when you last worked them. Trained yesterday is **Tired**, two days ago is **Recovering**, longer is **Ready**. Apple Watch sleep, resting heart rate and HRV are added if you've imported them."],
-        ["This week", "Sessions done, and sets per muscle against a target of 10 a week."],
         ["Last time", "The last time you did this day, for a quick comparison."],
         ["Gym crowded", "Skip a piece of gear for this session only, without touching your plan."],
       ],

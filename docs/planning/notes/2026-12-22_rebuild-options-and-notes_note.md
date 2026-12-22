@@ -26,3 +26,14 @@
 - Warm-up cardio: 1 × 60s on a treadmill or bike was too short. Steady-cardio warm-ups are now one set of at least 5 minutes (`planning/warmupCardio.ts`): asked for in the routine prompt, enforced after the AI answers, and applied on load to saved plans. Skipping and jumping drills are left alone.
 - Rebuild with AI is 720px wide on desktop so "From your next session on" fits.
 - Typecheck, 306 tests and the build pass. The prompt changed; the AI tests were not run, per the user.
+
+## Follow-up: YouTube button at night, day pop-up without This week
+
+- The "Watch on YouTube" button on the white demo panel kept the night theme's dark shadow, which read as a black outline. It now has its own light style in both themes (`.ip-wk-frames-empty .ip-btn`).
+- The day pop-up on the Workout page no longer has the This week section (week strip and sets per muscle). The Plan's Muscles worked covers the same ground. Its props, styles and the runbook and blog rows are removed.
+
+## Follow-up: look before training, clearer Muscles worked
+
+- Workout: while a session is planning (opened, not started), clicking a movement only shows its form demo; phones open the Form sheet. Sets open with Log sets or after Start session. The form demo header has a Swap button.
+- Plan → Muscles worked: the block of text is replaced by a weekly-minimum line that says why the targets were lowered (`targetReasons` in `planning/coverage.ts`, tested), a three-part key (main 1 set, helping ½, steadying not counted), "10.5 sets · min 4" labels, and a note on stabiliser cards that steadying work counts there. The "/4" was the weekly minimum: 6 for main muscles, scaled down for beginners, no size goal, 1–2 lifting days, injuries or lighter weeks.
+- Then: "Log sets" became a plain **Sets** button. Phones show the movement list on the page until the session starts (`phoneLogFirst` is off while planning unless Sets was tapped), with Sets in the header in place of Movements. The bottom sheet's close button has a fixed round size so it can't be squeezed.

@@ -6,6 +6,8 @@
 .ip-psheet-card { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - 48px); display: flex; flex-direction: column; background: var(--card); border-radius: 24px 24px 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .22); transform: translateY(105%); transition: transform 380ms cubic-bezier(.22, .8, .2, 1); }
 .ip-psheet.is-open .ip-psheet-card { transform: none; }
 .ip-psheet-grab { position: relative; flex: none; min-height: 48px; display: flex; justify-content: flex-end; align-items: center; padding: 10px var(--space-4) 0; touch-action: none; }
+/* The close button keeps its round shape whatever the content below does. */
+.ip-psheet-grab > .ip-iconbtn { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; aspect-ratio: 1; }
 .ip-psheet-grab > span { position: absolute; left: 50%; top: 9px; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); opacity: .5; transform: translateX(-50%); }
 .ip-psheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--space-4); }
 .ip-psheet-body > .ip-wk-fade > .ip-wk-vhead:first-child { padding-top: 0; }

@@ -1,6 +1,6 @@
 import { PlanHero } from "../plan/PlanHome";
 import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarDays, Check, ClipboardList, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Trash2, Undo2, Users } from "lucide-react";
+import { ArrowRightLeft, CalendarClock, ListChecks, CalendarDays, Check, ClipboardList, Video, ChevronLeft, ListOrdered, Play, PlayCircle, Plus, ShieldPlus, SkipForward, Trash2, Undo2, Users } from "lucide-react";
 import {
   ActiveSession,
   ExerciseDBItem,
@@ -18,7 +18,7 @@ import { SwapExerciseModal } from "../../components/SwapExerciseModal";
 import { ExercisePickerModal } from "../../components/ExercisePickerModal";
 import { Button, Callout, Chip, InfoFacts, InfoSection, Modal, PageInfo, Pagination, StatTile, Tag, TermText, cx, useToast } from "../../components/ui";
 import { DayMusclePanel, FormDemoPanel, ToolSheet, WorkoutSplit, useIsPhone } from "./panels";
-import { WEEKDAYS, dayInWeek, isoDate, nextMonday, weekStartDate } from "../../planning/weeks";
+import { WEEKDAYS, dayInWeek, isoDate } from "../../planning/weeks";
 import { MoveSessionModal } from "./MoveSessionModal";
 import { DayPreviewPanel, dayRecovery } from "./preview";
 import { RECOVERY_LABEL, muscleLastTrained } from "../../training/readiness";
@@ -152,7 +152,14 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
     beginSession({ ...sessionFromDay(day, { exerciseMap, phase: activePhase, week: shownWeek, history: profile.workoutHistory }), planning: true });
     setViewWeek(null);
   };
-  const handleStartClock = () => updateSession(startClock);
+  // Starting goes straight to the first movement's sets (rows only preview while planning).
+  const handleStartClock = () => {
+    updateSession(startClock);
+    if (session?.exercises.length) {
+      setActiveExIdx(0);
+      setLogOpen(true);
+    }
+  };
 
   const handleStartEmpty = () => beginSession(freestyleSession(profile.quarterPlan.currentWeek, activePhase.name));
 
@@ -244,7 +251,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
   };
 
   // ------------------------------------------------------------ Derived values for both screens
-  const { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, first, doneIds, whenOf, orderedDays, upNextId, dayKey, weekPlan } =
+  const { routineDays, tallyDay, daySets, dayMinutes, lastDone, baseWeekdays, schedule, today, first, doneIds, whenOf, orderedDays, upNextId, dayKey } =
     weekView({ profile, week: shownWeek, otherWeek, exerciseMap, activePhase });
   const week = shownWeek;
   const [moveOpen, setMoveOpen] = useState(false);
@@ -469,7 +476,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             footer={<>{phone && dayActions}{startButton}</>}>
             <DayPreviewPanel
               day={pickedDay}
-              dayKey={pickedDay ? dayKey(pickedDay) : "+"}
               minutes={pickedDay ? dayMinutes(pickedDay) : 0}
               history={profile.workoutHistory}
               exerciseMap={exerciseMap}
@@ -478,10 +484,6 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               alternatives={readyAlternatives}
               getLast={getLastLoggedForExercise}
               health={profile.health}
-              weekPlan={weekPlan}
-              pickedAt={pickedDay && typeof schedule[pickedDay.id] === "number" ? (schedule[pickedDay.id] as number) : undefined}
-              otherWeek={otherWeek ? { week: shownWeek, monday: weekStartDate(profile.quarterPlan.startDate ?? nextMonday(), shownWeek) } : undefined}
-              firstWeekday={first}
               actions={phone ? undefined : dayActions}
               reasonsFor={pickedDay ? (i) => [orderReason(pickedDay, i, exerciseMap, focusOf(profile)), ...prescriptionReasons(pickedDay.exercises[i], routineDays, exerciseMap, activePhase, profile)] : undefined}
             />
@@ -588,7 +590,12 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               <h1>{stripDayPrefix(session.dayName)}</h1>
               {phone && currentEx && (
                 <div className="ip-wk-titleacts">
-                  <Button size="sm" icon={ListOrdered} onClick={() => setPhoneSheet("list")}>Movements</Button>
+                  {/* Before Start session the page shows the movement list; Sets switches to the sets and Movements back. Once started, the sets show and Movements opens the list. */}
+                  {session.planning && !logOpen ? (
+                    <Button size="sm" icon={ListChecks} onClick={() => { setLogOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Sets</Button>
+                  ) : (
+                    <Button size="sm" icon={ListOrdered} onClick={() => (session.planning ? setLogOpen(false) : setPhoneSheet("list"))}>Movements</Button>
+                  )}
                   <Button size="sm" icon={PlayCircle} onClick={() => setPhoneSheet("form")}>Form</Button>
                 </div>
               )}
@@ -601,7 +608,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
           </>
         }
         logOpen={logOpen && !!currentEx}
-        phoneLogFirst
+        phoneLogFirst={!session.planning || logOpen}
         phoneSticky={
           <>
             <b>{session.planning ? "Not started" : elapsed}</b>
@@ -620,7 +627,16 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
             exercises={session.exercises}
             exerciseMap={exerciseMap}
             activeIdx={safeIdx}
-            onOpen={(i) => { setActiveExIdx(i); setLogOpen(true); if (phone) { closePhoneSheet(); window.scrollTo({ top: 0, behavior: "smooth" }); } }}
+            onOpen={(i) => {
+              setActiveExIdx(i);
+              // Before Start session a movement only shows its form demo, so you can look through the day first.
+              if (session.planning) {
+                if (phone) setPhoneSheet("form");
+                return;
+              }
+              setLogOpen(true);
+              if (phone) { closePhoneSheet(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+            }}
             onAdd={() => { closePhoneSheet(); setPickerOpen(true); }}
           />
         }
@@ -742,10 +758,11 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               headAction={
                 <>
                   {!phone && !logOpen && (
-                    <Button size="sm" variant="primary" icon={Check} onClick={() => setLogOpen(true)}>
-                      {currentTest ? "Log result" : "Log sets"}
+                    <Button size="sm" icon={ListChecks} onClick={() => setLogOpen(true)}>
+                      {currentTest ? "Result" : "Sets"}
                     </Button>
                   )}
+                  {!logOpen && <Button size="sm" icon={ArrowRightLeft} onClick={() => setSwapTarget(currentEx)}>Swap</Button>}
                   {!currentTest && (
                     <Button size="sm" variant="primary" icon={Video} onClick={() => setFormOpen(true)}>Form check</Button>
                   )}

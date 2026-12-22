@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { MUSCLES, STABILITY_MUSCLES, muscleUse, type Muscle } from "../../../src/catalogue/muscles";
 import { exerciseTags } from "../../../src/catalogue/tags";
 import { pickForRoutine } from "../../../src/planning/pick";
-import { backToBack, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS, muscleTarget, targetsFor } from "../../../src/planning/coverage";
+import { backToBack, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS, muscleTarget, targetReasons, targetsFor } from "../../../src/planning/coverage";
 import { focusText } from "../../../src/ai/prompts/routine";
 import { createBlankProfile } from "../../../src/data/storage";
 import type { ExerciseDBItem, MuscleFocus, PlannedExercise, RoutineDay } from "../../../src/types";
@@ -117,6 +117,12 @@ describe("coverage", () => {
     const gap = coverageGaps(load, f, t).find((g) => g.muscle === "chest");
     if (gap) assert.equal(gap.want, t.maintain);
     assert.equal(muscleTarget("rotator-cuff", f, t), 0);
+  });
+
+  it("says why targets were lowered, and nothing when they weren't", () => {
+    const p = { ...createBlankProfile("T", 30, ["Hypertrophy"]), experienceLevel: "Intermediate" as const };
+    assert.deepEqual(targetReasons(p), []);
+    assert.deepEqual(targetReasons({ ...p, experienceLevel: "Beginner" }, { setsDelta: -1 }), ["you're a beginner", "this is a lighter week"]);
   });
 
   it("flags the same muscles worked hard on back-to-back days", () => {
