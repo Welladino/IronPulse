@@ -1,7 +1,5 @@
 /* Routine step, below the day (no header card): how much each muscle gets in the week shown, counting every track, with gaps against the
  * Profile's muscle focus and muscles worked hard on back-to-back days (planning/coverage.ts). */
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import type { ExerciseDBItem, RoutineDay, UserProfile } from "../../types";
 import { targetsFor, muscleTarget, backToBack, clashText, coverageGaps, effectiveSets, focusOf, priorityMuscles, weeklyLoad } from "../../planning/coverage";
 import { MUSCLES, STABILITY_MUSCLES, muscleLabel, type Muscle } from "../../catalogue/muscles";
@@ -17,7 +15,6 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
   exerciseMap: Map<string, ExerciseDBItem>;
   week: number | null;
 }) {
-  const [all, setAll] = useState(false);
   if (!exerciseMap.size || !days.some((d) => d.exercises.length)) return null;
   const f = focusOf(profile);
   const prio = new Set(priorityMuscles(f));
@@ -30,7 +27,9 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
   const gapOf = new Map(gaps.map((g) => [g.muscle, g]));
 
   const want = (m: Muscle) => muscleTarget(m, f, targets);
-  const shown = MUSCLES.filter((m) => all || prio.has(m.id) || gapOf.has(m.id));
+  // Every muscle: priorities first, then those below target, then the rest.
+  const rank = (id: Muscle) => (prio.has(id) ? 0 : gapOf.has(id) ? 1 : 2);
+  const shown = [...MUSCLES].sort((a, b) => rank(a.id) - rank(b.id));
 
   return (
     <section className="ip-pl-covsec" aria-labelledby="ip-pl-cov-h">
@@ -47,9 +46,7 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
       {clashes.length > 0 && (
         <Callout tone="caution">{clashes.map(clashText).join(". ")}. Muscles need a day or two between hard sessions.</Callout>
       )}
-      {shown.length === 0 ? (
-        <p className="ip-pl-hint">All tracked targets are met. Show every muscle to see them.</p>
-      ) : (
+      {(
         <ul className="ip-pl-cov">
           {shown.map((m) => {
             const l = load[m.id];
@@ -72,9 +69,6 @@ export function CoverageCard({ profile, days, weekdayOf, exerciseMap, week }: {
           })}
         </ul>
       )}
-      <button type="button" className="ip-pl-linkbtn ip-pl-cov-more" aria-expanded={all} onClick={() => setAll(!all)}>
-        {all ? "Show only priorities and gaps" : "Show every muscle"} <ChevronDown style={{ transform: all ? "rotate(180deg)" : undefined }} />
-      </button>
       <p className="ip-pl-hint">
         Sets where the muscle is the target count in full; sets where it helps count half. Steadying sets (holding a joint still) are shown but not counted, except for{" "}
         {STABILITY_MUSCLES.map(muscleLabel).join(", ").toLowerCase()}, where plenty of them counts as covered. Resistance work in every track counts. Cardio and stretches don't.

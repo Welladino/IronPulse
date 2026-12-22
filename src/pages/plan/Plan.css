@@ -273,13 +273,10 @@
 .ip-pl-cov li.is-gap .ip-pl-cov-bar i { background: var(--ember); }
 .ip-pl-cov-n { font-size: 13px; font-weight: 800; text-align: right; }
 .ip-pl-cov-sub { grid-column: 1 / -1; font-size: 12px; color: var(--ink-faint); }
-.ip-pl-cov-more { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
-.ip-pl-cov-more svg { width: 14px; height: 14px; transition: transform 160ms; }
 
 /* Why this exercise, order warnings, How we built your plan */
 .ip-pl-movewhy { border-top: 1px solid var(--line); padding-top: 14px; }
 .ip-pl-orderwarn { padding: 12px 14px 0; }
-.ip-why-open svg { transform: rotate(180deg); }
 
 /* Stepper */
 .ip-pl-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-sharp); overflow: hidden; background: var(--card); }
@@ -558,14 +555,12 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 /* Calendar: no-gym days (dashed outline, hatched strip) and the session legend under the grid. */
 .ip-pl-cal-c.is-away { outline: 2px dashed var(--blue); outline-offset: -4px; }
 .ip-pl-cal-parts i.is-away { background-image: repeating-linear-gradient(90deg, transparent 0 3px, var(--ink) 3px 5px); }
-.ip-pl-legend-sess { margin-top: var(--space-3); }
 .ip-pl-legend .is-strip { height: 4px; width: 16px; border-radius: 2px; vertical-align: 2px; background: var(--ink); }
 .ip-pl-legend .is-strip.is-c { background: var(--blue); }
 .ip-pl-legend .is-strip.is-f { background: #8a5cd0; }
 .ip-pl-legend .is-strip.is-w { background: var(--ember); }
 .ip-pl-legend .is-strip.is-m { background: var(--success); }
 .ip-pl-legend .is-away { border: 2px dashed var(--blue); background: transparent; }
-.ip-pl-legend-sess .ip-pl-hint { font-size: 12px; }
 .ip-pl-cal-demo { margin-top: var(--space-3); }
 
 /* Phone Routine: phase chips, one card per session, and the day pop-up (mockups/2026-12-22_phone-routine-calendar.html). */
@@ -635,3 +630,24 @@ button.ip-pl-cal-c:focus-visible { outline: 2px solid var(--volt-edge); outline-
 .ip-plan-detail .ip-calendar-settings > header > h2, .ip-plan-detail .ip-calendar-phases > h2 { display: none; }
 .ip-plan-detail .ip-calendar-phases { padding-top: 0; border-top: 0; }
 .ip-plan-detail .ip-calendar-phases .ip-pl-phtabs { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* Phone: training days grouped by weekday, and the calendar day pop-up fitted to the screen. */
+.ip-pl-wkm-day h4 span { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-faint); margin-left: 6px; }
+.ip-pl-daycard.is-static { cursor: default; }
+.ip-pl-restday { padding: 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-md); font-size: 12px; color: var(--ink-faint); }
+.ip-pl-calday-grp { padding: 8px 14px !important; background: var(--surface-1); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+@media (max-width: 767px) {
+  .ip-pl-calday li:not(.ip-pl-calday-grp) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; padding: 10px 12px; }
+  .ip-pl-calday li > :first-child { grid-row: span 2; align-self: center; }
+  .ip-pl-calday li b { overflow-wrap: anywhere; }
+  .ip-pl-calday li small { text-align: left; font-size: 12px; }
+}
+
+/* How we built your plan and Muscles worked: two cards side by side on desktop, stacked on phones. */
+.ip-pl-about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ip-pl-about:empty { display: none; }
+@media (max-width: 767px) { .ip-pl-about { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+
+/* The session keys share the calendar's one legend; on the dark card header the strength strip is light. */
+.ip-pl-legend-note { font-style: italic; opacity: .85; }
+.ip-pl-pc-t .ip-pl-legend .is-strip.is-s { background: var(--pc-head-ink); }

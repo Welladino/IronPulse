@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup · Routine and Calendar cards, round 2 · 2026-12-22</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #eef2f8; --surface-1: #eef2f8; --surface-2: #e4e9f2; --card: #f8fafd; --card-raised: #fff; --line: #d5dce8;
+    --ink: #111722; --ink-muted: #454f61; --ink-faint: #576174;
+    --volt: #c9f53b; --volt-edge: #6a860a; --volt-ink: #435b00; --volt-soft: #e5f4bd;
+    --ember: #c4441a; --ember-ink: #9a340b; --ember-soft: #f8ddd2; --scrim: #18223466;
+    --blue: #1c48c9; --success: #136f41; --purple: #8a5cd0;
+    --ph1: #305eb9; --ph2: #537100; --ph3: #b6451d; --phL: #5d6778;
+    --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #d9dfe9; font-family: var(--sans); color: var(--ink); }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2.part { margin: 40px 0 6px; font-size: 18px; }
+  .intro { max-width: 960px; margin: 0 0 24px; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .shot { display: grid; gap: 10px; }
+  .shot > p { margin: 0; max-width: 390px; font-size: 13px; color: var(--ink-muted); line-height: 1.45; }
+  .shot > h3 { margin: 0; font-size: 15px; }
+  .phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 36px; background: var(--bg); box-shadow: 0 0 0 10px #111, 0 20px 50px #0004; }
+  .scroll { height: 100%; overflow: hidden; padding: 0 14px 120px; }
+  .top { display: flex; align-items: center; gap: 10px; height: 56px; }
+  .menu { width: 38px; height: 38px; border-radius: 50%; background: var(--card-raised); box-shadow: 0 2px 6px #0002; display: grid; place-items: center; font-size: 18px; }
+  .logo { width: 30px; height: 30px; border-radius: 50%; background: var(--volt); display: grid; place-items: center; font-size: 15px; }
+  .brand { font-family: var(--display); font-weight: 800; font-size: 20px; }
+  .av { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: var(--ember); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .lbl { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+  .hint { font-size: 12px; color: var(--ink-faint); line-height: 1.45; }
+  .list { display: grid; gap: 8px; }
+
+  .sub { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .sub i { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-style: normal; }
+  .sub div { flex: 1; min-width: 0; display: grid; gap: 2px; } .sub b { font-size: 15px; } .sub span { font-size: 12px; color: var(--ink-faint); }
+  .sub.hl { outline: 3px solid var(--ember); outline-offset: 2px; }
+  .go { color: var(--ink-faint); font-size: 18px; flex: none; }
+
+  .card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--card-raised); border: 1px solid var(--line); }
+  .wd { width: 40px; flex: none; text-align: center; display: grid; }
+  .wd b { font: 800 12px var(--mono); } .wd span { font: 700 18px var(--display); }
+  .bar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
+  .ks { background: var(--ink); } .kc { background: var(--blue); } .km { background: var(--success); } .kf { background: var(--purple); } .kt { background: var(--volt); }
+  .body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  .body b { font-size: 14px; line-height: 1.25; } .body span { font-size: 12px; color: var(--ink-faint); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--surface-2); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .03em; }
+  .tag.away { background: #dcefff; color: #164c7e; } .tag.miss { background: var(--ember-soft); color: var(--ember-ink); } .tag.volt { background: var(--volt-soft); color: var(--volt-ink); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 10px; background: var(--card-raised); box-shadow: 0 1px 3px #0002; font-size: 13px; font-weight: 700; border: 0; white-space: nowrap; }
+  .btn.primary { background: var(--volt); box-shadow: 0 1px 0 var(--volt-edge); }
+  .btn.sm { padding: 7px 10px; font-size: 12px; } .btn.ghost { background: transparent; box-shadow: none; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 26px; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: space-between; }
+
+  /* Sheet (phone pop-up) */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 40px; background: var(--card); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; }
+  .sheet.short { top: auto; height: 62%; }
+  .grab { width: 44px; height: 5px; border-radius: 3px; background: #9aa3b2; margin: 8px auto 0; }
+  .sheet-h { display: flex; gap: 12px; align-items: flex-start; padding: 10px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+  .sheet-h > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .eb { font: 800 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--volt-ink); }
+  .sheet-h h4 { margin: 0; font: 800 22px/1.1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .x { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--card-raised); box-shadow: 0 1px 4px #0003; display: grid; place-items: center; font-size: 14px; }
+  .sheet-b { flex: 1; overflow: hidden; padding: 14px 16px; display: grid; gap: 12px; align-content: start; }
+  .sheet-f { padding: 12px 16px 26px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+
+  .seg { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--surface-2); overflow-x: auto; }
+  .seg span { flex: none; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+  .seg span.on { background: var(--card-raised); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+  .rows { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card-raised); }
+  .grp { padding: 8px 12px; background: var(--surface-1); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); display: flex; gap: 6px; align-items: center; }
+  .mv { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .thumb { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #cfd7e4, #eef2f8); flex: none; }
+  .mv div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .mv b { font-size: 14px; overflow-wrap: anywhere; } .mv span { font-size: 12px; color: var(--ink-faint); }
+
+  .sec h5 { margin: 0 0 6px; font-size: 14px; }
+  .reason { font-size: 13px; line-height: 1.45; color: var(--ink-muted); margin: 0 0 6px; }
+  .cov { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .cov:first-child { border-top: 0; }
+  .cov-h { display: flex; justify-content: space-between; font-size: 13px; } .cov-h b { font-weight: 700; } .cov-h span { font: 700 12px var(--mono); color: var(--ink-muted); }
+  .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; } .meter i { display: block; height: 100%; background: var(--volt-edge); }
+  .meter.gap i { background: var(--ember); }
+
+  .wk { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--card-raised); border: 1px solid var(--line); }
+  .wk.now { border-color: var(--volt-edge); box-shadow: inset 0 0 0 1px var(--volt-edge); }
+  .wk-h { display: flex; align-items: center; gap: 8px; } .wk-h .ph { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .wk-h b { font-size: 14px; } .wk-h span { flex: 1; font-size: 12px; color: var(--ink-faint); }
+  .p1 { background: var(--ph1); } .p2 { background: var(--ph2); } .p3 { background: var(--ph3); } .pL { background: var(--phL); }
+  .days7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .d { display: grid; justify-items: center; gap: 3px; padding: 5px 0; border-radius: 6px; background: var(--surface-1); font: 700 10px var(--mono); color: var(--ink-faint); }
+  .d.on { background: var(--surface-2); color: var(--ink); } .d.test { background: var(--volt); color: var(--ink); }
+  .st { display: flex; gap: 2px; height: 4px; } .st i { width: 8px; height: 4px; border-radius: 2px; }
+
+  .daygrp { display: grid; gap: 6px; }
+  .daygrp h6 { margin: 0; display: flex; align-items: baseline; gap: 8px; font: 800 13px var(--mono); }
+  .daygrp h6 span { font: 500 12px var(--sans); color: var(--ink-faint); }
+  .rest { padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--line); font-size: 12px; color: var(--ink-faint); }
+
+  /* Desktop */
+  .desk { width: 1240px; border-radius: 14px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 1px #0002, 0 20px 50px #0003; }
+  .desk-in { padding: 20px 28px 28px; display: grid; gap: 16px; }
+  .desk .top { height: 48px; }
+  .weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .weeks span { height: 30px; border-radius: 4px; color: #fff; font: 700 11px var(--mono); display: grid; place-items: center; }
+  .weeks span.sel { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .chips { display: flex; gap: 6px; }
+  .chip { padding: 7px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+  .chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c, #999); }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip small { font-weight: 500; opacity: .7; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: 88%; background: var(--card); border-radius: 18px; display: flex; flex-direction: column; box-shadow: 0 30px 80px #0005; }
+  .rel { position: relative; }
+
+  .notes { margin-top: 36px; max-width: 960px; font-size: 14px; line-height: 1.55; }
+  .notes li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<h1>Routine and Calendar cards, round 2</h1>
+<p class="intro">Round 1 was <code>2026-12-22_phone-routine-calendar.html</code>. Part 1 is the five phone fixes (a to e), at 390 × 844. Part 2 shows the same cards on desktop at 1240 px wide, for the question of using one layout everywhere.</p>
+
+<h2 class="part">Part 1 · Phone fixes</h2>
+<div class="row">
+
+  <!-- c. Calendar step -->
+  <div class="shot">
+    <h3>c · Calendar step: "Your 12 weeks" is a card</h3>
+    <div class="phone"><div class="scroll">
+      <div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div>
+      <p class="hint" style="margin: 8px 0 12px">When week 1 starts, and how your days and phases fall across the quarter.</p>
+      <div class="list">
+        <div class="sub hl"><i>🗓</i><div><b>Your 12 weeks</b><span>Week 1 of 12 · Base · 10 sessions this week</span></div><span class="go">›</span></div>
+        <div class="sub"><i>📅</i><div><b>Start week</b><span>Week 1 starts Dec 21 · this is week 1</span></div><span class="go">›</span></div>
+        <div class="sub"><i>✅</i><div><b>Your training days</b><span>5 days · 10 sessions this week</span></div><span class="go">›</span></div>
+        <div class="sub"><i>🗂</i><div><b>Phases</b><span>Base · Build · Peak · Lighter weeks</span></div><span class="go">›</span></div>
+      </div>
+    </div>
+    <div class="foot"><span class="btn">← Routine</span><span class="btn primary">Save calendar ✓</span></div>
+    </div>
+    <p>The black header card with the week list goes. "Your 12 weeks" is an ordinary card, first in the list.</p>
+  </div>
+
+  <!-- c2. weeks pop-up -->
+  <div class="shot">
+    <h3>c · Tapping it opens the weeks</h3>
+    <div class="phone">
+      <div class="scroll"><div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><div><span class="eb">Calendar</span><h4>Your 12 weeks</h4></div><span class="x">✕</span></div>
+        <div class="sheet-b">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--ink-muted)">
+            <span><i class="ks" style="display:inline-block;width:10px;height:4px;border-radius:2px"></i> Strength</span>
+            <span><i class="kc" style="display:inline-block;width:10px;height:4px;border-radius:2px"></i> Cardio</span>
+            <span><i class="km" style="display:inline-block;width:10px;height:4px;border-radius:2px"></i> Rehab</span>
+            <span><i class="kf" style="display:inline-block;width:10px;height:4px;border-radius:2px"></i> Stretching</span>
+            <span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--volt);vertical-align:-1px"></i> Test day</span>
+          </div>
+          <div class="wk now"><div class="wk-h"><span class="ph p1"></span><b>Week 1</b><span>Base · Dec 21 · this week</span><span class="go">›</span></div>
+            <div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d test">T<span class="st"><i class="ks"></i></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+          <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 2</b><span>Base · Dec 28</span><span class="go">›</span></div>
+            <div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+          <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 3</b><span>Base · Jan 4</span><span class="go">›</span></div>
+            <div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+          <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 4</b><span>Base · Jan 11</span><span class="go">›</span></div>
+            <div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        </div>
+        <div class="sheet-f"><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+    <p>The week cards from today, in a pop-up. A week opens the week pop-up, and a session opens the day pop-up, as now. Each closes back to the one under it.</p>
+  </div>
+
+  <!-- d. training days -->
+  <div class="shot">
+    <h3>d · Training days: grouped by day</h3>
+    <div class="phone">
+      <div class="scroll"><div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><div><span class="eb">This week · week 1</span><h4>Your training days</h4></div><span class="x">✕</span></div>
+        <div class="sheet-b">
+          <p class="hint" style="margin:0">5 training days, 10 sessions. Days and tracks are set on Tracks.</p>
+          <div class="daygrp"><h6>Mon <span>Dec 21</span></h6>
+            <div class="card"><span class="bar ks"></span><div class="body"><b>Push (Chest, Shoulders, Triceps)</b><span>Strength · at the gym</span></div></div>
+            <div class="card"><span class="bar kf"></span><div class="body"><b>Upper Body &amp; Hips (PNF)</b><span>Stretching</span><div class="tags"><span class="tag away">No gym</span></div></div></div>
+          </div>
+          <div class="daygrp"><h6>Tue <span>Dec 22</span></h6>
+            <div class="card"><span class="bar kt"></span><div class="body"><b>Test day</b><span>Mobility + body</span></div></div>
+          </div>
+          <div class="daygrp"><h6>Wed <span>Dec 23</span></h6>
+            <div class="card"><span class="bar ks"></span><div class="body"><b>Pull (Back, Rear Delts, Biceps)</b><span>Strength · at the gym</span></div></div>
+            <div class="card"><span class="bar kf"></span><div class="body"><b>Lats, Biceps &amp; Hips (PNF)</b><span>Stretching</span><div class="tags"><span class="tag away">No gym</span></div></div></div>
+          </div>
+          <div class="daygrp"><h6>Thu <span>Dec 24</span></h6>
+            <div class="card"><span class="bar kc"></span><div class="body"><b>No-Gym HIIT &amp; Zone 2</b><span>Cardio</span><div class="tags"><span class="tag away">No gym</span></div></div></div>
+          </div>
+          <div class="rest">Sun · rest</div>
+        </div>
+        <div class="sheet-f"><span class="btn" style="margin-right:auto">Change days →</span><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+    <p>Each weekday with its sessions as small cards: track colour, short name, track and gym or no gym. Rest days are one dashed line. "Change days" moves to the footer.</p>
+  </div>
+
+  <!-- e. day pop-up fixed (calendar) -->
+  <div class="shot">
+    <h3>e · Day pop-up from the calendar, fitted</h3>
+    <div class="phone">
+      <div class="scroll"><div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><div><span class="eb">Week 1 · Monday, Dec 21</span><h4>D1 · Push (Chest, Shoulders, Triceps)</h4></div><span class="x">✕</span></div>
+        <div class="sheet-b">
+          <div class="seg"><span class="on">Strength</span><span>Stretching</span></div>
+          <div class="tags"><span class="tag">Phase 1 · Base</span><span class="tag">RPE 6.5–7.5</span><span class="tag">At the gym</span><span class="tag volt">+ Session warm-up</span></div>
+          <p class="hint" style="margin:0">Horizontal press hypertrophy, side-delt and triceps work, plus anti-extension core bracing.</p>
+          <div class="rows">
+            <div class="grp">Warm-up</div>
+            <div class="mv"><span class="thumb"></span><div><b>Jumping Jacks</b><span>1 × 60s</span></div></div>
+            <div class="mv"><span class="thumb"></span><div><b>Arm Circles</b><span>2 × 12</span></div></div>
+            <div class="mv"><span class="thumb"></span><div><b>External Rotation with Band</b><span>2 × 12 each side</span></div></div>
+            <div class="grp">Main work</div>
+            <div class="mv"><span class="thumb"></span><div><b>Barbell Bench Press – Medium Grip</b><span>4 × 6–8</span></div></div>
+            <div class="mv"><span class="thumb"></span><div><b>Incline Dumbbell Press</b><span>3 × 8–10</span></div></div>
+          </div>
+        </div>
+        <div class="sheet-f"><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+    <p>The session buttons become a two-way switch with short names (Strength, Stretching), so nothing is wider than the screen. Sets sit under the name, and rows are grouped into warm-up and main work like the Routine pop-up. The ✕ keeps its size; long titles wrap. The same ✕ fix goes on every pop-up.</p>
+  </div>
+
+  <!-- a+b -->
+  <div class="shot">
+    <h3>a · b · Coverage and "How we built" open straight away</h3>
+    <div class="phone">
+      <div class="scroll"><div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><div><span class="eb">Week 1</span><h4>Muscle coverage</h4></div><span class="x">✕</span></div>
+        <div class="sheet-b">
+          <p class="hint" style="margin:0">Sets each muscle gets across all your sessions, against estimated weekly targets.</p>
+          <div class="tags"><span class="tag volt">Every target met</span></div>
+          <div class="rows" style="padding: 4px 12px">
+            <div class="cov"><div class="cov-h"><b>Chest</b><span>12 / 10 sets</span></div><div class="meter"><i style="width:100%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Back (lats)</b><span>11 / 10 sets</span></div><div class="meter"><i style="width:100%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Side delts</b><span>8 / 8 sets</span></div><div class="meter"><i style="width:100%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Quads</b><span>9 / 10 sets</span></div><div class="meter"><i style="width:90%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Hamstrings</b><span>8 / 10 sets</span></div><div class="meter"><i style="width:80%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Glute medius</b><span>4 / 4 sets</span></div><div class="meter"><i style="width:100%"></i></div></div>
+            <div class="cov"><div class="cov-h"><b>Calves</b><span>6 / 6 sets</span></div><div class="meter"><i style="width:100%"></i></div></div>
+          </div>
+          <p class="hint" style="margin:0">… every muscle, priorities first. Then the note on how sets are counted.</p>
+        </div>
+        <div class="sheet-f"><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+    <p><b>a:</b> every muscle is listed, on phone and desktop. The "Show every muscle" link goes. Priority muscles and gaps come first.<br><b>b:</b> on phones, "How we built your plan" opens with its sections already showing: The AI's summary, Your split, Your 12 weeks and so on. Desktop keeps its Show button.</p>
+  </div>
+</div>
+
+<h2 class="part">Part 2 · The same cards on desktop</h2>
+<p class="intro">My recommendation: yes, use the cards on desktop too, laid out wider. Routine: day cards in three columns, and a day opens in the same pop-up (centred on desktop). Calendar: four cards in a row, and "Your 12 weeks" shows its week cards in three columns right on the page, since desktop has the room. One layout to build, test and explain, and the desktop row of cramped tabs goes away.</p>
+
+<div class="row">
+  <div class="shot">
+    <h3>Routine, desktop</h3>
+    <div class="desk rel"><div class="desk-in">
+      <div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE <small style="color:var(--ink-faint)">/ PLAN</small></span><span class="av">SR</span></div>
+      <div><span class="lbl">Your 12 weeks</span> <span class="hint">· you're in week 1 · showing week 1</span>
+        <div class="weeks" style="margin-top:8px"><span class="p1 sel">PPL</span><span class="p1">PPL</span><span class="p1">PPL</span><span class="p1">PPL</span><span class="p2">PPL</span><span class="p2">PPL</span><span class="p2">PPL</span><span class="p3">PPL</span><span class="p3">PPL</span><span class="p3">PPL</span><span class="pL">L</span><span class="pL">L</span></div>
+      </div>
+      <div class="chips"><span class="chip on" style="--c:var(--ph1)">Base <small>W1–4</small></span><span class="chip" style="--c:var(--ph2)">Build <small>W5–7</small></span><span class="chip" style="--c:var(--ph3)">Peak <small>W8–10</small></span><span class="chip" style="--c:var(--phL)">Lighter weeks <small>W11–12</small></span></div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline"><span class="lbl">Week 1 · 9 sessions</span><span class="hint">Tap a day to see and edit it</span></div>
+      <div class="grid3">
+        <div class="card"><div class="wd"><b>D1</b><span>Mon</span></div><span class="bar ks"></span><div class="body"><b>Push (Chest, Shoulders, Triceps)</b><span>Strength · 9 movements · ~60 min</span></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D1</b><span>Mon</span></div><span class="bar kf"></span><div class="body"><b>Upper Body &amp; Hips (PNF)</b><span>Stretching · 6 movements · ~20 min</span><div class="tags"><span class="tag away">No gym</span></div></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D2</b><span>Wed</span></div><span class="bar ks"></span><div class="body"><b>Pull (Back, Rear Delts, Biceps)</b><span>Strength · 9 movements · ~60 min</span></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D2</b><span>Wed</span></div><span class="bar kf"></span><div class="body"><b>Lats, Biceps &amp; Hips (PNF)</b><span>Stretching · 6 movements · ~20 min</span><div class="tags"><span class="tag away">No gym</span></div></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D3</b><span>Thu</span></div><span class="bar kc"></span><div class="body"><b>No-Gym HIIT &amp; Zone 2</b><span>Cardio · 7 movements · ~35 min</span><div class="tags"><span class="tag away">No gym</span></div></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D3</b><span>Thu</span></div><span class="bar km"></span><div class="body"><b>Left Knee &amp; Right Ankle</b><span>Rehab · 8 movements · ~30 min</span><div class="tags"><span class="tag away">No gym</span></div></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D4</b><span>Fri</span></div><span class="bar ks"></span><div class="body"><b>Legs (Quads, Hamstrings, Glutes, Calves)</b><span>Strength · 10 movements · ~65 min</span></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D4</b><span>Fri</span></div><span class="bar kf"></span><div class="body"><b>Legs, Hips &amp; Ankles (PNF)</b><span>Stretching · 6 movements · ~20 min</span><div class="tags"><span class="tag away">No gym</span></div></div><span class="go">›</span></div>
+        <div class="card"><div class="wd"><b>D5</b><span>Sat</span></div><span class="bar ks"></span><div class="body"><b>Upper Body Power &amp; Core</b><span>Strength · 9 movements · ~60 min</span></div><span class="go">›</span></div>
+      </div>
+      <div class="card" style="justify-content:center; border-style:dashed; background:transparent; color:var(--ink-muted); font-size:13px; font-weight:700">+ Add a day</div>
+      <div class="grid2">
+        <div class="sub"><i>📖</i><div><b>How we built your plan</b><span>The AI's summary · Your split · Your 12 weeks · Weekly sets · Tracks</span></div><span class="go">›</span></div>
+        <div class="sub"><i>📊</i><div><b>Muscle coverage</b><span>Every target met in week 1</span></div><span class="go">›</span></div>
+      </div>
+    </div></div>
+    <p>Same as the phone, in three columns. How we built your plan and Muscle coverage become two cards at the bottom that open pop-ups (on desktop, How we built keeps its Show button inside, per b).</p>
+  </div>
+
+  <div class="shot">
+    <h3>Routine, desktop: a day opened</h3>
+    <div class="desk rel" style="height: 640px"><div class="desk-in" style="filter: blur(1.5px)">
+      <div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE</span><span class="av">SR</span></div>
+      <div class="grid3">
+        <div class="card"><div class="body"><b>Push</b><span>Strength</span></div></div><div class="card"><div class="body"><b>Upper Body</b><span>Stretching</span></div></div><div class="card"><div class="body"><b>Pull</b><span>Strength</span></div></div>
+        <div class="card"><div class="body"><b>Lats</b><span>Stretching</span></div></div><div class="card"><div class="body"><b>HIIT</b><span>Cardio</span></div></div><div class="card"><div class="body"><b>Knee &amp; Ankle</b><span>Rehab</span></div></div>
+      </div>
+    </div>
+      <div class="scrim" style="border-radius:14px"></div>
+      <div class="modal">
+        <div class="sheet-h" style="padding:18px 20px 14px 28px"><div><span class="eb">Week 1 · D1 · Mon</span><h4 style="font-size:28px">Push (Chest, Shoulders, Triceps)</h4><span class="hint">Horizontal press hypertrophy, side-delt and triceps work, plus anti-extension core bracing.</span></div><span class="x">✕</span></div>
+        <div class="sheet-b" style="padding: 16px 28px">
+          <div style="display:flex; gap:6px"><span class="btn sm">✎ Edit day</span><span class="btn sm">+ Add movement</span><span class="btn sm">✦ Rebuild this day</span></div>
+          <div class="rows">
+            <div class="grp">Warm-up <span class="tag volt">Session warm-up track</span></div>
+            <div class="mv"><span class="thumb"></span><div><b>Jumping Jacks</b><span>1 × 60s · 20 s · Stamina &amp; Cardio</span></div><span class="go">›</span></div>
+            <div class="mv"><span class="thumb"></span><div><b>Arm Circles</b><span>2 × 12 · 20 s · Rehab &amp; Mobility</span></div><span class="go">›</span></div>
+            <div class="grp">Main work <span class="tag">Strength &amp; Conditioning track</span></div>
+            <div class="mv"><span class="thumb"></span><div><b>Barbell Bench Press – Medium Grip</b><span>4 × 6–8 · 2 min 30 s · Compound</span></div><span class="go">›</span></div>
+            <div class="mv"><span class="thumb"></span><div><b>Incline Dumbbell Press</b><span>3 × 8–10 · 2 min · Compound</span></div><span class="go">›</span></div>
+          </div>
+        </div>
+        <div class="sheet-f" style="justify-content:space-between; padding: 12px 28px 16px"><span class="btn ghost">▶ Train D1 now</span><span class="btn primary">Done</span></div>
+      </div>
+    </div>
+    <p>The same pop-up as the phone, centred and wider.</p>
+  </div>
+
+  <div class="shot">
+    <h3>Calendar, desktop</h3>
+    <div class="desk"><div class="desk-in">
+      <div class="top"><span class="menu">☰</span><span class="logo">⚡</span><span class="brand">IRONPULSE <small style="color:var(--ink-faint)">/ PLAN</small></span><span class="av">SR</span></div>
+      <div class="grid3">
+        <div class="sub"><i>📅</i><div><b>Start week</b><span>Week 1 starts Dec 21 · this is week 1</span></div><span class="go">›</span></div>
+        <div class="sub"><i>✅</i><div><b>Your training days</b><span>5 days · 10 sessions this week</span></div><span class="go">›</span></div>
+        <div class="sub"><i>🗂</i><div><b>Phases</b><span>Base · Build · Peak · Lighter weeks</span></div><span class="go">›</span></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline"><span class="lbl">Your 12 weeks</span><span class="hint">Tap a week to see its sessions</span></div>
+      <div class="grid3">
+        <div class="wk now"><div class="wk-h"><span class="ph p1"></span><b>Week 1</b><span>Base · Dec 21 · this week</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d test">T<span class="st"><i class="ks"></i></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 2</b><span>Base · Dec 28</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 3</b><span>Base · Jan 4</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        <div class="wk"><div class="wk-h"><span class="ph p1"></span><b>Week 4</b><span>Base · Jan 11</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        <div class="wk"><div class="wk-h"><span class="ph p2"></span><b>Week 5</b><span>Build · Jan 18</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d test">T<span class="st"><i class="ks"></i></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+        <div class="wk"><div class="wk-h"><span class="ph p2"></span><b>Week 6</b><span>Build · Jan 25</span><span class="go">›</span></div><div class="days7"><span class="d on">M<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d">T<span class="st"></span></span><span class="d on">W<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">T<span class="st"><i class="kc"></i><i class="km"></i></span></span><span class="d on">F<span class="st"><i class="ks"></i><i class="kf"></i></span></span><span class="d on">S<span class="st"><i class="ks"></i></span></span><span class="d">S<span class="st"></span></span></div></div>
+      </div>
+      <p class="hint" style="text-align:center; margin:0">… weeks 7–12 continue in the same grid</p>
+    </div></div>
+    <p>On desktop the week cards sit right on the page in three columns (phones open them from the card, per c). The old 13-column grid goes. A week opens the week pop-up, a session the day pop-up, as on phones.</p>
+  </div>
+</div>
+
+<div class="notes">
+  <b>Notes</b>
+  <ul>
+    <li><b>e, the cause:</b> the pop-up's ✕ button may shrink, so a long title squeezes it; and the calendar day pop-up's session buttons hold full names that don't wrap, which made the whole list wider than the screen. Fix: the ✕ never shrinks (all pop-ups), the session switch uses short names, and rows put sets under the name.</li>
+    <li><b>Desktop:</b> the Workout page's own 12-week calendar pop-up would use the same week cards on desktop too.</li>
+    <li><b>Not changing:</b> the week strip and the Tracks and You steps.</li>
+  </ul>
+</div>
+</body>
+</html>

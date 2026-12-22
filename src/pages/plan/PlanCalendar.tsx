@@ -11,7 +11,7 @@ import { useIsPhone } from "../../hooks/useIsPhone";
 import { KIND } from "./trackParts";
 import { stripDayPrefix } from "../workout/weekView";
 import { isTestDay, testById } from "../../planning/testDays";
-import { Button, Callout, Modal, Tag, Term, TermText, cx } from "../../components/ui";
+import { Button, Callout, Modal, SegmentedControl, Tag, Term, TermText, cx } from "../../components/ui";
 import { isDemo } from "../../demo/mode";
 
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -46,23 +46,27 @@ function awaySet(qp: UserProfile["quarterPlan"]): Set<string> {
 /** Another track's warm-up or finisher inside a session, as "Stretching finisher". */
 function addonsIn(day: RoutineDay): string[] {
   const out = new Set<string>();
-  for (const e of day.exercises) if (e.track && e.track !== day.track && (e.section === "warmup" || e.section === "finisher")) out.add(`${e.track} ${e.section === "warmup" ? "warm-up" : "finisher"}`);
+  for (const e of day.exercises) {
+    if (!e.track || e.track === day.track || (e.section !== "warmup" && e.section !== "finisher")) continue;
+    const what = e.section === "warmup" ? "warm-up" : "finisher";
+    // "Session warm-up", not "Session warm-up warm-up".
+    out.add(e.track.toLowerCase().endsWith(what) ? e.track : `${e.track} ${what}`);
+  }
   return [...out];
 }
 
 const TRACK_LABEL: Record<string, string> = { s: "Strength", c: "Cardio", f: "Stretching", m: "Rehab", t: "Test day" };
 
-/** Under the grid, when the plan has more than one kind of session or a no-gym day: what the strips and outline mean. */
-function SessionLegend({ qp }: { qp: UserProfile["quarterPlan"] }) {
+/** When the plan has more than one kind of session or a no-gym day: what the strips and outline mean. */
+function sessionKeys(qp: UserProfile["quarterPlan"]) {
   const kinds = [...new Set((qp.tracks ?? []).filter(hasOwnDays).map((t) => KIND[t.type]))];
   const away = awaySet(qp).size > 0;
-  if (kinds.length < 2 && !away) return null;
   return (
-    <span className="ip-pl-legend ip-pl-legend-sess">
+    <>
       {kinds.length > 1 && kinds.map((k) => <span key={k}><i className={`is-strip is-${k}`} />{TRACK_LABEL[k]}</span>)}
-      {kinds.length > 1 && <span className="ip-pl-hint">One strip per session on a day</span>}
       {away && <span><i className="is-away" />No gym</span>}
-    </span>
+      {kinds.length > 1 && <span className="ip-pl-legend-note">One strip per session on a day</span>}
+    </>
   );
 }
 
@@ -72,7 +76,8 @@ function trackKind(qp: UserProfile["quarterPlan"], day: RoutineDay): string {
   return t ? KIND[t.type] : "s";
 }
 
-export const LEGEND = (own: boolean) => (
+/** The calendar's one legend: what the squares mean, then (with `qp`) the session strips and no-gym outline. */
+export const LEGEND = (own: boolean, qp?: UserProfile["quarterPlan"]) => (
   <span className="ip-pl-legend">
     <span><i className="is-train" />Training</span>
     <span><i className="is-deload" />Lighter week</span>
@@ -80,6 +85,7 @@ export const LEGEND = (own: boolean) => (
     <span><i className="is-test" />Test day</span>
     <span><i className="is-done" />Done</span>
     {own && <span><i className="is-own" />Own version</span>}
+    {qp && sessionKeys(qp)}
   </span>
 );
 
@@ -137,7 +143,6 @@ export function PlanCalendarGrid({ profile, onPick }: { profile: UserProfile; on
         );
       })}
     </div>
-    <SessionLegend qp={qp} />
     {isDemo() && (
       <div className="ip-pl-cal-demo">
         <Callout tone="tip">Demo: this calendar is an example. It shows one mix of tracks, days and test days, and doesn't change when you edit the tracks.</Callout>
@@ -244,6 +249,7 @@ function PhoneWeeks({ profile, onPick }: { profile: UserProfile; onPick: (p: Cal
 function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: UserProfile; pick: CalendarPick | null; onClose: () => void; exerciseMap?: Map<string, ExerciseDBItem> }) {
   const qp = profile.quarterPlan;
   const [tab, setTab] = useState(pick?.start ?? 0);
+  const phone = useIsPhone();
   const [seen, setSeen] = useState(pick);
   if (pick !== seen) { setSeen(pick); setTab(pick?.start ?? 0); }
   if (!pick) return <Modal open={false} onClose={onClose} title="" />;
@@ -260,7 +266,7 @@ function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: Us
       onClose={onClose}
       size="lg"
       eyebrow={`Week ${pick.week} · ${when}`}
-      title={`${shown.key} · ${shown.day.dayName.replace(/^Day \d+:?\s*/, "") || "Day"}`}
+      title={`${shown.key} · ${phone && !isTestDay(shown.day) ? shortDayName(shown.day.dayName) : shown.day.dayName.replace(/^Day \d+:?\s*/, "") || "Day"}`}
       footer={<Button variant="ghost" onClick={onClose}>Close</Button>}
     >
       <div className="ip-pl-tags">
@@ -272,7 +278,19 @@ function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: Us
       </div>
       {(
         <>
-          {pick.days.length > 1 && (
+          {pick.days.length > 1 && phone && (
+            <SegmentedControl<string>
+              label="Sessions this day"
+              value={String(Math.min(tab, pick.days.length - 1))}
+              onChange={(v) => setTab(Number(v))}
+              options={pick.days.map((d, i) => {
+                const kind = isTestDay(d.day) ? "t" : trackKind(qp, d.day);
+                const same = pick.days.filter((x) => (isTestDay(x.day) ? "t" : trackKind(qp, x.day)) === kind).length > 1;
+                return { value: String(i), label: same ? shortDayName(d.day.dayName) : TRACK_LABEL[kind] ?? "Session" };
+              })}
+            />
+          )}
+          {pick.days.length > 1 && !phone && (
             <div className="ip-pl-tags">
               {pick.days.map((d, i) => <Button key={d.day.id} size="sm" variant={i === tab ? "primary" : "secondary"} onClick={() => setTab(i)}>{isTestDay(d.day) ? "Test day" : stripDayPrefix(d.day.dayName)}</Button>)}
             </div>
@@ -280,12 +298,17 @@ function CalendarDayModal({ profile, pick, onClose, exerciseMap }: { profile: Us
           {shown.day.focus && <p className="ip-modal-lede"><TermText text={shown.day.focus} /></p>}
           <div className="ip-pl-calday">
             <ul>
-              {shown.day.exercises.map((e) => (
-                <li key={e.uid}>
+              {shown.day.exercises.map((e, n) => (
+                <React.Fragment key={e.uid}>
+                {phone && shown.day.exercises.some((x) => x.section && x.section !== "main") && (n === 0 || (shown.day.exercises[n - 1].section ?? "main") !== (e.section ?? "main")) && (
+                  <li className="ip-pl-calday-grp">{e.section === "warmup" ? "Warm-up" : e.section === "finisher" ? "Finisher" : "Main work"}</li>
+                )}
+                <li>
                   <ExerciseThumb exercise={exerciseMap?.get(e.exerciseId)} name={e.exerciseName} sizeClass="w-10 h-10" />
                   <b>{e.exerciseName}</b>
-                  <small>{e.testId ? testById.get(e.testId)?.what : `${Math.max(1, (e.targetSets || 3) + ph.setsDelta)} × ${e.targetReps}`}{e.section && e.section !== "main" ? ` · ${e.section === "warmup" ? "warm-up" : "finisher"}` : ""}</small>
+                  <small>{e.testId ? testById.get(e.testId)?.what : `${Math.max(1, (e.targetSets || 3) + ph.setsDelta)} × ${e.targetReps}`}{!phone && e.section && e.section !== "main" ? ` · ${e.section === "warmup" ? "warm-up" : "finisher"}` : ""}</small>
                 </li>
+                </React.Fragment>
               ))}
             </ul>
           </div>

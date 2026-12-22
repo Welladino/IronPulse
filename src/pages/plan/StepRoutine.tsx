@@ -221,12 +221,25 @@ export function StepRoutine(p: Props) {
             onChange={(v) => p.onEditWeek(v === "base" ? null : Number(v))}
           />
   );
+  // How we built your plan and Muscles worked: cards that open in a pop-up, phone and desktop.
+  const coverWeek = p.editWeek ?? p.week;
+  const aboutCards = (
+    <div className="ip-pl-about">
+      {p.editWeek === null && <WhyCard profile={profile} />}
+      {days.some((d) => d.exercises.length) && (
+        <PlanCard icon={BarChart3} folded title="Muscles worked" sub={`Sets per muscle ${coverWeek ? `in week ${coverWeek}` : "this week"}, against weekly targets`}>
+          <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={coverWeek} />
+        </PlanCard>
+      )}
+    </div>
+  );
   const allBlocked = profile.quarterPlan.rotation?.blocked ?? [];
   const awayKeys = new Set(weeklySessions(profile.quarterPlan.tracks ?? []).filter((x) => x.away).map((x) => `${x.weekday}:${x.track.name}`));
   const kindOf = (d: RoutineDay) => { const t = (profile.quarterPlan.tracks ?? []).find((x) => x.name === d.track); return t ? KIND[t.type] : "s"; };
 
   return (
     <>
+      {aboutCards}
       {p.stale && (
         <Banner
           tone="warn"
@@ -245,7 +258,6 @@ export function StepRoutine(p: Props) {
           They're greyed out on {blockedDays.map(({ d, n }) => `${key(n)} ${WEEKDAYS[p.weekdayOf[d.id] ?? -1] ?? ""}`.trim()).join(", ")} and left out of your workout. Swap or remove them, or check your equipment and injuries and rebuild.
         </Banner>
       )}
-      {!phone && p.editWeek === null && <WhyCard profile={profile} />}
 
       {p.phases.length > 0 && p.phaseId && p.editWeek === null && (
         <>
@@ -334,7 +346,6 @@ export function StepRoutine(p: Props) {
           {dayBody}
         </PlanCard>
 
-        <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
         </>
       )}
       {phone && (
@@ -372,10 +383,6 @@ export function StepRoutine(p: Props) {
             })}
             <li><button type="button" className="ip-pl-daycard is-add" onClick={p.onAddDay}><Plus aria-hidden />Add a day</button></li>
           </ul>
-          {p.editWeek === null && <WhyCard profile={profile} />}
-          <PlanCard icon={BarChart3} title="Muscle coverage" sub={`Sets per muscle ${p.editWeek ?? p.week ? `in week ${p.editWeek ?? p.week}` : "this week"}`}>
-            <CoverageCard profile={profile} days={days} weekdayOf={p.weekdayOf} exerciseMap={p.exerciseMap} week={p.editWeek ?? p.week} />
-          </PlanCard>
           <Modal
             open={daySheet}
             onClose={() => setDaySheet(false)}

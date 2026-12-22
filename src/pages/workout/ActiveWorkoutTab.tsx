@@ -362,7 +362,7 @@ export const ActiveWorkoutTab: React.FC<ActiveWorkoutTabProps> = ({
               </span>
             )}
             <Modal open={calOpen} onClose={() => setCalOpen(false)} size="lg" eyebrow="Workout" title="Your 12 weeks">
-              {LEGEND(false)}
+              {LEGEND(false, profile.quarterPlan)}
               <PlanCalendarGrid
                 profile={profile}
                 onPick={(p) => {

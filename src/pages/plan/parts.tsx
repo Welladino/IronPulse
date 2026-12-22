@@ -26,7 +26,7 @@ export function Banner({ tone, icon: Icon, title, children, actions }: { tone: "
 }
 
 /** A section of the Plan editor. */
-export function PlanCard({ icon: Icon, title, sub, aside, children, footer, flush, className }: {
+export function PlanCard({ icon: Icon, title, sub, aside, children, footer, flush, folded, className }: {
   icon?: LucideIcon;
   title: React.ReactNode;
   sub?: React.ReactNode;
@@ -35,12 +35,14 @@ export function PlanCard({ icon: Icon, title, sub, aside, children, footer, flus
   footer?: React.ReactNode;
   /** No padding in the body, for lists that run edge to edge. */
   flush?: boolean;
+  /** With an icon: a card that opens the section in a pop-up on desktop too, not only on phones. */
+  folded?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const phone = useIsPhone();
-  if (Icon && phone) {
+  if (Icon && (phone || folded)) {
     return (
       <>
         <button type="button" className="ip-plan-subcard" aria-haspopup="dialog" onClick={() => setOpen(true)}>

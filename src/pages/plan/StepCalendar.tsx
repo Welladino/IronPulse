@@ -1,9 +1,12 @@
 /* Plan step 4: when week 1 starts, your training days, the quarter's phases and the 12-week grid. */
 import React, { useState } from "react";
-import { ArrowRight, CalendarCheck, CalendarDays, Layers, RotateCcw, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarDays, CalendarRange, Layers, RotateCcw, type LucideIcon } from "lucide-react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { ExerciseDBItem, UserProfile } from "../../types";
-import { WEEKDAYS, restartQuarter, weekSessions, shortDate, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../planning/weeks";
+import { WEEKDAYS, dateInWeek, firstWeekday, restartQuarter, weekOrder, weekSessions, shortDate, shortDayName, weekStartDate, weekdaysFor, weeksWithOwnRoutine } from "../../planning/weeks";
+import { weeklySessions } from "../../planning/schedule";
+import { isTestDay } from "../../planning/testDays";
+import { KIND } from "./trackParts";
 import { Button, Modal, Select, Tag, TermText, TextField, useToast } from "../../components/ui";
 import { PlanCard } from "./parts";
 import { LEGEND, PlanCalendar } from "./PlanCalendar";
@@ -32,6 +35,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
   const [restartOpen, setRestartOpen] = useState(false);
   const toast = useToast();
   const phone = useIsPhone();
+  const awayKeys = new Set(weeklySessions(qp.tracks ?? []).filter((x) => x.away).map((x) => `${x.weekday}:${x.track.name}`));
   const restart = () => {
     const before = profile.quarterPlan;
     const next = restartQuarter(profile);
@@ -45,9 +49,24 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
     });
   };
 
+  const nowPhase = qp.phases.find((ph) => qp.currentWeek >= ph.startWeek && qp.currentWeek <= ph.endWeek);
+  // On phones the 12 weeks are an ordinary card, first, that opens the week cards in a pop-up.
+  const twelve = (
+    <PlanCard
+      icon={phone ? CalendarRange : undefined}
+      title="Your 12 weeks"
+      sub={phone ? `Week ${qp.currentWeek} of 12${nowPhase ? ` · ${nowPhase.name.replace(/^Phase \d+\s*·\s*/, "")}` : ""} · ${thisWeek.length} sessions this week` : LEGEND(own.size > 0, qp)}
+    >
+      {phone && LEGEND(own.size > 0, qp)}
+      <PlanCalendar profile={profile} exerciseMap={exerciseMap} />
+      <p className="ip-pl-hint">{phone ? "Tap a week to see its sessions." : "Tap a day to see what's on it."}</p>
+    </PlanCard>
+  );
+
   return (
     <>
-      <Fold phone={phone} icon={CalendarDays} title="Start week" sub={`Week 1 starts ${shortDate(weekStartDate(startDate, 1))} · this is week ${qp.currentWeek}`}>
+      {phone && twelve}
+      <Fold on icon={CalendarDays} title="Start week" sub={`Week 1 starts ${shortDate(weekStartDate(startDate, 1))} · this is week ${qp.currentWeek}`}>
       <section className="ip-calendar-settings">
         <header>
           <h2>Start week</h2>
@@ -71,18 +90,44 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
         <p>Then use <b>Rebuild with AI</b> on the Plan page if you want a new routine. The AI gets a summary of your recent training.</p>
       </Modal>
 
-      <Fold phone={phone} icon={CalendarCheck} title="Your training days" sub={`${thisWeek.length} session${thisWeek.length === 1 ? "" : "s"} this week`}>
+      <Fold on icon={CalendarCheck} title="Your training days" sub={`${new Set(thisWeek.map((d) => thisWeekdays[d.id])).size} days · ${thisWeek.length} session${thisWeek.length === 1 ? "" : "s"} this week`}>
       <section className="ip-calendar-settings">
         <header>
           <h2>Your training days</h2>
           <Button size="sm" variant="primary" iconRight={ArrowRight} onClick={onGoTracks}>Change days</Button>
         </header>
         {!thisWeek.length && <p className="ip-pl-hint">Set weekdays in Tracks.</p>}
-        <div className="ip-pl-tags">
-          {[...thisWeek].sort((a, b) => (thisWeekdays[a.id] ?? 0) - (thisWeekdays[b.id] ?? 0)).map((d) => (
-            <Tag key={d.id}>{WEEKDAYS[thisWeekdays[d.id] ?? 0]} · {d.dayName.replace(/^Day \d+:?\s*/, "") || "Day"}</Tag>
-          ))}
-        </div>
+        <>
+            {thisWeek.length > 0 && <p className="ip-pl-hint">{new Set(thisWeek.map((d) => thisWeekdays[d.id])).size} training days, {thisWeek.length} session{thisWeek.length === 1 ? "" : "s"} this week. Days and tracks are set on Tracks.</p>}
+            {weekOrder(firstWeekday(qp)).map((wd) => {
+              const here = thisWeek.filter((d) => thisWeekdays[d.id] === wd);
+              const date = shortDate(dateInWeek(startDate, qp.currentWeek, wd));
+              if (!here.length) return <div key={wd} className="ip-pl-restday">{WEEKDAYS[wd]} · {date} · rest</div>;
+              return (
+                <section key={wd} className="ip-pl-wkm-day">
+                  <h4>{WEEKDAYS[wd]} <span>{date}</span></h4>
+                  <ul className="ip-pl-daylist">
+                    {here.map((d) => {
+                      const test = isTestDay(d);
+                      const track = (qp.tracks ?? []).find((t) => t.name === d.track);
+                      const kind = test ? "t" : track ? KIND[track.type] : "s";
+                      const away = awayKeys.has(`${wd}:${d.track}`);
+                      return (
+                        <li key={d.id} className="ip-pl-daycard is-static">
+                          <i className={`ip-pl-daycard-bar is-${kind}`} aria-hidden />
+                          <span className="ip-pl-daycard-main">
+                            <b>{test ? "Test day" : shortDayName(d.dayName)}</b>
+                            <span>{test ? shortDayName(d.dayName) : `${track?.name ?? "Training"}${away ? "" : " · at the gym"}`}</span>
+                            {away && <span className="ip-pl-daycard-tags"><Tag size="sm" tone="info">No gym</Tag></span>}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+        </>
         {movedCount > 0 && (
           <p className="ip-pl-hint">
             This week {movedCount === 1 ? "one session was" : `${movedCount} sessions were`} moved from the Workout page.{" "}
@@ -92,7 +137,7 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
       </section>
       </Fold>
 
-      <Fold phone={phone} icon={Layers} title="Phases" sub={qp.phases.map((ph) => ph.name.replace(/^Phase \d+\s*·\s*/, "")).join(" · ")}>
+      <Fold on={phone} icon={Layers} title="Phases" sub={qp.phases.map((ph) => ph.name.replace(/^Phase \d+\s*·\s*/, "")).join(" · ")}>
       <section className="ip-calendar-settings ip-calendar-phases">
         <h2>Phases</h2>
         <div className="ip-pl-phtabs" style={{ gridTemplateColumns: qp.phases.map((ph) => `${ph.endWeek - ph.startWeek + 1}fr`).join(" ") }}>
@@ -108,18 +153,13 @@ export function StepCalendar({ profile, startDate, onUpdate, onGoTracks, exercis
       </section>
       </Fold>
 
-      <PlanCard
-        title="Your 12 weeks"
-        sub={LEGEND(own.size > 0)}
-      >
-        <PlanCalendar profile={profile} exerciseMap={exerciseMap} />
-        <p className="ip-pl-hint">Tap a day to see what's on it.</p>
-      </PlanCard>
+      {!phone && twelve}
     </>
   );
 }
 
-/** On phones, a settings section folds into a card that opens it in a pop-up (PlanCard in parts.tsx). */
-function Fold({ phone, icon, title, sub, children }: { phone: boolean; icon: LucideIcon; title: string; sub: string; children: React.ReactNode }) {
-  return phone ? <PlanCard icon={icon} title={title} sub={sub}>{children}</PlanCard> : <>{children}</>;
+/** A settings section folded into a card that opens it in a pop-up (PlanCard in parts.tsx), when `on`. Start week and
+ *  training days are always cards; phases only on phones. */
+function Fold({ on, icon, title, sub, children }: { on: boolean; icon: LucideIcon; title: string; sub: string; children: React.ReactNode }) {
+  return on ? <PlanCard icon={icon} title={title} sub={sub} folded>{children}</PlanCard> : <>{children}</>;
 }

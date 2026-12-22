@@ -56,3 +56,33 @@
 
 ### Checks
 - Typecheck, 303 tests and the build pass; new `tests/unit/planning/sessionSummary.test.ts`. Not checked in a browser: the user checks the phone layout.
+
+## Follow-up: phone fixes, round 2 (2026-12-22)
+
+### Context
+- After using the phone layout: coverage hid most muscles behind a link, How we built your plan needed a second tap, the 12 weeks sat in a header card, training days were a wall of tags, and the calendar's day pop-up ran off the screen with a squashed close button.
+- Mockup: [2026-12-22_routine-calendar-cards-v2.html](../research/mockups/2026-12-22_routine-calendar-cards-v2.html). It also showed the cards on desktop; the user chose phone fixes only, so desktop keeps its tabs and grid.
+
+### Decision
+- Muscle coverage lists every muscle (priorities, then gaps, then the rest), phone and desktop; the "Show every muscle" link is gone.
+- On phones, How we built your plan shows its sections at once.
+- On phones, "Your 12 weeks" is an ordinary card, first on the Calendar step, that opens the week cards with the session legend.
+- On phones, Your training days lists each weekday with its sessions as small cards (track colour, short name, track, gym or no gym) and rest days as one line.
+- Calendar day pop-up on phones: a segmented switch with short names for days with two sessions, warm-up and main work headings, sets under the name, short title.
+- Every pop-up's close button keeps its size, and titles wrap (`Modal.css`). The "+ Session warm-up warm-up" tag now reads "+ Session warm-up".
+
+### Checks
+- Typecheck, 303 tests and the build pass. Not checked in a browser.
+
+## Follow-up: cards on desktop (2026-12-22)
+
+- `PlanCard` takes `folded`: with an icon, it is a card that opens the section in a pop-up on desktop too.
+- Routine: "How we built your plan" and "Muscles worked" (the coverage) are two cards side by side under the day, on desktop and phone. How we built shows its sections straight away; its Show button is gone.
+- Calendar: Start week and Your training days are cards on desktop too, and training days uses the grouped-by-weekday list everywhere. Phases and the 12-week grid stay on the desktop page.
+- Typecheck, tests and build pass. Not checked in a browser.
+
+## Follow-up: cards to the top, one calendar legend (2026-12-22)
+
+- Routine: How we built your plan and Muscles worked moved to the top of the step, under the header card, like the Calendar step's cards.
+- Calendar: the session legend (track strips, "One strip per session on a day", No gym) joined the square legend (Training, Lighter week, This week, Test day, Done) at the top, so there is one legend instead of one above and one below the grid. Same on the Workout page's calendar and the phone weeks pop-up.
+- Typecheck, tests and build pass. Not checked in a browser.
