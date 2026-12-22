@@ -4,6 +4,7 @@ import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
 import { PingReply, clearScriptFromUrl, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../data/bridge";
 import { Button, GuideNavProvider, GuideTarget, Modal, Spinner } from "../../components/ui";
+import { GoogleSignInModal } from "../../components/GoogleSignIn/GoogleSignInModal";
 import { Landing, LandingNav } from "./Landing";
 import { SetupPage } from "./Setup";
 
@@ -79,13 +80,20 @@ export function Welcome({
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
-  const doSignIn = () => {
+  // Sign in: Google's button first (it lets you pick the sheet's account), the script's own page as a fallback.
+  const [signInFor, setSignInFor] = useState<string | null>(null);
+  const oldSignIn = (to?: string) => {
     try {
-      signIn(normalizeScriptUrl(url) ?? undefined);
+      signIn(to);
       setSigningIn(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Add your script's address first.");
     }
+  };
+  const doSignIn = () => {
+    const to = normalizeScriptUrl(url) ?? getScriptUrl();
+    if (!to) { setError("Add your script's address first."); return; }
+    setSignInFor(to);
   };
   // Opened from an "Open on your phone" link: confirm the script, then sign in with it.
   const [linked, setLinked] = useState(linkedScript ?? null);
@@ -95,8 +103,7 @@ export function Welcome({
     setUrl(linked);
     setLinked(null);
     clearScriptFromUrl();
-    signIn(linked);
-    setSigningIn(true);
+    setSignInFor(linked);
   };
   const declineLinked = () => { setLinked(null); clearScriptFromUrl(); };
   const linkedId = linked ? (/\/s\/([^/]+)\//.exec(linked)?.[1] ?? "") : "";
@@ -115,7 +122,16 @@ export function Welcome({
       <p className="ip-wl-linked"><code>…/s/{linkedId.slice(0, 6)}…{linkedId.slice(-6)}/exec</code></p>
     </Modal>
   );
-  const withWait = (page: ReactNode) => <>{page}{confirmLinked}{signingIn && <SignInWait />}</>;
+  const signInModal = (
+    <GoogleSignInModal
+      open={!!signInFor}
+      url={signInFor ?? undefined}
+      onClose={() => setSignInFor(null)}
+      onSignedIn={() => setSignInFor(null)}
+      onOldWay={() => { const to = signInFor ?? undefined; setSignInFor(null); oldSignIn(to); }}
+    />
+  );
+  const withWait = (page: ReactNode) => <>{page}{confirmLinked}{signInModal}{signingIn && <SignInWait />}</>;
 
   const openSetup = () => {
     setView("setup");

@@ -45,6 +45,7 @@
 @import "../pages/workout/Workout.css";
 @import "../pages/plan/Plan.css";
 @import "../components/Reasons.css";
+@import "../components/GoogleSignIn/GoogleSignIn.css";
 @import "../pages/progress/Health.css";
 @import "../pages/welcome/Welcome.css";
 @import "../pages/welcome/Landing.css";

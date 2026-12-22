@@ -27,5 +27,6 @@ Most changes can live in the app: prompts, screens, how answers are checked. Cha
 
 | `APP_ORIGIN` is `https://ironpulse.ironpulse-b51.workers.dev` (was the Netlify address) | The site moved to Cloudflare; sign-in only returns to this address | 4 (unchanged; an older script still sends sessions to the Netlify address, so update it or add the new address to `ALLOWED_ORIGIN`) |
 | `OPENROUTER_MAX_TOKENS` (60,000) removed: OpenRouter calls use `MAX_OUTPUT_TOKENS` (100,000) like Gemini | Long plans with a lot of thinking aren't cut off at 60k | 4 (unchanged; older scripts keep the 60k cap) |
+| `signin-google` and `GOOGLE_CLIENT_ID`: Sign in with Google, checked by the script | Pick the sheet's account in Google's chooser, even when another account is first in the browser | 5 (setup marks a version 4 script out of date; the sign-in page still works with it) |
 
 Add a row here whenever `Code.gs` changes.

@@ -28,7 +28,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
-| 2026-12-22 | [Feedback to GitHub issues; Firebase sign-in](research/2026-12-22_feedback-issues-and-firebase-auth_research.md) | Decided: a dropped; Google sign-in checked by the user's script (waiting on the Google Cloud setup); Firebase and direct-to-Sheets ruled out |
+| 2026-12-22 | [Feedback to GitHub issues; Firebase sign-in](research/2026-12-22_feedback-issues-and-firebase-auth_research.md) | Decided: a dropped; Google sign-in checked by the user's script, built ([note](notes/2026-12-22_google-signin_note.md)); Firebase and direct-to-Sheets ruled out |
 | 2026-12-22 | [Watch and iPhone shortcuts](research/2026-12-22_watch-shortcuts_research.md) | Dropped: Watch shortcut built, then removed (shortcut file format too hard to get right; [note](notes/2026-12-22_watch-shortcut_note.md)) |
 | 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching, 10 band mobility moves added |
 | 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |
@@ -39,6 +39,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Note | Topic |
 |---|---|---|
+| 2026-12-22 | [Sign in with Google](notes/2026-12-22_google-signin_note.md) | google-signin |
 | 2026-12-22 | [Move and swap sessions](notes/2026-12-22_move-and-swap-sessions_note.md) | move-and-swap-sessions |
 | 2026-12-22 | [Watch shortcut: built, then dropped](notes/2026-12-22_watch-shortcut_note.md) | watch-shortcut |
 | 2026-12-20 | [Exercise education: reasons and checked sources](notes/2026-12-20_exercise-education_note.md) | exercise-education |
