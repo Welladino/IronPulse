@@ -2,7 +2,7 @@
 
 **A free AI gym coach that keeps your training in your own Google Sheet.**
 
-IronPulse plans 12 weeks of training around your goals, gear and injuries, runs each session set by set, tracks your progress, and has an AI coach that knows your plan. Everything you log is saved to a Google Sheet that only you own, and the AI runs on your own key. There is no IronPulse server, no account with us and no shared database.
+IronPulse plans 12 weeks of training around your goals, gear and injuries, runs each session set by set, tracks your progress, and has an AI coach that knows your plan. Everything you log is saved to a Google Sheet that only you own, and the AI runs on your own key. There is no IronPulse server for your training and no account with us. The only thing kept per person is your script's address, if you sign in with Google, so a new browser can find your sheet.
 
 **[Open IronPulse](https://ironpulse.ironpulse-b51.workers.dev)**: press **Try the demo** to look around with sample data, no sign-in needed. The **Blog** in the site's top menu explains how it works.
 

@@ -81,7 +81,8 @@ export function Welcome({
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
   // Sign in: Google's button first (it lets you pick the sheet's account), the script's own page as a fallback.
-  const [signInFor, setSignInFor] = useState<string | null>(null);
+  // Open with the script to sign in to; { url: undefined } looks the sheet up from the Google account.
+  const [signInFor, setSignInFor] = useState<{ url?: string } | null>(null);
   const oldSignIn = (to?: string) => {
     try {
       signIn(to);
@@ -90,11 +91,7 @@ export function Welcome({
       setError(err instanceof Error ? err.message : "Add your script's address first.");
     }
   };
-  const doSignIn = () => {
-    const to = normalizeScriptUrl(url) ?? getScriptUrl();
-    if (!to) { setError("Add your script's address first."); return; }
-    setSignInFor(to);
-  };
+  const doSignIn = () => setSignInFor({ url: normalizeScriptUrl(url) ?? getScriptUrl() ?? undefined });
   // Opened from an "Open on your phone" link: confirm the script, then sign in with it.
   const [linked, setLinked] = useState(linkedScript ?? null);
   const acceptLinked = () => {
@@ -103,7 +100,7 @@ export function Welcome({
     setUrl(linked);
     setLinked(null);
     clearScriptFromUrl();
-    setSignInFor(linked);
+    setSignInFor({ url: linked });
   };
   const declineLinked = () => { setLinked(null); clearScriptFromUrl(); };
   const linkedId = linked ? (/\/s\/([^/]+)\//.exec(linked)?.[1] ?? "") : "";
@@ -125,10 +122,11 @@ export function Welcome({
   const signInModal = (
     <GoogleSignInModal
       open={!!signInFor}
-      url={signInFor ?? undefined}
+      url={signInFor?.url}
       onClose={() => setSignInFor(null)}
       onSignedIn={() => setSignInFor(null)}
-      onOldWay={() => { const to = signInFor ?? undefined; setSignInFor(null); oldSignIn(to); }}
+      onOldWay={() => { const to = signInFor?.url; setSignInFor(null); oldSignIn(to); }}
+      onSetup={() => { setSignInFor(null); openSetup(); }}
     />
   );
   const withWait = (page: ReactNode) => <>{page}{confirmLinked}{signInModal}{signingIn && <SignInWait />}</>;
@@ -147,7 +145,8 @@ export function Welcome({
     setView("blog");
     window.scrollTo({ top: 0 });
   };
-  const signInOrSetup = saved ? doSignIn : openSetup;
+  // Sign in works on a new browser too: Google finds the sheet linked to the account.
+  const signInOrSetup = doSignIn;
 
   if (view === "home") {
     return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} scrollTo={scrollTo} />);

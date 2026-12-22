@@ -14,7 +14,7 @@
 <h1>Privacy policy</h1>
 <p class="date">Last updated 22 December 2026</p>
 
-<p>IronPulse is a free gym coach made by Welladino. It has no IronPulse server for your training and no shared database. Your training lives in a Google Sheet you own, and the AI runs on your own AI key, through an Apps Script you deploy in that sheet. This page says what that means for your data.</p>
+<p>IronPulse is a free gym coach made by Welladino. It has no IronPulse server for your training, and your training is never stored by IronPulse. Your training lives in a Google Sheet you own, and the AI runs on your own AI key, through an Apps Script you deploy in that sheet. This page says what that means for your data.</p>
 
 <h2>Where your data lives</h2>
 <ul>
@@ -24,7 +24,7 @@
 </ul>
 
 <h2>Signing in with Google</h2>
-<p>When you sign in, Google tells the app your name, email address and profile picture, and gives it a short-lived signed note saying who you are. The app sends that note only to <b>your own script</b>, which checks with Google that it's genuine and that you own the sheet. IronPulse doesn't keep your email or any account list. Google's own privacy policy covers the sign-in itself.</p>
+<p>When you sign in, Google tells the app your name, email address and profile picture, and gives it a short-lived signed note saying who you are. The app sends that note to <b>your own script</b>, which checks with Google that it's genuine and that you own the sheet. It also sends it to the IronPulse website, which checks it with Google and remembers your script's address for your Google account, so a new browser can find your sheet (see below). IronPulse doesn't keep your email, name or picture. Google's own privacy policy covers the sign-in itself.</p>
 
 <h2>The AI</h2>
 <p>When you use the AI (building a plan, the coach, form checks you paste back), your script sends the needed parts of your training data to the AI provider you chose, <b>Google (Gemini)</b> or <b>OpenRouter</b> and the model provider it routes to, using your own key. Their terms and privacy policies apply to those requests. IronPulse doesn't see or keep them.</p>
@@ -32,6 +32,7 @@
 <h2>What IronPulse itself keeps</h2>
 <ul>
   <li><b>Feedback you send</b> from Settings: your message, and your email only if you add it. It's stored in a database at Cloudflare and used to fix and improve IronPulse. Ask through the feedback form and we'll delete it.</li>
+  <li><b>Your script's address</b>, if you sign in with Google: stored in a database at Cloudflare under a scrambled form of your Google account id (a keyed one-way hash, not your email), with the date it was last saved. It lets a new browser find your sheet. The address alone can't open your sheet: your script still checks every sign-in. Remove it any time in Settings → Sign in with Google → Forget my sheet.</li>
   <li><b>Request logs.</b> The site is hosted on Cloudflare, which keeps short-lived logs of requests (such as the address requested, time and IP address) to run and protect the service.</li>
 </ul>
 <p>That's all. IronPulse has no ads, no analytics and no tracking cookies, and never sells or shares your data.</p>
@@ -44,6 +45,7 @@
   <li>Your training: delete your Google Sheet (and its script) in Google Drive.</li>
   <li>Your device's copy: sign out, then clear this site's data in your browser settings.</li>
   <li>Feedback: ask through the feedback form in Settings.</li>
+  <li>Your saved script address: Settings → Sign in with Google → Forget my sheet.</li>
   <li>Google sign-in access: remove IronPulse at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
 </ul>
 

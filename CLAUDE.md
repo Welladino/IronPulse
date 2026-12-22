@@ -1,6 +1,6 @@
 # IronPulse
 
-A free gym coach web app. It plans 12 weeks of training, runs each session set by set, tracks progress (including Apple Health data), and has an AI coach. Each user's data lives in **their own Google Sheet**, and the AI runs on **their own Gemini key**, through an Apps Script they deploy in that sheet. There is no IronPulse server and no shared database. See `README.md` for how sign-in and the sheet work.
+A free gym coach web app. It plans 12 weeks of training, runs each session set by set, tracks progress (including Apple Health data), and has an AI coach. Each user's data lives in **their own Google Sheet**, and the AI runs on **their own Gemini key**, through an Apps Script they deploy in that sheet. There is no IronPulse server for training data and no shared training database (the worker only keeps feedback and, for Sign in with Google, each account's script address). See `README.md` for how sign-in and the sheet work.
 
 ## Stack and commands
 

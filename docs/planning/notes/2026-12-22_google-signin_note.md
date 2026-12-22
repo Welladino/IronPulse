@@ -18,3 +18,19 @@
 ## Checked
 - Typecheck, `npm test` (330 pass, including `tests/security/googleSignIn.test.ts` and the header tests), build.
 - Not yet tried in a browser with the real Google button, and the user's script isn't on version 5 yet.
+
+## Follow-up: one-time codes and finding the sheet on a new browser (D1)
+
+### What changed
+- **Gap closed.** The script accepted any genuine IronPulse token for the owner's email, so a token sent to someone else's script (a fake phone link) could be replayed at yours. Now every Google sign-in carries one-time codes in the token's nonce: the script's (`signin-nonce`, single use, 10 minutes) and the site's (`/api/signin/code`, HMAC-signed, 15 minutes).
+- **New browser.** Google sign-in alone didn't help a browser that doesn't know the script's address. Decided with the user: D1 over Drive's app data folder (smoother: no extra Drive permission), keeping the sign-in page as it is on main as the fallback if this still feels off.
+  - `worker/signin.ts`: `/api/signin/code|find|save|forget`, table `sheet_links` (HMAC of the Google `sub`, script address, date) in the existing FEEDBACK database. Checks the token with Google's tokeninfo and the site's code.
+  - App: Sign in always opens the pop-up. With no saved script it looks the sheet up, then asks for a second tap for the script. Saves the link after each Google sign-in. Settings → Sign in with Google → Forget my sheet.
+  - Privacy policy, README, CLAUDE.md and the overview runbook now say the site keeps each Google account's script address.
+
+### Setup needed
+- `npx wrangler secret put SIGNIN_SECRET` (a random 32+ character value, e.g. `openssl rand -base64 48`). Without it the lookup is off and sign-in works only on browsers that know the script.
+- The script must be updated (it now needs the code); older version 5 copies refuse every Google sign-in.
+
+### Checked
+- Typecheck, tests (new `tests/security/signinWorker.test.ts`, codes in `googleSignIn.test.ts`), build. Not tried in a browser.

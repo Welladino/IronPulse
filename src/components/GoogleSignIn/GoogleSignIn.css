@@ -7,3 +7,5 @@
 .ip-gsi-note svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--warning); }
 .ip-gsi-note.is-err svg { color: var(--danger); }
 .ip-gsi-alt { margin: var(--space-3) 0 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
+.ip-gsi-note.is-ok svg { color: var(--success, var(--lime)); }
+.ip-gsi-actions { display: flex; justify-content: center; margin-top: var(--space-3); }

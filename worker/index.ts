@@ -1,13 +1,17 @@
 /* The Cloudflare Worker in front of the site. Almost every request is a static file from dist/ (wrangler.jsonc sends
  * only /api/* here first). The one thing it does itself: store feedback from Settings in the FEEDBACK D1 database.
- * It holds no user data: only what a person types into the feedback page (a message and an optional email).
+ * It also links Google accounts to script addresses for Sign in with Google (./signin.ts, /api/signin/*).
+ * It holds no training data: only what a person types into the feedback page (a message and an optional email),
+ * and, per Google account, a keyed hash of its id and the script's address.
  * Read messages in the Cloudflare dashboard: Storage & Databases → D1 → ironpulse-feedback → Console:
  *   SELECT * FROM feedback ORDER BY id DESC; */
 
+import { handleSignin } from "./signin";
+
 /** The few Cloudflare types this file uses, so it type-checks without the Workers type package. */
-interface D1Statement { bind(...values: unknown[]): D1Statement; run(): Promise<unknown> }
+interface D1Statement { bind(...values: unknown[]): D1Statement; run(): Promise<unknown>; first<T = Record<string, unknown>>(): Promise<T | null> }
 interface D1Database { prepare(sql: string): D1Statement; exec(sql: string): Promise<unknown> }
-interface Env { ASSETS: { fetch(request: Request): Promise<Response> }; FEEDBACK: D1Database }
+interface Env { ASSETS: { fetch(request: Request): Promise<Response> }; FEEDBACK: D1Database; SIGNIN_SECRET?: string }
 
 export const FEEDBACK_MAX = 4000;
 const EMAIL_MAX = 200;
@@ -44,6 +48,9 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (new URL(request.url).pathname === "/api/feedback") {
       try { return await handleFeedback(request, env); } catch { return reply(500, { error: "not-saved" }); }
+    }
+    if (new URL(request.url).pathname.startsWith("/api/signin/")) {
+      try { return await handleSignin(request, env); } catch { return reply(500, { error: "signin-failed" }); }
     }
     return env.ASSETS.fetch(request);
   },

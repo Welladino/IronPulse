@@ -57,7 +57,7 @@ export function loadScript(opts: { props?: Record<string, string>; owner?: boole
       getEffectiveUser: () => ({ getEmail: () => state.runAs }),
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
-    CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => { cache.set(k, v); } }) },
+    CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => { cache.set(k, v); }, remove: (k: string) => { cache.delete(k); } }) },
     // No sheet: sign-in logging fails quietly, as Code.gs intends ("logging must never stop a request").
     SpreadsheetApp: { getActiveSpreadsheet: () => (opts.sheetName ? { getId: () => "sheet-id", getName: () => opts.sheetName, getSheetByName: () => { throw new Error("no sheet in tests"); } } : null) },
     UrlFetchApp: {

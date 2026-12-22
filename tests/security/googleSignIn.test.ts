@@ -6,15 +6,19 @@ import { loadScript } from "../helpers/appsScript";
 
 const CLIENT = "1015530083915-ir4isksu5osricbodf7fqk55kemm5hsr.apps.googleusercontent.com";
 const TOKEN = `${"a".repeat(40)}.${"b".repeat(80)}.${"c".repeat(40)}`;
-const info = (over: Record<string, unknown> = {}) => ({
+const info = (over: Record<string, unknown> = {}) => ({ nonce: "",
   aud: CLIENT, iss: "https://accounts.google.com", email: "owner@example.com", email_verified: "true",
   exp: String(Math.floor(Date.now() / 1000) + 600), ...over,
 });
 
-function withGoogle(reply: { status: number; body: unknown }, opts: Parameters<typeof loadScript>[0] = {}) {
+/** A script whose Google answers `reply`; by default the note carries a fresh code from that script. */
+function withGoogle(reply: { status: number; body: Record<string, unknown> | unknown }, opts: Parameters<typeof loadScript>[0] = {}, withCode = true) {
   const s = loadScript(opts);
+  const code = withCode ? s.post({ action: "signin-nonce" }).nonce : "";
+  const body = reply.body as Record<string, unknown>;
+  if (withCode && body && typeof body === "object" && body.nonce === "") body.nonce = code;
   s.state.gemini = () => reply;
-  return s;
+  return Object.assign(s, { code });
 }
 
 describe("Google sign-in", () => {
@@ -69,6 +73,26 @@ describe("Google sign-in", () => {
       assert.equal(s.post({ action: "signin-google", idToken }).ok, false);
       assert.equal(s.state.fetched.length, 0);
     }
+  });
+
+  it("refuses a note without a code from this script, or a code used before", () => {
+    const none = withGoogle({ status: 200, body: info() }, {}, false);
+    assert.equal(none.post({ action: "signin-google", idToken: TOKEN }).error, "bad-google-signin");
+
+    // A note made for someone else's script carries that script's code.
+    const other = loadScript().post({ action: "signin-nonce" }).nonce;
+    const s = withGoogle({ status: 200, body: info({ nonce: other }) });
+    assert.equal(s.post({ action: "signin-google", idToken: TOKEN }).error, "bad-google-signin");
+
+    const once = withGoogle({ status: 200, body: info() });
+    assert.equal(once.post({ action: "signin-google", idToken: TOKEN }).ok, true);
+    assert.equal(once.post({ action: "signin-google", idToken: TOKEN }).error, "bad-google-signin");
+  });
+
+  it("accepts the site's code joined to this script's", () => {
+    const s = withGoogle({ status: 200, body: info() });
+    (s.state as { gemini: () => unknown }).gemini = () => ({ status: 200, body: info({ nonce: `123-abc-def.${s.code}` }) });
+    assert.equal(s.post({ action: "signin-google", idToken: TOKEN }).ok, true);
   });
 
   it("is rate limited", () => {

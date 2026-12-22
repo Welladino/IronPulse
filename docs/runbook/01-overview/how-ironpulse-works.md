@@ -2,7 +2,7 @@
 
 IronPulse is a free gym coach. It plans 12 weeks of training, runs each session set by set, tracks progress, and has an AI coach.
 
-There is **no IronPulse server and no shared database**. The website is static files. Each user brings:
+There is **no IronPulse server for training data and no shared training database**. The worker keeps only feedback and, for Sign in with Google, each account's script address (`worker/signin.ts`). The website is static files. Each user brings:
 
 - **their own Google Sheet**, which stores their data, and
 - **their own Gemini key**, which pays for their AI use.
