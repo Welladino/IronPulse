@@ -122,3 +122,7 @@
 - Google Cloud project `ironpulse-prod-1` (Production folder), Owner `gcp-deployment@welladino.com`. Only Logging, Service Management and Service Usage are on. Billing stays linked, by choice.
 - Consent screen: External, IronPulse. Publishing needs a privacy policy, terms and a logo, so those were added: `public/privacy.html`, `public/terms.html`, the logo `public/legal/logo.png` (120 px, from `docs/brand/ironpulse-logo.svg`, the top bar's mark). The pages are linked from the home page footer and Settings → Feedback. A logo may mean Google checks the brand before publishing.
 - OAuth web client ID: `1015530083915-ir4isksu5osricbodf7fqk55kemm5hsr.apps.googleusercontent.com` (public).
+
+## Update (2026-12-23): Google sign-in dropped
+
+Built and tried on the preview, then removed at the user's request. Sign-in stays on the sheet's own page; the privacy policy and terms are kept. See [the note](../notes/2026-12-22_google-signin_note.md).

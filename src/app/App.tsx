@@ -7,7 +7,6 @@ import { buildDemoStore } from "../demo/profile";
 import { setDemo } from "../demo/mode";
 import { useSheetSync } from "../hooks/useSheetSync";
 import { SignInWait, Welcome } from "../pages/welcome/Welcome";
-import { GoogleSignInModal } from "../components/GoogleSignIn/GoogleSignInModal";
 import {
   AppStore,
   ExerciseDBItem,
@@ -70,7 +69,6 @@ export default function App() {
   const [demo, setDemoOn] = useState(false);
   // Shown while the browser goes to the script to sign in again (it can take a few seconds to start).
   const [signingIn, setSigningIn] = useState(false);
-  const [signInOpen, setSignInOpen] = useState(false);
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) setSigningIn(false); };
     window.addEventListener("pageshow", onShow);
@@ -417,17 +415,11 @@ export default function App() {
       />
 
       {signingIn && <SignInWait />}
-      <GoogleSignInModal
-        open={signInOpen}
-        onClose={() => setSignInOpen(false)}
-        onSignedIn={() => setSignInOpen(false)}
-        onOldWay={() => { setSignInOpen(false); signIn(); setSigningIn(true); }}
-      />
       {!signedIn && !demo && (
         <div style={{ padding: "16px var(--space-8) 0" }}>
           <div className="ip-callout ip-callout-caution" style={{ alignItems: "center", justifyContent: "space-between" }}>
             <span>Your session ended, so changes are only saved on this device for now.</span>
-            <Button size="sm" icon={LogIn} onClick={() => setSignInOpen(true)}>Sign in</Button>
+            <Button size="sm" icon={LogIn} onClick={() => { signIn(); setSigningIn(true); }}>Sign in</Button>
           </div>
         </div>
       )}

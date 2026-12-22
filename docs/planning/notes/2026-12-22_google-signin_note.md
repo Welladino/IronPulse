@@ -34,3 +34,10 @@
 
 ### Checked
 - Typecheck, tests (new `tests/security/signinWorker.test.ts`, codes in `googleSignIn.test.ts`), build. Not tried in a browser.
+
+## Follow-up (2026-12-23): dropped
+
+- The user decided to remove Google sign-in and keep the sheet's own sign-in page, as on main. The new-browser lookup still needed a working save to D1, it added a Cloudflare secret and a Google Cloud project to look after, and the flow (two taps on a new browser) didn't feel worth it.
+- Reverted commits 2337a30 and 5deee7a: the app, `Code.gs` (back to bridge version 4), `worker/signin.ts`, the security headers (no Google hosts, `frame-src 'none'`, `Cross-Origin-Opener-Policy: same-origin`), tests and docs.
+- Kept: the privacy policy and terms (`public/privacy.html`, `public/terms.html`, from ebd9d24), now describing the script's own sign-in instead of Google's.
+- The user deletes the Google Cloud project `ironpulse-prod-1`, which removes the OAuth client. The `SIGNIN_SECRET` Cloudflare secrets can be deleted; no `sheet_links` table was ever created.

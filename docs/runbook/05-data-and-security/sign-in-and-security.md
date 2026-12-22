@@ -4,25 +4,6 @@ The user's script is deployed to "Anyone", so anyone who learns its address can 
 
 ## Sign-in
 
-Pressing **Sign in** opens a pop-up (`components/GoogleSignIn/GoogleSignInModal.tsx`) with Google's button first and **Use your sheet's sign-in page** as a fallback.
-
-### With Google (script version 5)
-
-**One-time codes.** Before showing Google's button the app gets a one-time code from the script (`signin-nonce`, kept 10 minutes in the script's cache) and, on the website, one from the site (`/api/signin/code`, signed with `SIGNIN_SECRET`, 15 minutes). They go into the ID token's `nonce` as `<site code>.<script code>`. The script only accepts a token carrying a code it issued, once; the site only accepts one carrying its own fresh code. So a token sent to someone else's script (say, through a fake "Open on your phone" link) can't be replayed at yours or used to change your saved link.
-
-1. Google's sign-in script (`https://accounts.google.com/gsi/client`, loaded only when the pop-up opens, `data/googleSignIn.ts`) shows Google's account chooser. The user picks the sheet's account, or adds it, whichever account is first in the browser.
-2. Google gives the app an ID token for IronPulse's OAuth client (`GOOGLE_CLIENT_ID`, Google Cloud project `ironpulse-prod-1`; public, the same value in `googleSignIn.ts` and `Code.gs`). Only basic sign-in scopes are asked for, so the consent screen needs no review and has no user cap.
-3. The app posts it to the user's own script (`signin-google`, no session needed). Besides the checks below, the token's nonce must end with an unused code from this script. `googleSignIn_` checks its shape, rate-limits (30 an hour), and asks Google's `tokeninfo` endpoint whether it's genuine. It must be for `GOOGLE_CLIENT_ID`, from `accounts.google.com`, not expired, with a verified email equal to `OWNER_EMAIL` (or, before one is pinned, the account the script runs as). Refusals are logged in Access; another account gets "This sheet belongs to another Google account".
-4. The script returns the same 12-hour session as the page below. The app saves the script address, keeps the session in `sessionStorage`, and IronPulse keeps no email or account.
-- **New browser.** With no script saved, the first Google tap goes to the site (`/api/signin/find`), which returns the script linked to that Google account; then the pop-up gets that script's code and asks for a second tap (Google's "Continue as …" card can do it without one). With nothing linked, it says how to link (open the phone link once) or start setup.
-- **The link (`worker/signin.ts`).** After each Google sign-in to a known script, the app saves it (`/api/signin/save`). D1 table `sheet_links` in the FEEDBACK database: `account` = HMAC-SHA256(`SIGNIN_SECRET`, Google `sub`), `script`, `updated_at`. No email. Only script addresses (`script.google.com/…/exec`) are accepted. Settings → **Forget my sheet** deletes it after a Google tap (`/api/signin/forget`). All routes need POST from the site's own origin; without `SIGNIN_SECRET` (32+ characters) they answer 503 and the pop-up falls back to the script address. The dev server has no worker, so on localhost only known scripts work.
-- Google blocks sign-in inside apps' own browsers (Instagram, Facebook, …): the pop-up says to open the page in Safari or Chrome (`inAppBrowser`).
-- A version 4 script answers `unknown-action`: the pop-up says to update the script or use the sign-in page.
-- Tests: `tests/security/googleSignIn.test.ts` (owner, other accounts, other apps, expired, unverified, codes, bad input, rate limit) and `tests/security/signinWorker.test.ts` (site codes, lookups kept per account, no email stored, only script addresses, origin and secret).
-- Each site address must be an **Authorized JavaScript origin** on the OAuth client (the live site, the `training-intelligence` preview, `http://localhost:3000`, `http://localhost`). A new preview branch needs adding there.
-
-### With the sheet's sign-in page
-
 1. The app opens `<script address>?mode=signin&return=<app address>` in Google.
 2. Google runs the script **as the owner**, and the script asks Google who's looking (`visitor_` in `Code.gs`). The viewer must be the account the script runs as, and, once it is saved, the `OWNER_EMAIL` account. Otherwise it refuses, says what Google saw (no account, or the viewer's own address, never the owner's), and logs it in the Access tab.
    - `OWNER_EMAIL` is saved by `setup` or on the first sign-in. It matters if the deployment is ever switched to "Execute as: User accessing the web app": then Google reports every visitor as both users, and without the pin anyone could sign in.
@@ -57,7 +38,7 @@ Opening the link (`readScriptFromUrl` in `bridge.ts`) accepts only a `https://sc
 
 Security headers are set in `public/_headers`, which Cloudflare applies to every file:
 
-- **Content Security Policy:** scripts only from the site itself, the one inline theme script allowed by its exact hash, and Google's sign-in script (`accounts.google.com/gsi/client`). No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, Google's sign-in (`/gsi/`), the exercise catalogue, and fonts. The only frames allowed are Google's sign-in button and pop-up (`accounts.google.com/gsi/`); no plugins, and the site can't be framed. `Cross-Origin-Opener-Policy: same-origin-allow-popups` lets Google's sign-in pop-up report back.
+- **Content Security Policy:** scripts only from the site itself, plus the one inline theme script allowed by its exact hash. No `unsafe-inline` or `unsafe-eval`. Connections only to the script hosts, the exercise catalogue, and fonts. No frames, no plugins, and the site can't be framed.
 - HSTS, `nosniff`, a strict referrer policy, and camera, microphone, location and payment turned off.
 
 If the app needs a new host, add it to the right CSP directive. `tests/security/app.test.ts` checks the hosts the code fetches from are allowed, and that the theme script's hash matches.
@@ -81,4 +62,4 @@ The Settings feedback page sends only what the person types (message and an opti
 
 ## Privacy policy and terms
 
-`public/privacy.html` and `public/terms.html` (styles `public/legal/legal.css`, logo `public/legal/logo.png`) are plain pages with no scripts, linked from the home page footer and Settings. Google's sign-in consent screen links to them. When a change alters what IronPulse keeps or who sees it, update the privacy policy and its date in the same commit.
+`public/privacy.html` and `public/terms.html` (styles `public/legal/legal.css`, logo `public/legal/logo.png`) are plain pages with no scripts, linked from the home page footer and Settings. When a change alters what IronPulse keeps or who sees it, update the privacy policy and its date in the same commit.

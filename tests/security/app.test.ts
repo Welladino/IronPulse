@@ -33,15 +33,7 @@ describe("security policy (public/_headers)", () => {
   it("can't be framed, and loads no plugins", () => {
     assert.deepEqual(directive("frame-ancestors"), ["'none'"]);
     assert.deepEqual(directive("object-src"), ["'none'"]);
-    // The only frames: Google's sign-in button and pop-up, and only from its /gsi/ path.
-    assert.deepEqual(directive("frame-src"), ["https://accounts.google.com/gsi/"]);
-  });
-
-  it("allows Google's sign-in script by its exact address, nothing wider", () => {
-    const google = csp.match(/https:\/\/accounts\.google\.com[^\s;]*/g) ?? [];
-    for (const u of google) assert.ok(u.startsWith("https://accounts.google.com/gsi/"), u);
-    assert.ok(directive("script-src").includes("https://accounts.google.com/gsi/client"));
-    assert.ok(!directive("script-src").some((s) => s === "https://accounts.google.com" || s.endsWith("google.com/")));
+    assert.deepEqual(directive("frame-src"), ["'none'"]);
   });
 
   it("never lets the browser talk to Gemini directly (the key stays in the user's script)", () => {

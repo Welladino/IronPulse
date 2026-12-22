@@ -3,8 +3,7 @@
 // See docs/runbook/07-operations/deploy.md.
 // - Static files: dist/, with any unknown path getting index.html (a one-page app). Security headers come from
 //   public/_headers, copied into dist/ by the build.
-// - worker/index.ts runs only for /api/* (run_worker_first): it stores Settings feedback in the FEEDBACK D1 database,
-//   and the script address per Google account for Sign in with Google (worker/signin.ts, secret SIGNIN_SECRET).
+// - worker/index.ts runs only for /api/* (run_worker_first): it stores Settings feedback in the FEEDBACK D1 database.
 {
   "name": "ironpulse",
   "main": "worker/index.ts",

@@ -26,13 +26,10 @@
  * Edit your data in the app: edits in the sheet are replaced on the next save.
  */
 
-var BRIDGE_VERSION = 5;
+var BRIDGE_VERSION = 4;
 /** The IronPulse website. Sign-in only ever sends a session back to this address (plus ALLOWED_ORIGIN). */
 var APP_ORIGIN = 'https://ironpulse.ironpulse-b51.workers.dev';
 var SESSION_HOURS = 12;
-/** IronPulse's Google sign-in client (public, not a secret). Google's sign-in notes for any other app are refused. */
-var GOOGLE_CLIENT_ID = '1015530083915-ir4isksu5osricbodf7fqk55kemm5hsr.apps.googleusercontent.com';
-var GOOGLE_SIGNIN_PER_HOUR = 30;
 var DEFAULT_MODEL = 'gemini-4-hydrogen';
 var DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.8-flash';
 var AI_PER_HOUR_DEFAULT = 60;
@@ -95,8 +92,6 @@ function doPost(e) {
   }
   if (!body || typeof body !== 'object') return json_({ ok: false, error: 'bad-request' });
   if (body.action === 'ping') return json_(ping_());
-  if (body.action === 'signin-nonce') return json_(googleNonce_());
-  if (body.action === 'signin-google') return json_(googleSignIn_(body.idToken));
 
   var session = checkSession_(body.session);
   if (!session) {
@@ -333,62 +328,6 @@ function signInPage_(params) {
   return page_('You\'re signed in',
     '<p>IronPulse can use <b>' + esc_(info ? info.name : 'your sheet') + '</b> for the next ' + SESSION_HOURS + ' hours.</p>' +
     '<p><a href="' + esc_(url) + '" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;border-radius:6px;text-decoration:none;font-weight:700">Continue to IronPulse</a></p>');
-}
-
-/** A one-time code for the next Google sign-in. The app asks Google to put it in the sign-in note, and
- *  googleSignIn_ only accepts a note carrying a code this script issued. So a note made for someone else's script
- *  (say, through a fake "Open on your phone" link) can't be used here. Codes last 10 minutes and work once. */
-function googleNonce_() {
-  if (!allow_('google-nonce', GOOGLE_SIGNIN_PER_HOUR * 2)) return { ok: false, error: 'rate-limited' };
-  var nonce = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  CacheService.getScriptCache().put('gn:' + nonce, '1', 600);
-  return { ok: true, nonce: nonce };
-}
-
-/**
- * Sign in with Google from the app: the app sends the ID token Google gave it, and this script asks Google whether
- * it's genuine (tokeninfo checks the signature and expiry). It must be made for IronPulse's client, with a verified
- * email that is this sheet's owner (OWNER_EMAIL, or the account the script runs as before one is pinned). Then the
- * app gets the same session as from the sign-in page. Works whichever Google account is first in the browser.
- * The note must carry a one-time code from googleNonce_, so a note made for another script is refused.
- */
-function googleSignIn_(idToken) {
-  if (typeof idToken !== 'string' || idToken.length < 100 || idToken.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(idToken)) {
-    logAccess_('Google sign-in refused', 'not a Google sign-in note');
-    return { ok: false, error: 'bad-request' };
-  }
-  if (!allow_('google-signin', GOOGLE_SIGNIN_PER_HOUR)) return { ok: false, error: 'rate-limited' };
-  var res, info = null;
-  try {
-    res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
-    if (res.getResponseCode() === 200) info = JSON.parse(res.getContentText());
-  } catch (err) {
-    return { ok: false, error: 'google-unavailable', message: 'Couldn\'t reach Google to check the sign-in. Try again.' };
-  }
-  var why = '';
-  // The nonce is this script's code, or the IronPulse site's code and this script's, joined by a dot.
-  var code = String((info && info.nonce) || '').split('.').pop();
-  if (!info) why = 'Google says the note is invalid or expired';
-  else if (info.aud !== GOOGLE_CLIENT_ID) why = 'made for another app';
-  else if (info.iss !== 'accounts.google.com' && info.iss !== 'https://accounts.google.com') why = 'not from Google';
-  else if (!(Number(info.exp) * 1000 > Date.now())) why = 'expired';
-  else if (String(info.email_verified) !== 'true') why = 'email not verified';
-  else if (!/^[a-f0-9]{64}$/.test(code) || !CacheService.getScriptCache().get('gn:' + code)) why = 'not made for this sheet (no code from this script, or already used)';
-  if (why) {
-    logAccess_('Google sign-in refused', why);
-    return { ok: false, error: 'bad-google-signin' };
-  }
-  CacheService.getScriptCache().remove('gn:' + code);
-  var email = String(info.email || '').toLowerCase();
-  var owner = String(props_().getProperty('OWNER_EMAIL') || '').trim().toLowerCase();
-  if (!owner) { try { owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) {} }
-  if (!owner || email !== owner) {
-    logAccess_('Google sign-in refused: not the owner', email);
-    return { ok: false, error: 'not-owner', message: 'This sheet belongs to another Google account. Sign in with that one.' };
-  }
-  pinOwner_(email);
-  logAccess_('Signed in', 'with Google');
-  return { ok: true, session: makeSession_(), sheet: sheetInfo_() };
 }
 
 /* ======================= Rate limits ======================= */

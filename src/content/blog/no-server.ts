@@ -50,7 +50,6 @@ const post: BlogPost = {
       ],
       caption: "Sign-in, step by step. The pass is useless for any other sheet, and can't be edited without breaking its signature.",
     },
-    { type: "p", text: "Most people now press **Sign in with Google** instead. Google's account chooser lets you pick the account that owns your sheet, even if another one is first in your browser. Google hands the website a short-lived signed note saying who you are, made for IronPulse only. The website passes it straight to **your script**, which asks Google whether it's genuine and checks the email is the sheet's owner, then signs the same pass. Each note carries a one-time code from your script, so a note made for anyone else's script is useless at yours. On a new browser, the IronPulse website finds your script's address from your Google account (it keeps only that address, under a scrambled account id, never your email), then a second tap signs you in. The sign-in page above is still there as a fallback." },
 
     { type: "h", text: "Every request after that" },
     {

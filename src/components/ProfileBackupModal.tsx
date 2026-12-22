@@ -28,7 +28,6 @@ import type { SyncState } from "../hooks/useSheetSync";
 import { Button, IconButton, Modal, MultiSelect, QrCode, SegmentedControl, Select, Tag, TextField } from "./ui";
 import { FEEDBACK_MAX, sendFeedback } from "../data/feedback";
 import { AiProviderSection } from "../pages/coach/AiProviderSection";
-import { GoogleSignInModal } from "./GoogleSignIn/GoogleSignInModal";
 
 interface ProfileBackupModalProps {
   isOpen: boolean;
@@ -97,7 +96,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
   const [imp, setImp] = useState<{ name: string; data: TrainingImport } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
-  const [forgetOpen, setForgetOpen] = useState(false);
   // Clearing a profile's workouts: which profile, and the second click that confirms it.
   const [wipeId, setWipeId] = useState<string | null>(null);
   const [wipeAsk, setWipeAsk] = useState(false);
@@ -552,19 +550,6 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
           <ChevronRight className="ip-set-fbcard-go" aria-hidden />
         </button>
         <p className="ip-set-legal"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener noreferrer">Terms of service</a></p>
-      </section>
-
-      {/* The sheet address saved for Sign in with Google (worker/signin.ts) */}
-      <section className="ip-modal-sec ip-modal-divide">
-        <h3 className="ip-modal-h">Sign in with Google</h3>
-        <p className="ip-modal-lede">
-          When you sign in with Google, IronPulse remembers your script's address for that Google account, so a new
-          browser can find your sheet. It keeps no email or training data.
-        </p>
-        <div className="ip-set-two">
-          <Button variant="danger-ghost" className="ip-btn-danger-soft" icon={Trash2} onClick={() => setForgetOpen(true)}>Forget my sheet</Button>
-        </div>
-        <GoogleSignInModal open={forgetOpen} onClose={() => setForgetOpen(false)} purpose="forget" />
       </section>
 
       {/* Sign out */}

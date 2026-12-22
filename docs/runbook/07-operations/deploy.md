@@ -22,7 +22,7 @@ A failing test stops the deploy, and the live site stays on the last good versio
 - **The `FEEDBACK` D1 database** (`ironpulse-feedback`), for Settings feedback.
 - **Workers Logs** (`observability`): requests that reach the worker and any errors, in the Worker's **Observability** tab. It's set in `wrangler.jsonc` because the file overrides the dashboard on every deploy.
 
-One secret: `SIGNIN_SECRET`, for Sign in with Google's sheet lookup (`worker/signin.ts`). Set it once with `npx wrangler secret put SIGNIN_SECRET` and a random value of 32+ characters (`openssl rand -base64 48`). Changing it forgets every saved link (people then sign in once with the script address or phone link). Without it, the lookup answers 503 and everything else works.
+No environment variables or secrets are needed.
 
 ## Preview builds (test a branch before merging)
 

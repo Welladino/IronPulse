@@ -8,7 +8,7 @@ const SESSION_KEY = "ironpulse_session";
 const SESSION_EVENT = "ironpulse:session";
 
 /** The bridge version this app expects. Older scripts get an "Update your script" prompt. */
-export const BRIDGE_VERSION = 5;
+export const BRIDGE_VERSION = 4;
 
 export class BridgeError extends Error {
   constructor(public code: string, message: string) {
@@ -28,8 +28,6 @@ const MESSAGES: Record<string, string> = {
   busy: "Your sheet is busy. Try again in a moment.",
   "bad-request": "The script didn't understand that request. Is it up to date?",
   "unknown-action": "Your script is out of date. Update it from the setup page.",
-  "bad-google-signin": "Google's sign-in couldn't be checked. Try again.",
-  "not-owner": "This sheet belongs to another Google account. Sign in with that one.",
 };
 
 /** https://script.google.com/macros/s/<id>/exec, or the Workspace form /a/macros/<domain>/s/<id>/exec. */
