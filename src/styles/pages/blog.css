@@ -1,76 +1,66 @@
-/* Public blog (src/pages/guide/). Figures are drawn here: flow charts, swim lanes, a Google Sheet view,
+/* Public blog (src/pages/guide/), in the landing page's style (uses --lp-serif and --lp-pad from Landing.css). Figures are drawn here: flow charts, swim lanes, a Google Sheet view,
    tables and a 12-week timeline. Colours come from tokens, so Sun and Night both work. */
 
-.ip-bl { position: relative; z-index: 1; padding-bottom: var(--space-12); }
-.ip-bl-in { width: min(1100px, 100% - 40px); margin: 0 auto; }
+.ip-bl { position: relative; z-index: 1; }
+.ip-bl-in { padding: 0 var(--lp-pad); }
 
-/* List */
-.ip-bl-hero { padding: 56px 0 8px; display: grid; gap: 10px; max-width: 720px; }
-.ip-bl-hero h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 7vw, 72px); line-height: .95; text-transform: uppercase; }
-.ip-bl-hero p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-muted); }
-.ip-bl-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
-.ip-bl-filter button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); color: var(--ink-muted); cursor: pointer; }
+/* List: a serif heading like the landing page, a text filter, then one row per post. */
+.ip-bl-hero { padding: clamp(56px, 12vh, 120px) 0 clamp(36px, 6vh, 56px); max-width: 860px; }
+.ip-bl-hero h1 { margin: 0 0 22px; font-family: var(--lp-serif); font-weight: 500; font-size: clamp(44px, 6.4vw, 92px); line-height: 1.04; letter-spacing: -.035em; }
+.ip-bl-hero h1 em { font-style: italic; color: var(--ink-muted); }
+.ip-bl-hero p { margin: 0; max-width: 46ch; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; color: var(--ink-muted); }
+.ip-bl-filter { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 8px; font-size: 14px; }
+.ip-bl-filter button { border: 0; background: none; padding: 6px 0; cursor: pointer; color: var(--ink-muted); box-shadow: inset 0 -2px 0 transparent; transition: color .2s, box-shadow .2s; }
 .ip-bl-filter button:hover { color: var(--ink); }
-.ip-bl-filter button.is-on { background: var(--ink); color: var(--bg); box-shadow: none; }
+.ip-bl-filter button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--volt); }
 
-.ip-bl-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
-.ip-bl-kind { padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--volt) 22%, transparent); color: var(--volt-ink); }
-.ip-bl-kind.is-dev { background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); }
+.ip-bl-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); }
+.ip-bl-kind { color: var(--volt-ink); }
+.ip-bl-kind.is-dev { color: var(--blue); }
 
-.ip-bl-card { display: grid; grid-template-rows: auto 1fr; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--card); overflow: hidden; cursor: pointer; padding: 0; transition: border-color 160ms, transform 160ms; }
-.ip-bl-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
-.ip-bl-card-art { display: grid; place-items: center; height: 120px; color: var(--volt-ink); background:
-  radial-gradient(240px 120px at 20% 10%, color-mix(in srgb, var(--volt) 26%, transparent), transparent 70%),
-  radial-gradient(240px 140px at 90% 100%, color-mix(in srgb, var(--blue) 18%, transparent), transparent 70%), var(--surface-2); }
-.ip-bl-card-art.is-dev { color: var(--blue); background:
-  radial-gradient(240px 120px at 20% 10%, color-mix(in srgb, var(--blue) 24%, transparent), transparent 70%),
-  radial-gradient(240px 140px at 90% 100%, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%), var(--surface-2); }
-.ip-bl-card-art svg { width: 40px; height: 40px; }
-.ip-bl-card-body { display: grid; gap: 10px; align-content: start; padding: 20px; }
-.ip-bl-card-t { font-size: 19px; font-weight: 800; line-height: 1.25; }
-.ip-bl-card-s { font-size: 14px; line-height: 1.55; color: var(--ink-muted); }
-.ip-bl-card-go { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
-.ip-bl-card-go svg { width: 14px; height: 14px; }
-.ip-bl-card.is-feat { grid-template-rows: none; grid-template-columns: 1.15fr 1fr; margin-bottom: 16px; }
-.ip-bl-card.is-feat .ip-bl-card-art { height: auto; min-height: 280px; }
-.ip-bl-card.is-feat .ip-bl-card-body { padding: 32px; align-content: center; }
-.ip-bl-card.is-feat .ip-bl-card-t { font-size: 30px; }
-.ip-bl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ip-bl-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ip-bl-rows li { border-bottom: 1px solid var(--line); }
+.ip-bl-row { width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) 24px; gap: clamp(16px, 3vw, 40px); align-items: center; padding: clamp(26px, 4vh, 40px) 0; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.ip-bl-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 8px; }
+.ip-bl-row-n { align-self: start; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--lp-ghost); border: 1px solid var(--line); transition: background .3s, color .3s, border-color .3s, box-shadow .3s; }
+.ip-bl-row:hover .ip-bl-row-n, .ip-bl-row:focus-visible .ip-bl-row-n { background: var(--volt); color: var(--on-volt); border-color: var(--volt); box-shadow: 0 0 0 6px var(--volt-soft); }
+.ip-bl-row-body { display: grid; gap: 10px; min-width: 0; }
+.ip-bl-row-t { font-family: var(--lp-serif); font-weight: 500; font-size: clamp(24px, 2.6vw, 36px); line-height: 1.15; letter-spacing: -.02em; }
+.ip-bl-row-s { max-width: 62ch; font-size: 16px; line-height: 1.6; color: var(--ink-muted); }
+.ip-bl-row-go { width: 22px; height: 22px; color: var(--lp-ghost); transition: color .2s, transform .2s; }
+.ip-bl-row:hover .ip-bl-row-go { color: var(--ink); transform: translateX(3px); }
 
-.ip-bl-art-sheet { width: min(78%, 420px); display: grid; gap: 5px; padding: 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 50px color-mix(in srgb, var(--shade) 60%, transparent); font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
-.ip-bl-art-sheet div { display: grid; grid-template-columns: 1.6fr .6fr .8fr .7fr; gap: 5px; }
-.ip-bl-art-sheet span { padding: 5px 7px; border-radius: 4px; background: var(--surface-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ip-bl-art-sheet .is-h span { background: color-mix(in srgb, var(--volt) 32%, transparent); color: var(--ink); font-weight: 700; }
-
-.ip-bl-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 40px; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink-muted); font-size: 15px; }
+/* The closing call (the landing page's .ip-lp-close), with one line under the heading. */
+.ip-bl-close { margin-top: clamp(80px, 14vh, 140px); }
+.ip-bl-close .ip-lp-h2 { margin-bottom: 16px; }
+.ip-bl-close p { margin: 0 0 36px; color: var(--ink-muted); font-size: 17px; }
 
 /* One post */
-.ip-bl-post { width: min(1100px, 100% - 40px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 56px; align-items: start; }
-.ip-bl-art { min-width: 0; padding-top: 36px; }
-.ip-bl-back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; margin-bottom: 20px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-muted); cursor: pointer; }
+.ip-bl-post { padding: 0 var(--lp-pad); display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 64px; align-items: start; max-width: calc(1100px + 2 * var(--lp-pad)); }
+.ip-bl-art { min-width: 0; padding-top: clamp(36px, 8vh, 80px); }
+.ip-bl-back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; margin-bottom: 36px; font-size: 14px; color: var(--ink-muted); cursor: pointer; }
 .ip-bl-back:hover { color: var(--ink); }
 .ip-bl-back svg { width: 16px; height: 16px; }
-.ip-bl-art > h1 { margin: 14px 0 12px; font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 6vw, 60px); line-height: .98; text-transform: uppercase; }
-.ip-bl-lede { margin: 0 0 8px; font-size: 19px; line-height: 1.6; color: var(--ink-muted); padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.ip-bl-art > h1 { margin: 18px 0 20px; max-width: 20ch; font-family: var(--lp-serif); font-weight: 500; font-size: clamp(38px, 5vw, 68px); line-height: 1.06; letter-spacing: -.03em; }
+.ip-bl-lede { margin: 0 0 8px; max-width: 46ch; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.6; color: var(--ink-muted); padding-bottom: 32px; border-bottom: 1px solid var(--line); }
 /* Text keeps a readable width; figures use the article's full width. */
 .ip-bl-body > p, .ip-bl-body > h2, .ip-bl-list, .ip-bl-callout, .ip-bl-fig:not(.is-wide) { max-width: 720px; }
 .ip-bl-body > p, .ip-bl-list li { font-size: 17px; line-height: 1.75; color: var(--ink-muted); }
 .ip-bl-body > p { margin: 18px 0; }
 .ip-bl-body b { color: var(--ink); }
 .ip-bl-body code { font-family: var(--font-mono); font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); color: var(--ink); }
-.ip-bl-body h2 { margin: 44px 0 4px; font-size: 26px; font-weight: 800; line-height: 1.2; scroll-margin-top: 90px; }
+.ip-bl-body h2 { margin: 56px 0 6px; font-family: var(--lp-serif); font-size: clamp(26px, 2.4vw, 32px); font-weight: 500; line-height: 1.2; letter-spacing: -.02em; scroll-margin-top: 90px; }
 .ip-bl-link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--volt-edge); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
 .ip-bl-list { margin: 14px 0; padding-left: 22px; display: grid; gap: 6px; list-style: disc; }
 /* The CSS reset removes list markers; put them back, muted so they sit behind the text. */
 ol.ip-bl-list { list-style: decimal; }
 .ip-bl-list li { padding-left: 4px; }
 .ip-bl-list li::marker { color: var(--ink-faint); font-weight: 700; }
-.ip-bl-more { margin-top: 48px; display: grid; gap: 14px; }
-.ip-bl-more .ip-bl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ip-bl-more { margin-top: 80px; }
+.ip-bl-more .ip-bl-row-t { font-size: clamp(22px, 2vw, 28px); }
 
-.ip-bl-toc { position: sticky; top: 96px; margin-top: 120px; display: grid; gap: 2px; padding-left: 16px; border-left: 1px solid var(--line); }
-.ip-bl-toc .ip-eyebrow { margin-bottom: 8px; }
-.ip-bl-toc button { border: 0; background: none; padding: 6px 0; text-align: left; font: inherit; font-size: 13px; line-height: 1.4; color: var(--ink-muted); cursor: pointer; }
+.ip-bl-toc { position: sticky; top: 96px; margin-top: 160px; display: grid; gap: 2px; padding-left: 16px; border-left: 1px solid var(--line); }
+.ip-bl-toc button { border: 0; background: none; padding: 6px 0; text-align: left; font-size: 13px; line-height: 1.4; color: var(--ink-muted); cursor: pointer; }
 .ip-bl-toc button:hover { color: var(--ink); }
 
 /* Figures */
@@ -173,26 +163,18 @@ ol.ip-bl-list { list-style: decimal; }
   .ip-bl-toc { display: none; }
 }
 @media (max-width: 860px) {
-  .ip-bl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ip-bl-card.is-feat { grid-template-columns: minmax(0, 1fr); }
-  .ip-bl-card.is-feat .ip-bl-card-art { min-height: 200px; }
-  .ip-bl-card.is-feat .ip-bl-card-body { padding: 22px; }
-  .ip-bl-card.is-feat .ip-bl-card-t { font-size: 24px; }
   .ip-bl-flow { flex-direction: column; }
   .ip-bl-arrow { max-width: none; grid-auto-flow: column; }
   .ip-bl-arrow-r { display: none; }
   .ip-bl-arrow-d { display: block; }
 }
-@media (max-width: 760px) {
-  .ip-bl-in, .ip-bl-post { width: calc(100% - 32px); }
-  .ip-bl-hero { padding-top: 32px; }
-  .ip-bl-cards, .ip-bl-more .ip-bl-cards { grid-template-columns: minmax(0, 1fr); }
-  .ip-bl-art { padding-top: 20px; }
-  .ip-bl-lede { font-size: 17px; }
+@media (max-width: 767px) {
+  .ip-bl-row { grid-template-columns: minmax(0, 1fr) 20px; }
+  .ip-bl-row-n { display: none; }
   .ip-bl-body > p, .ip-bl-list li { font-size: 16px; }
-  .ip-bl-body h2 { font-size: 22px; margin-top: 36px; }
+  .ip-bl-body h2 { margin-top: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ip-bl-card { transition: none; }
-  .ip-bl-card:hover { transform: none; }
+  .ip-bl-row-n, .ip-bl-row-go, .ip-bl-filter button { transition: none; }
+  .ip-bl-row:hover .ip-bl-row-go { transform: none; }
 }

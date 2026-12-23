@@ -2,8 +2,8 @@
 
 The landing page's set-up screen walks users through this. This page is the same steps, for support.
 
-The setup page itself is `pages/welcome/Setup.tsx`. It shows one step at a time on the full screen:
-- a stage bar of the five steps under the top bar, with ticks;
+The setup page itself is `pages/welcome/Setup.tsx`. It uses the landing page's top bar, footer and serif headings, and shows one step at a time:
+- a row of the five steps as numbered squares (the open step lit lime, done steps ticked);
 - numbered instructions on the left;
 - on the right, a drawing of the Google screen for that step (`SetupVisuals.tsx`), with the same numbers on the things to click.
 

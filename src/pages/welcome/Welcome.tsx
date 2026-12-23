@@ -141,33 +141,32 @@ export function Welcome({
   const signInOrSetup = saved ? doSignIn : openSetup;
 
   if (view === "home") {
-    return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} onGuide={openGuide} />);
+    return withWait(<Landing returning={!!saved} sessionEnded={sessionEnded} onDemo={onDemo} onSetup={openSetup} onSignIn={signInOrSetup} onBlog={openBlog} />);
   }
 
-  // The brand on the Guide and Blog pages goes back to the top of the landing page.
+  // The brand on the Guide, Blog and setup pages goes back to the top of the landing page.
   const toHome = () => { setView("home"); window.scrollTo({ top: 0 }); };
 
   if (view === "blog") {
     return withWait(
       <div className="ip-lp">
-        {/* A plain page for reading: no dot field or glow behind the posts. */}
-        <LandingNav onHome={toHome} onGuide={openGuide} onBlog={openBlog} onSignIn={signInOrSetup} active="blog" />
+        <LandingNav onHome={toHome} onBlog={openBlog} onSignIn={signInOrSetup} active="blog" />
         {/* A glossary term in a post opens the Guide at that term. */}
         <GuideNavProvider value={(t) => { setGuideTarget({ ...t, at: Date.now() }); openGuide(); }}>
           <Suspense fallback={null}>
             <BlogPage slug={blogSlug} onOpen={setBlogSlug} onDemo={onDemo} />
           </Suspense>
         </GuideNavProvider>
-        <LandingFoot onGuide={openGuide} onBlog={openBlog} />
+        <LandingFoot onBlog={openBlog} />
       </div>
     );
   }
 
-  // The public Guide: from the top bar, the footer, or a glossary term's "Read in the Guide" in a blog post.
+  // The public Guide: only from a glossary term's "Read in the Guide" in a blog post (it's not in the top bar).
   if (view === "guide") {
     return withWait(
       <div className="ip-lp">
-        <LandingNav onHome={toHome} onGuide={openGuide} onBlog={openBlog} onSignIn={signInOrSetup} active="guide" />
+        <LandingNav onHome={toHome} onBlog={openBlog} onSignIn={signInOrSetup} />
         <main className="ip-lp-guide">
           <GuideNavProvider value={(t) => setGuideTarget({ ...t, at: Date.now() })}>
             <Suspense fallback={null}>
@@ -175,18 +174,21 @@ export function Welcome({
             </Suspense>
           </GuideNavProvider>
         </main>
-        <LandingFoot onGuide={openGuide} onBlog={openBlog} />
+        <LandingFoot onBlog={openBlog} />
       </div>
     );
   }
 
   return withWait(
-    <SetupPage
-      url={url} onUrl={(v) => { setUrl(v); setCheck(null); }} check={check} busy={busy} error={error} copied={copied}
-      hasSaved={!!getScriptUrl()}
-      onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript}
-      onBack={() => { setView("home"); window.scrollTo({ top: 0 }); }}
-    />
+    <div className="ip-lp">
+      <LandingNav onHome={toHome} onBlog={openBlog} onSignIn={signInOrSetup} />
+      <SetupPage
+        url={url} onUrl={(v) => { setUrl(v); setCheck(null); }} check={check} busy={busy} error={error} copied={copied}
+        hasSaved={!!getScriptUrl()}
+        onConnect={connect} onSignIn={doSignIn} onCopyScript={copyScript}
+      />
+      <LandingFoot onBlog={openBlog} />
+    </div>
   );
 }
 

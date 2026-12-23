@@ -51,7 +51,6 @@ export function Landing({
   onSetup,
   onSignIn,
   onBlog,
-  onGuide,
 }: {
   /** This device has connected a sheet before, so signing in comes first. */
   returning: boolean;
@@ -60,7 +59,6 @@ export function Landing({
   onSetup: () => void;
   onSignIn: () => void;
   onBlog: () => void;
-  onGuide: () => void;
 }) {
   const page = useRef<HTMLDivElement>(null);
 
@@ -81,7 +79,7 @@ export function Landing({
 
   return (
     <div className="ip-lp" ref={page}>
-      <LandingNav onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })} onGuide={onGuide} onBlog={onBlog} onSignIn={onSignIn} />
+      <LandingNav onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })} onBlog={onBlog} onSignIn={onSignIn} />
 
       <header className="ip-lp-hero">
         <HeroCurve />
@@ -128,7 +126,7 @@ export function Landing({
         <div>
           <div className="ip-lp-kick">Questions</div>
           <h2 className="ip-lp-h2">Before you start.</h2>
-          <p>Including the places setup usually gets stuck. The <button type="button" className="ip-lp-link" onClick={onGuide}>Guide</button> has the rest.</p>
+          <p>Including the places setup usually gets stuck. The <button type="button" className="ip-lp-link" onClick={onBlog}>Blog</button> explains how it all works.</p>
         </div>
         <div className="ip-lp-qs">
           {FAQ.map(([q, a]) => (
@@ -145,7 +143,7 @@ export function Landing({
         <div className="ip-lp-ways"><Ways {...ways} large /></div>
       </section>
 
-      <LandingFoot onGuide={onGuide} onBlog={onBlog} />
+      <LandingFoot onBlog={onBlog} />
     </div>
   );
 }
@@ -166,19 +164,17 @@ function Section({ n, kick, title, text, also, children }: { n: number; kick: st
   );
 }
 
-/** The top bar, shared with the public Blog and Guide pages. */
-export function LandingNav({ onHome, onGuide, onBlog, onSignIn, active }: {
+/** The top bar, shared with the public Blog, Guide and setup pages. */
+export function LandingNav({ onHome, onBlog, onSignIn, active }: {
   onHome: () => void;
-  onGuide: () => void;
   onBlog: () => void;
   onSignIn: () => void;
-  active?: "blog" | "guide";
+  active?: "blog";
 }) {
   return (
     <nav className="ip-lp-nav">
       <button type="button" className="ip-lp-brand" onClick={onHome} aria-label="IronPulse, back to the top">IronPulse<i aria-hidden /></button>
       <div className="ip-lp-links">
-        <button type="button" className="ip-lp-hide-sm" aria-current={active === "guide" ? "page" : undefined} onClick={onGuide}>Guide</button>
         <button type="button" className="ip-lp-hide-sm" aria-current={active === "blog" ? "page" : undefined} onClick={onBlog}>Blog</button>
         <button type="button" onClick={onSignIn}>Sign in</button>
         <a className="ip-lp-gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="IronPulse on GitHub" title="IronPulse on GitHub"><Github aria-hidden /></a>
@@ -187,13 +183,12 @@ export function LandingNav({ onHome, onGuide, onBlog, onSignIn, active }: {
   );
 }
 
-/** The footer, shared with the public Blog and Guide pages. */
-export function LandingFoot({ onGuide, onBlog }: { onGuide: () => void; onBlog: () => void }) {
+/** The footer, shared with the public Blog, Guide and setup pages. */
+export function LandingFoot({ onBlog }: { onBlog: () => void }) {
   return (
     <footer className="ip-lp-foot">
       <span>IronPulse, a free gym coach by Welladino. Not medical advice: train within your limits.</span>
       <nav>
-        <button type="button" onClick={onGuide}>Guide</button>
         <button type="button" onClick={onBlog}>Blog</button>
         <a href="/privacy.html">Privacy</a>
         <a href="/terms.html">Terms</a>

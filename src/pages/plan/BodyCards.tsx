@@ -143,7 +143,7 @@ function BodyModal({ open, onClose, profile, onUpdate }: { open: boolean; onClos
 
       {tab === "build" && (
         <>
-          <p className="ip-modal-lede">Are these short, average or long for your height? Tap a ? to see how to check. You only need to do this once.</p>
+          <p className="ip-modal-lede">Are these short, average or long for your height? Tap ? to see how to check. You only need to do this once.</p>
           <LeverRow label="Thighs" tip={<Lines check="Squat to parallel side-on to a mirror, arms crossed on your chest." long="Your hips sit far behind your heels and your chest drops forward." average="Somewhere between." short="You stay upright easily." />} value={draft.thighs} onChange={set("thighs")} />
           <LeverRow label="Arms" tip={<Lines check="Stand tall, arms relaxed at your sides." long="Your fingertips reach below mid-thigh." average="About mid-thigh." short="Well above mid-thigh." />} value={draft.arms} onChange={set("arms")} />
           <LeverRow label="Torso" tip={<Lines check="Sit tall on a bench next to someone your height." long="You sit taller than them." average="About the same." short="You sit shorter." />} value={draft.torso} onChange={set("torso")} />

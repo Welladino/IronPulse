@@ -1,4 +1,4 @@
-/* Landing page (./Landing.tsx), and the top bar and footer it shares with the public Blog and Guide pages.
+/* Landing page (./Landing.tsx), and the top bar and footer it shares with the public Blog, Guide and setup pages.
  * Always shown in the Night colours (Welcome.tsx). Headlines use the device's own serif, so nothing is downloaded. */
 .ip-lp {
   --lp-serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
@@ -21,7 +21,7 @@
 .ip-lp-gh:hover { color: var(--ink); }
 .ip-lp-gh svg { width: 18px; height: 18px; }
 
-/* Public Guide page (Welcome view "guide"): the app's Guide under the top bar */
+/* Public Guide page (Welcome view "guide", opened from a glossary term in a blog post): the app's Guide under the top bar */
 .ip-lp-guide { --topbar-height: 76px; --topbar-height-mobile: 76px; width: min(1400px, 100% - 40px); margin: 0 auto; padding: 20px 0 24px; }
 
 /* Hero: the two ways in sit inside the headline, on its last line. */

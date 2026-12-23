@@ -2,7 +2,7 @@
 
 ## Guide (`pages/guide/TrainingGuideTab.tsx`)
 
-A small wiki: articles grouped by topic, plus a Glossary A–Z. It's in the app menu, and public in the landing page's top bar and footer (no sign-in needed). It's loaded only when opened, so it doesn't slow the first page load.
+A small wiki: articles grouped by topic, plus a Glossary A–Z. It's in the app menu. Before sign-in it opens only from a glossary term in a blog post (no sign-in needed); it's not in the landing page's top bar or footer. It's loaded only when opened, so it doesn't slow the first page load.
 
 ### Articles
 

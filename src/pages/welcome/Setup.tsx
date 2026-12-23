@@ -1,13 +1,14 @@
-/* The setup page: five steps, one at a time, across the whole screen. A stage bar under the top bar shows the steps
- * with ticks; below it, what to do, numbered, and beside that a drawing of the Google screen you'll be on, with the same numbers
- * on the things to click (./SetupVisuals.tsx). Phones stack the drawing above the text.
+/* The setup page, in the landing page's style and under its top bar (Welcome.tsx): a serif heading, then five steps,
+ * one at a time. The step row shows them as the landing's numbered squares (lit for the open step, ticked once done); below it, what to do,
+ * numbered, and beside that a drawing of the Google screen you'll be on, with the same numbers on the things to click
+ * (./SetupVisuals.tsx). Phones stack the drawing above the text.
  * The connect, sign-in and import logic stays in ./Welcome.tsx and comes in as props. Styles: ./Welcome.css */
 import { useState } from "react";
 import type React from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, ExternalLink, Link2, Loader2, LogIn } from "lucide-react";
 import { GEMINI_KEY_URL, TEMPLATE_SHEET_COPY_URL } from "../../app/config";
 import { BRIDGE_VERSION, PingReply } from "../../data/bridge";
-import { Button, Callout, IconButton, SegmentedControl, Tag, TextField } from "../../components/ui";
+import { Button, Callout, SegmentedControl, Tag, TextField } from "../../components/ui";
 import { ConnectVisual, DeployVisual, KeyVisual, SheetVisual, SignInVisual, UnverifiedVisual } from "./SetupVisuals";
 
 /** The tabs the IronPulse sheet keeps (apps-script/Code.gs). */
@@ -51,9 +52,8 @@ export function SetupPage(props: {
   onConnect: () => void;
   onSignIn: () => void;
   onCopyScript: () => void;
-  onBack: () => void;
 }) {
-  const { url, onUrl, check, busy, error, copied, hasSaved, onConnect, onSignIn, onCopyScript, onBack } = props;
+  const { url, onUrl, check, busy, error, copied, hasSaved, onConnect, onSignIn, onCopyScript } = props;
   const [at, setAt] = useState(0);
   const [ai, setAi] = useState<AiChoice>("gemini");
   const [seen, setSeen] = useState(0);
@@ -221,29 +221,24 @@ export function SetupPage(props: {
 
   return (
     <main className="ip-su">
-      {/* The top bar and the steps stay pinned while the page scrolls. */}
-      <div className="ip-su-head">
-        <header className="ip-su-top">
-          <IconButton icon={ArrowLeft} label="Back to home" onClick={onBack} />
-          <div className="ip-su-title">
-            <h1>Set up IronPulse</h1>
-            <span>About 10 minutes, once. Use a computer: Google's script editor is hard to use on a phone.</span>
-          </div>
-        </header>
+      <header className="ip-su-intro">
+        <div className="ip-lp-kick">Setup</div>
+        <h1>Set up <em>your own.</em></h1>
+        <p>About 10 minutes, once. Use a computer: Google's script editor is hard to use on a phone.</p>
+      </header>
 
-        <nav className="ip-su-stage" aria-label="Setup steps">
-          <ol>
-            {steps.map((s, i) => (
-              <li key={s.title} className={done(i) ? "is-done" : undefined}>
-                <button type="button" className={i === at ? "is-on" : done(i) ? "is-done" : undefined} aria-current={i === at ? "step" : undefined} onClick={() => go(i)}>
-                  <i aria-hidden>{done(i) && i !== at ? <Check /> : i + 1}</i>
-                  <span><b>{s.title}</b><small>{s.short}</small></span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </div>
+      <nav className="ip-su-stage" aria-label="Setup steps">
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.title}>
+              <button type="button" className={i === at ? "is-on" : done(i) ? "is-done" : undefined} aria-current={i === at ? "step" : undefined} onClick={() => go(i)}>
+                <i aria-hidden>{done(i) && i !== at ? <Check /> : String(i + 1).padStart(2, "0")}</i>
+                <span><b>{s.title}</b><small>{s.short}</small></span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
       <div className="ip-su-body">
         <section className="ip-su-step" aria-labelledby="ip-su-h">

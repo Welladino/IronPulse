@@ -31,3 +31,9 @@
 
 ## Follow-Ups
 - The section pieces are drawn by hand: if the app's labels change (recovery labels, phase names), update them.
+
+## Follow-up: Blog and setup in the same style, Guide out of the top bar (2026-12-23)
+- **Blog** (`BlogPage.tsx`, `styles/pages/blog.css`): serif heading "How IronPulse *works.*", a text filter with a lime underline, and one row per post (number square, kind and read time, serif title, summary) instead of gradient cards and the drawn sheet. Posts get serif headings and the same row list under "Keep reading". Both end with the landing's closing call and one **Try the demo** button. Figures are unchanged.
+- **Setup** (`Setup.tsx`, `Welcome.css`): now under the landing's top bar and footer, with a serif intro "Set up *your own.*". The five steps are the landing's numbered squares (open step lit lime, done steps ticked); the step text has no card, with a serif heading. The back button is gone: the wordmark goes home. Drawings unchanged.
+- **Guide removed from the landing page:** out of the top bar, the footer and the FAQ line (which now points to the Blog). The public Guide view stays, reached only from a glossary term in a blog post.
+- Checked: typecheck, `npm test` (321 pass), build. Not yet checked in a browser at 1440×900 and 390×844.
