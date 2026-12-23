@@ -37,3 +37,15 @@
 - **Setup** (`Setup.tsx`, `Welcome.css`): now under the landing's top bar and footer, with a serif intro "Set up *your own.*". The five steps are the landing's numbered squares (open step lit lime, done steps ticked); the step text has no card, with a serif heading. The back button is gone: the wordmark goes home. Drawings unchanged.
 - **Guide removed from the landing page:** out of the top bar, the footer and the FAQ line (which now points to the Blog). The public Guide view stays, reached only from a glossary term in a blog post.
 - Checked: typecheck, `npm test` (321 pass), build. Not yet checked in a browser at 1440×900 and 390×844.
+
+## Follow-up, 23 Dec: learning to train
+
+- **Why:** the landing page said what IronPulse does, but not the other half of the idea: that it explains every choice, so you learn how to train.
+- **Decision (user):** option A from the mockup `mockups/2026-12-23_landing-learn.html` (deleted once built, in git history). Keep the headline and add the learning to the line under it, rather than a new headline.
+- **Changes** (`src/pages/welcome/Landing.tsx`, `Landing.css`):
+  - The line under the headline adds "Every choice comes with a reason, so you learn how to train, not just what to do."
+  - A new first section, **Learn** ("Know why, not just what."). Its piece is a short "Why this exercise" card for External Rotation with Cable (three reasons), with the rotator cuff glossary entry open. The mockup's line "explanations come from rules we wrote, not the AI" was dropped at the user's request, and the card was cut to the size of the other pieces.
+  - **Train** is now "Run it set by set." Its piece shows a rest timer, since the reasons moved to Learn. **Coach** is now "Ask why, and it answers from your plan." The close adds "Finish knowing how you train."
+  - There are now eight numbered sections.
+- **Hero curve fix:** the dot curve read its colour once, on mount, and React runs a child's effects before its parent's, so it ran before Welcome switched the page to Night. With the app on Sun it drew near-black dots on the dark page. Welcome now sets Night in a layout effect (before paint and before the pages' effects), and `HeroCurve` reads `--ink` as it draws.
+- **Checks:** typecheck, build and tests. Not checked in a browser.

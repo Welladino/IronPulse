@@ -1,6 +1,6 @@
 /* Shown until the user signs in through their own IronPulse sheet: the landing page (./Landing.tsx),
  * then the one-time setup and sign-in (./Setup.tsx). Styles: ./Welcome.css */
-import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
+import { ReactNode, Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import scriptCode from "../../../apps-script/Code.gs?raw";
 import { PingReply, clearScriptFromUrl, getScriptUrl, normalizeScriptUrl, pingScript, setScriptUrl, signIn } from "../../data/bridge";
 import { Button, GuideNavProvider, GuideTarget, Modal, Spinner } from "../../components/ui";
@@ -38,7 +38,9 @@ export function Welcome({
   const [copied, setCopied] = useState(false);
 
   // The public pages are always in the Night colours. The app's own theme choice comes back after sign-in or the demo.
-  useEffect(() => {
+  // A layout effect, so Night is set before the first paint and before the pages' own effects read colours
+  // (the hero curve reads --ink).
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const before = root.getAttribute("data-theme");
     root.setAttribute("data-theme", "night");

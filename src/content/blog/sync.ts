@@ -6,10 +6,10 @@ const post: BlogPost = {
   order: 70,
   kind: "Behind the build",
   art: "sync",
-  title: "Two devices, one sheet: how sync works",
+  title: "Two devices, one sheet",
   summary: "Log on your phone at the gym, plan on your laptop at home. How IronPulse keeps a device and your sheet in step, decides what's new and what was deleted, and never loses a workout.",
   blocks: [
-    { type: "p", text: "IronPulse works from a copy of your data in the browser, so screens open instantly and a session keeps working when the gym's signal drops. Your sheet is the shared copy. Sync is the part that keeps the two in step, and it has one job above all others: **never lose a workout**." },
+    { type: "p", text: "IronPulse works from a copy of your data in the browser, so screens open instantly and a session keeps working when the gym's signal drops. Your sheet is the shared copy. Sync is the part that keeps the two in step, and it has one job above all others, to **never lose a workout**." },
 
     { type: "h", text: "When it syncs" },
     {
@@ -18,11 +18,11 @@ const post: BlogPost = {
       rows: [
         ["Right after you sign in", "Pick up anything another device saved."],
         ["8 seconds after a change", "Long enough to batch a few quick edits into one save."],
-        ["When you switch away with unsaved changes", "Phones often close a tab in the background; save before that happens."],
+        ["When you switch away with unsaved changes", "Phones often close a tab in the background, so save before that happens."],
         ["When you come back after 2 minutes or more", "Another device may have saved in the meantime."],
       ],
     },
-    { type: "p", text: "While a sync runs, a small **Syncing** badge with a spinner shows in the top bar. You can keep using the app: edits made meanwhile go out with the next sync." },
+    { type: "p", text: "While a sync runs, a small **Syncing** badge with a spinner shows in the top bar. You can keep using the app, and edits made meanwhile go out with the next sync." },
 
     { type: "h", text: "One sync, step by step" },
     {
@@ -41,8 +41,8 @@ const post: BlogPost = {
       caption: "A pull, a merge, and a push only if this device had changes.",
     },
 
-    { type: "h", text: "The hard part: new or deleted?" },
-    { type: "p", text: "Say your laptop has a workout your sheet doesn't. Did you just log it on the laptop, or did you delete it on your phone yesterday? Both look the same. The trick is a third copy: **what the sheet held at the last sync**. With it, every case has a clear answer." },
+    { type: "h", text: "The hard part, telling new from deleted" },
+    { type: "p", text: "Say your laptop has a workout your sheet doesn't. Did you just log it on the laptop, or did you delete it on your phone yesterday? Both look the same. The trick is a third copy, **what the sheet held at the last sync**. With it, every case has a clear answer." },
     {
       type: "table",
       head: ["The workout is…", "In the last sync?", "So…", "Result"],
@@ -54,11 +54,11 @@ const post: BlogPost = {
         ["On the sheet, not this device", "Yes", "You deleted it here", "**Stays deleted**"],
         ["On both", "—", "Edited here since the last sync?", "This device's copy if yes, the sheet's if no"],
       ],
-      caption: "Workouts are matched by id. Chat messages follow the same rules: clear the chat on one device and it clears everywhere.",
+      caption: "Workouts are matched by id. Chat messages follow the same rules, so clearing the chat on one device clears it everywhere.",
     },
 
     { type: "h", text: "Plan and settings" },
-    { type: "p", text: "Your plan and settings are one piece rather than a list, so the rule is simpler: **if this device has unsaved changes, its version wins; otherwise the sheet's does.** Edit the plan on your laptop, and your phone picks it up the next time it syncs." },
+    { type: "p", text: "Your plan and settings are one piece rather than a list, so the rule is simpler. **If this device has unsaved changes, its version wins. Otherwise the sheet's does.** Edit the plan on your laptop, and your phone picks it up the next time it syncs." },
 
     { type: "h", text: "Rules that keep you safe" },
     {
@@ -78,15 +78,15 @@ const post: BlogPost = {
       type: "table",
       head: ["What", "Where", "How long"],
       rows: [
-        ["All profiles: plan, workouts, chat, settings, watch summary", "Local storage", "Until you clear it or sign out and clear"],
+        ["All profiles, with plan, workouts, chat, settings and watch summary", "Local storage", "Until you clear it or sign out and clear"],
         ["What the sheet held at the last sync", "Local storage", "Replaced on every sync"],
         ["Your script's address", "Local storage", "So you don't paste it again"],
-        ["Your sign-in pass", "Session storage", "This tab only; gone when it closes"],
+        ["Your sign-in pass", "Session storage", "This tab only, gone when it closes"],
         ["The exercise library", "Local storage", "Refreshed now and then"],
         ["Sun or Night", "Local storage", "Read before the page paints, so it doesn't flash"],
       ],
     },
-    { type: "p", text: "Settings also has two files. Your **training file** is one CSV with your profile, plan, routine and every logged set: open it in a spreadsheet or talk it through with your own AI, then import the changes, and IronPulse shows what will change first. A **device backup** keeps everything on this device, Apple Watch data and chat included." },
+    { type: "p", text: "Settings also has two files. Your **training file** is one CSV with your profile, plan, routine and every logged set. Open it in a spreadsheet or talk it through with your own AI, then import the changes, and IronPulse shows what will change first. A **device backup** keeps everything on this device, Apple Watch data and chat included." },
   ],
 };
 

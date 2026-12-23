@@ -22,7 +22,7 @@ const post: BlogPost = {
     { type: "callout", tone: "info", title: "What does it cost?", text: "Limits and prices are set by Google and OpenRouter and change from time to time, so check their sites for the current ones. IronPulse itself is free and never sees your bill." },
 
     { type: "h", text: "Where the key is kept" },
-    { type: "p", text: "During setup you paste the key into your script's **Script Properties**: a small settings list that belongs to the script, separate from the sheet's tabs. It's never typed into the website, never stored in your browser, and never written to a cell." },
+    { type: "p", text: "During setup you paste the key into your script's **Script Properties**, a small settings list that belongs to the script, separate from the sheet's tabs. It's never typed into the website, never stored in your browser, and never written to a cell." },
     {
       type: "table",
       head: ["Script property", "Needed?", "What it does"],
@@ -38,10 +38,10 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "Using both" },
-    { type: "p", text: "You only need one key. Google's free tier is limited, though, and when Google is busy a big request like building your 12 weeks can be refused. So you can set both. With both keys set, pick the one to use in **Settings → AI provider**; a provider without a key is greyed out. If you never pick, the script uses OpenRouter. Add `OPENROUTER_MODEL` to choose an OpenRouter model, or leave it out for Gemini 3.8 Flash. Either key is kept the same way: in the script, never in the browser. Picking a provider needs the latest script: copy it again and redeploy." },
+    { type: "p", text: "You only need one key. Google's free tier is limited, though, and when Google is busy a big request like building your 12 weeks can be refused. So you can set both. With both keys set, pick the one to use in **Settings → AI provider**. A provider without a key is greyed out. If you never pick, the script uses OpenRouter. Add `OPENROUTER_MODEL` to choose an OpenRouter model, or leave it out for Gemini 3.8 Flash. Either key is kept the same way, in the script and never in the browser. Picking a provider needs the latest script, so copy it again and redeploy." },
 
     { type: "h", text: "The path of one request" },
-    { type: "p", text: "Here's what happens when you ask the coach a question. The browser never talks to the AI directly; in fact the website's security policy doesn't even allow it to." },
+    { type: "p", text: "Here's what happens when you ask the coach a question. The browser never talks to the AI directly. In fact the website's security policy doesn't even allow it to." },
     {
       type: "lanes",
       lanes: ["Your browser", "Your script", "The AI"],
@@ -56,7 +56,7 @@ const post: BlogPost = {
         { lane: 1, text: "Masks the key in any error, flags a cut-off reply" },
         { lane: 0, text: "Shows the reply as text", note: "Never as HTML, so a reply can't run code on the page", tone: "ok" },
       ],
-      caption: "Every AI feature takes this path. The prompts live in the website; the script only adds the key and the guards.",
+      caption: "Every AI feature takes this path. The prompts live in the website, and the script only adds the key and the guards.",
     },
 
     { type: "h", text: "The guards around your key" },
@@ -67,7 +67,7 @@ const post: BlogPost = {
         ["Only signed-in requests reach the AI", "Someone who finds your script's address can't spend your quota."],
         ["60 AI requests an hour", "A runaway tab or a bug can't burn through your free tier. Change it with `AI_PER_HOUR`."],
         ["Requests over 400,000 characters refused", "Stops oversized requests before they cost anything."],
-        ["Key sent in a header, not the URL", "Addresses end up in logs; headers don't."],
+        ["Key sent in a header, not the URL", "Addresses end up in logs, but headers don't."],
         ["Key masked in error messages", "If the AI provider complains, the message that reaches your browser never contains the key."],
         ["Model name checked", "A model name can't be used to send your key somewhere else."],
         ["Room for big answers (100,000 tokens)", "A whole plan fits, so you aren't charged for half an answer that gets thrown away."],
@@ -81,7 +81,7 @@ const post: BlogPost = {
     ] },
 
     { type: "h", text: "Checking your key is set" },
-    { type: "p", text: "When you connect your script, IronPulse asks it a simple question (a \"ping\"): are you an IronPulse script, which version, and which keys are set? Each answer is yes or no, with the model name. The script never sends the key itself, even to you." },
+    { type: "p", text: "When you connect your script, IronPulse asks it a simple question (a \"ping\"). Are you an IronPulse script, which version, and which keys are set? Each answer is yes or no, with the model name. The script never sends the key itself, even to you." },
 
     { type: "h", text: "If your key ever leaks" },
     {

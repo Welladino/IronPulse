@@ -39,7 +39,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const history = profile.workoutHistory;
   const activePhase = getPhaseForWeek(profile.quarterPlan, profile.quarterPlan.currentWeek);
 
-  // KPIs
+  // KPIs. Volume is weight × reps over every set, so it runs into the thousands: tonnes (or thousands of lb) read better.
   const stats = useMemo(() => {
     const now = Date.now();
     const sevenDaysMs = 7 * 86400000;
@@ -48,6 +48,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     ).length;
 
     const totalVolume = history.reduce((acc, w) => acc + (w.totalVolume || 0), 0);
+    const weekVolume = history.filter((w) => now - new Date(w.date).getTime() <= sevenDaysMs).reduce((acc, w) => acc + (w.totalVolume || 0), 0);
 
     // Compute streak (consecutive days/sessions with <= 4 days gap from most recent)
     let streak = 0;
@@ -75,7 +76,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       flared: history.filter((w) => w.jointComfort === "Flared Up").length,
     };
 
-    return { workoutsThisWeek, totalVolume, streak, comfortCounts };
+    return { workoutsThisWeek, totalVolume, weekVolume, streak, comfortCounts };
   }, [history]);
 
 
@@ -93,7 +94,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           />
         </InfoSection>
         <InfoSection label="What this page is for">
-          <p>How your training is going: sessions this week, total volume, your streak, how many sessions were pain-free, and a year of training days. Darker days had more sets.</p>
+          <p>How your training is going: sessions and volume in the last 7 days (volume is weight times reps over every set, in tonnes), your streak, how many sessions were pain-free, and a year of training days. Darker days had more sets.</p>
           <p>Trends shows volume and strength. Open History to review or edit workouts, Test days to compare results, or Watch to manage Apple Watch data.</p>
         </InfoSection>
         {history.length === 0 && (
@@ -110,7 +111,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {!view && <>
         <Tiles>
           <StatTile label="Sessions · 7 days" value={stats.workoutsThisWeek} note={`${history.length} logged in total`} />
-          <StatTile label="Total volume" value={stats.totalVolume.toLocaleString()} unit={profile.unit} note="All workouts" />
+          <StatTile label="Volume · 7 days" value={bigWeight(stats.weekVolume, profile.unit).value} unit={bigWeight(stats.weekVolume, profile.unit).unit} note={`${bigWeight(stats.totalVolume, profile.unit).text} in all workouts`} />
           <StatTile label="Active streak" value={stats.streak} unit={stats.streak === 1 ? "session" : "sessions"} note="Up to 4 days apart" />
           <StatTile
             label="Pain-free sessions"
@@ -139,3 +140,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     </div>
   );
 };
+
+/** A large weight, readably: 15,171 kg → 15.2 t; 33,450 lb → 33.5k lb; under 1,000 as it is. */
+function bigWeight(n: number, unit: string): { value: string; unit: string; text: string } {
+  if (n < 1000) return { value: Math.round(n).toLocaleString(), unit, text: `${Math.round(n).toLocaleString()} ${unit}` };
+  const k = (n / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  return unit === "kg" ? { value: k, unit: "t", text: `${k} t` } : { value: `${k}k`, unit, text: `${k}k ${unit}` };
+}

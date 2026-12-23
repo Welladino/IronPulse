@@ -72,7 +72,7 @@ Each week starts on the start date's weekday: a plan starting on a Friday runs F
 
 Saving this step (**Save calendar** or **Finish plan**) opens the Workout page (`onPlanSet` from `App.tsx`). The day pop-up shows each movement's picture (`ExerciseThumb`).
 
-**Start a new 12 weeks** (next to Start week) runs `restartQuarter()` in `planning/weeks.ts`: week 1 starts this Monday, `currentWeek` goes to 1, and the old round's one-week moves and own-week routines are cleared. It sets `quarterPlan.startedAt`, and `doneInWeek()` only counts workouts on or after it, so last round's week 1 doesn't show as done. The routine, tracks, phases and history stay. A toast offers Undo.
+**Start a new 12 weeks** (next to Start week) runs `restartQuarter()` in `planning/weeks.ts`: week 1 starts this week, on the old start date's weekday (the latest one on or before today), `currentWeek` goes to 1, and the old round's one-week moves and own-week routines are cleared. It sets `quarterPlan.startedAt`, and `doneInWeek()` only counts workouts on or after it, so last round's week 1 doesn't show as done. The routine, tracks, phases and history stay. A toast offers Undo.
 
 With test days on, the test day is a numbered session like any other (e.g. "D2 Test"), shown in lime, and its week is marked lime in the left column (`testWeeks` in `planning/testDays.ts`).
 

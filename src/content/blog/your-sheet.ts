@@ -11,21 +11,21 @@ const post: BlogPost = {
   title: "Your training lives in a Google Sheet you own",
   summary: "No IronPulse database and no IronPulse account. Here's what the website does, what your sheet holds, tab by tab, and why only you can sign in.",
   blocks: [
-    { type: "p", text: "Most fitness apps keep your workouts on their own servers. If the company shuts down, changes its prices or has a data breach, your history goes with it. IronPulse works the other way round: **there is no IronPulse server and no shared database.** Your data lives in a Google Sheet in your own Drive, and the website is only the screen you look at it through." },
+    { type: "p", text: "Most fitness apps keep your workouts on their own servers. If the company shuts down, changes its prices or has a data breach, your history goes with it. IronPulse works the other way round. **There is no IronPulse server and no shared database.** Your data lives in a Google Sheet in your own Drive, and the website is only the screen you look at it through." },
 
     { type: "h", text: "Three parts, and only one holds your data" },
     { type: "p", text: "When you use IronPulse, three things are involved. Only the middle one is a place your data is kept, and it's yours." },
     {
       type: "flow",
       nodes: [
-        { title: "This website", body: "Draws every screen, builds your plan, runs your session. Static files from Cloudflare; stores nothing on a server.", tone: "app" },
+        { title: "This website", body: "Draws every screen, builds your plan, runs your session. Static files from Cloudflare, with nothing stored on a server.", tone: "app" },
         { title: "Your Google Sheet + script", body: "Holds your profiles, plan, every set and your coach chat. Its script holds your AI key.", tone: "mine" },
         { title: "The AI", body: "Google AI Studio or OpenRouter. Only your script calls it, with your own key, when you ask for something.", tone: "ext" },
       ],
       arrows: ["Saves & loads", "AI requests"],
       caption: "The website talks to your sheet through a small script that comes with your copy of the sheet. Nothing in between keeps a copy.",
     },
-    { type: "p", text: "The script is a thin bridge. It only does the jobs that need your sheet or a secret: checking that it's really you, saving and loading your data, and calling the AI with your key. Everything else, from drawing charts to checking an AI answer, happens in your browser." },
+    { type: "p", text: "The script is a thin bridge. It only does the jobs that need your sheet or a secret, which are checking that it's really you, saving and loading your data, and calling the AI with your key. Everything else, from drawing charts to checking an AI answer, happens in your browser." },
 
     { type: "h", text: "Where each piece of data lives" },
     {
@@ -41,7 +41,7 @@ const post: BlogPost = {
     },
 
     { type: "h", text: "What your sheet looks like" },
-    { type: "p", text: "Open your IronPulse sheet and you'll find seven tabs. The left-hand columns are written for people: dates, names, numbers you can sort, filter and chart. Every workout is one row." },
+    { type: "p", text: "Open your IronPulse sheet and you'll find seven tabs. The left-hand columns are written for people, with dates, names and numbers you can sort, filter and chart. Every workout is one row." },
     {
       type: "sheet",
       tab: "Workouts",
@@ -54,7 +54,7 @@ const post: BlogPost = {
         ["2026-12-04", "Alex", "Legs", 6, 50, 8875, "kg", 4, 16, "Pain-Free", "FALSE"],
       ],
       hidden: ["Updated", "workoutId", "profileId", "json"],
-      caption: "The **Workouts** tab. The striped strip stands for the hidden columns the app reads back: an id and the full workout as data.",
+      caption: "The **Workouts** tab. The striped strip stands for the hidden columns the app reads back, an id and the full workout as data.",
     },
     { type: "p", text: "Each set gets its own row too, in the **Sets** tab, so you can chart a single lift over time without the app." },
     {
@@ -68,7 +68,7 @@ const post: BlogPost = {
         ["2026-12-07", "Alex", "Push A", 7, 2, "Incline Dumbbell Press", "Main", 1, 26, "kg", 10, "", 7, "TRUE"],
         ["2026-12-07", "Alex", "Push A", 7, 6, "Plank", "Core", 1, 0, "kg", 0, 45, 6, "TRUE"],
       ],
-      caption: "The **Sets** tab: one row per set, with weight, reps (or seconds for timed exercises) and RPE (how hard it felt, out of 10). The Seconds column comes with the latest script.",
+      caption: "The **Sets** tab has one row per set, with weight, reps (or seconds for timed exercises) and RPE (how hard it felt, out of 10). The Seconds column comes with the latest script.",
     },
     {
       type: "table",
@@ -78,12 +78,12 @@ const post: BlogPost = {
         ["Workouts", "logged session", "The session summary above. The app reads the hidden columns."],
         ["Chat", "coach message", "Your conversation with the AI coach."],
         ["Sets", "set", "A readable copy of every set, rebuilt on each save."],
-        ["Routine", "planned exercise", "Your 12-week plan: phase, day, exercise, sets, reps, rest."],
+        ["Routine", "planned exercise", "Your 12-week plan, with phase, day, exercise, sets, reps and rest."],
         ["Injuries", "injury", "Where, how bad, what to avoid, and your own description."],
         ["Access", "sign-in or refused request", "Who connected, and when. The newest 500."],
       ],
     },
-    { type: "callout", tone: "info", title: "Make changes in the app, not the sheet", text: "The readable tabs are rewritten each time the app saves, so an edit typed straight into a cell is replaced. Read, sort, filter and chart as much as you like; change things in IronPulse." },
+    { type: "callout", tone: "info", title: "Make changes in the app, not the sheet", text: "The readable tabs are rewritten each time the app saves, so an edit typed straight into a cell is replaced. Read, sort, filter and chart as much as you like, but change things in IronPulse." },
 
     { type: "h", text: "Nothing is hard-deleted" },
     { type: "p", text: "When you delete a workout or a chat message in the app, its row stays in the sheet with **Deleted** ticked. That's how a second device learns it was deleted rather than thinking it's missing, and it means a slip of the thumb is never the end of your history. Cells are also stored as plain text, so nothing you type in the app can turn into a spreadsheet formula." },
@@ -104,7 +104,7 @@ const post: BlogPost = {
       ],
       caption: "The **Access** tab, newest first. Refused requests are logged too, at most 60 an hour so the sheet can't be flooded.",
     },
-    { type: "p", text: "The technical side of sign-in is in [A gym app with no server](post:no-server). The short version: Google confirms who you are, your script signs a pass that lasts up to 12 hours, and the website keeps that pass only in the open tab." },
+    { type: "p", text: "The technical side of sign-in is in [A gym app with no server](post:no-server). In short, Google confirms who you are, your script signs a pass that lasts up to 12 hours, and the website keeps that pass only in the open tab." },
 
     { type: "h", text: "What never goes in your sheet" },
     {

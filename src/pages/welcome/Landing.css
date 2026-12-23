@@ -87,6 +87,16 @@
 .ip-lp-set.is-done i { background: var(--volt); border-color: var(--volt); }
 .ip-lp-why { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
 .ip-lp-why b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+/* The Learn piece: a "Why this exercise" card. */
+.ip-lp-ph.is-tight { margin-bottom: 2px; }
+.ip-lp-rx { margin-bottom: 12px; font-size: 13px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.ip-lp-reasons { display: grid; gap: 9px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.ip-lp-reasons li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.ip-lp-reasons li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--volt); }
+.ip-lp-reasons b { color: var(--ink); font-weight: 600; }
+.ip-lp-term { color: var(--ink); text-decoration: underline dotted var(--volt); text-underline-offset: 3px; }
+.ip-lp-timer { display: flex; justify-content: space-between; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-size: 13px; color: var(--ink-muted); }
+.ip-lp-timer b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ip-lp-mus { display: grid; gap: 8px; }
 .ip-lp-mus div { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .ip-lp-tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
@@ -136,6 +146,8 @@
 /* Close and footer */
 .ip-lp-close { padding: clamp(110px, 20vh, 220px) var(--lp-pad); border-top: 1px solid var(--line); text-align: center; }
 .ip-lp-close .ip-lp-h2 { margin: 0 auto 40px; max-width: 12ch; font-size: clamp(40px, 6vw, 84px); line-height: 1; letter-spacing: -.035em; }
+.ip-lp-close .ip-lp-h2:has(+ .ip-lp-close-sub) { margin-bottom: 14px; }
+.ip-lp-close-sub { margin: 0 0 40px; color: var(--ink-muted); font-family: var(--lp-serif); font-style: italic; font-size: clamp(18px, 1.8vw, 22px); }
 .ip-lp-ways { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
 .ip-lp-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 26px var(--lp-pad) 36px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-faint); }
 .ip-lp-foot nav { display: flex; flex-wrap: wrap; gap: 22px; }

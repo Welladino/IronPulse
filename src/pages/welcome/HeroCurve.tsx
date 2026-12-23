@@ -14,7 +14,6 @@ export function HeroCurve() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ink = getComputedStyle(canvas).getPropertyValue("--ink").trim() || "#f2f4f0";
 
     let W = 0, H = 0;
     const size = () => {
@@ -45,7 +44,8 @@ export function HeroCurve() {
       const phase = Math.PI / 2 + t * 0.04;
 
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = ink;
+      // Read each frame, so the dots follow the page's colours even if the theme is set after this mounts.
+      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue("--ink").trim() || "#f2f4f0";
       for (let i = 0; i < DOTS; i++) {
         const a = (2 * Math.PI * i) / DOTS;
         const x = Math.sin(3 * a + phase) * 0.95, y = Math.sin(4 * a) * 0.8;

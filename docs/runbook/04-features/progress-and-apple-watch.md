@@ -2,7 +2,7 @@
 
 ## Progress page (`DashboardTab.tsx`, sections in `pages/progress/`)
 
-- **Overview:** stat tiles (sessions this week, total volume, active streak, the share of pain-free sessions), the training days graph and one tile per section.
+- **Overview:** stat tiles (sessions and volume in the last 7 days, with all-time volume under it in tonnes or thousands of lb, active streak, the share of pain-free sessions), the training days graph and one tile per section.
 - **Training days** (`pages/progress/ActivityGraph.tsx`): the last 53 weeks, one column per week, Monday on top, shaded green by completed sets that day (under 10, 10–19, 20 or more). The line under the title counts days trained in the current calendar year, and how many weeks had training (`yearToDate`). It scrolls sideways on phones and starts at today; tapping a day shows what was done.
 - **Test days** (`pages/progress/TestDaysCard.tsx`): test days have different tests, so each test is compared with its own earlier result (`testHistory`): the first time or the time before, picked at the top. Two columns at most, so a year of test days doesn't clutter it. For each area, how many tests got better, stayed the same or didn't; new bests for strength and fitness; and a table of every test done, with dates. Body weight is shown but not judged.
 - **Trends** (`pages/progress/TrendsSection.tsx`): weekly volume by muscle group, and strength over time for a chosen exercise (Recharts).

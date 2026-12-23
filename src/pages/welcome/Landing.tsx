@@ -1,7 +1,7 @@
-/* The landing page: a plain hero whose headline ends with the two ways in (a turning dot curve behind it, ./HeroCurve.tsx), seven numbered sections that light up as
- * you scroll (each with a small drawn piece of the app), the FAQ, and a closing call. Always in the Night colours
- * (Welcome.tsx sets them while the public pages are open). Mockup:
- * docs/planning/research/mockups/2026-12-23_landing-minimal.html. Styles: ./Landing.css */
+/* The landing page: a plain hero whose headline ends with the two ways in (a turning dot curve behind it, ./HeroCurve.tsx), eight numbered sections that light up as
+ * you scroll (each with a small drawn piece of the app), the FAQ, and a closing call. The first section, Learn, says
+ * the other half of the idea: IronPulse explains every choice, so you learn how to train. Always in the Night colours
+ * (Welcome.tsx sets them while the public pages are open). Styles: ./Landing.css */
 import React, { useEffect, useRef } from "react";
 import { Github } from "lucide-react";
 import { Callout } from "../../components/ui";
@@ -13,13 +13,13 @@ const REPO_URL = "https://github.com/Welladino/IronPulse";
 
 /** Questions people ask, setup snags first. */
 const FAQ: [string, React.ReactNode][] = [
-  ["Is it really free?", <>Yes. The app is free, the sheet lives in your own Google Drive, and you bring your own AI key: a Google AI Studio key on a project without billing is free and can't cost you money. OpenRouter works too if you'd rather use credits.</>],
-  ["Can I use it on my phone?", <>Yes, the app works in your phone's browser. Do the setup on a computer, though: Google's script editor is hard to use on a small screen.</>],
+  ["Is it really free?", <>Yes. The app is free, the sheet lives in your own Google Drive, and you bring your own AI key. A Google AI Studio key on a project without billing is free and can't cost you money. OpenRouter works too if you'd rather use credits.</>],
+  ["Can I use it on my phone?", <>Yes, the app works in your phone's browser. Do the setup on a computer, though, because Google's script editor is hard to use on a small screen.</>],
   ["Google says the app isn't verified", <>That's your own script, not someone else's app. Choose <b>Advanced</b>, then <b>Go to IronPulse</b>, then <b>Allow</b>. Google shows this for every personal script.</>],
   ["Sign-in says the sheet is set up for another account", <>Your browser is signed in to more than one Google account, and Google picked the wrong one. Open a private window (or a browser profile) signed in to <b>only</b> the account that owns the sheet, and sign in there.</>],
   ["Is \"Who has access: Anyone\" safe?", <>Yes. It only lets the IronPulse website reach your script. Every request still needs your sign-in, and the script only lets in the account that owns the sheet. Each sign-in is listed on the sheet's <b>Access</b> tab.</>],
-  ["Can I use OpenRouter instead of Google AI Studio?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script: copy it again from the setup page if yours is older.</>],
-  ["The AI says there's no AI key", <>Check the script property is named exactly <code>GEMINI_API_KEY</code> (or <code>OPENROUTER_API_KEY</code>), with no spaces, and the key is pasted in full. Press <b>Check</b> on the setup page again: it says whether the key is found.</>],
+  ["Can I use OpenRouter instead of Google AI Studio?", <>Yes. Add <code>OPENROUTER_API_KEY</code> to your script properties, and optionally <code>OPENROUTER_MODEL</code> (it defaults to <code>google/gemini-3.8-flash</code>). When it's set, the script uses OpenRouter instead of Google. With both keys set, pick which one to use in Settings → AI provider. You'll need the latest script, so copy it again from the setup page if yours is older.</>],
+  ["The AI says there's no AI key", <>Check the script property is named exactly <code>GEMINI_API_KEY</code> (or <code>OPENROUTER_API_KEY</code>), with no spaces, and the key is pasted in full. Press <b>Check</b> on the setup page again to see whether the key is found.</>],
   ["I can't find the Web app URL", <>In the script editor, choose <b>Deploy → Manage deployments</b>. The URL ends in <code>/exec</code>. Copy that whole line.</>],
   ["I changed or updated the script", <>Choose <b>Deploy → Manage deployments</b>, edit the web app, set the version to <b>New version</b> and deploy. The URL stays the same, so there's nothing to change in IronPulse.</>],
 ];
@@ -88,36 +88,40 @@ export function Landing({
             A coach for <em>every</em> kind of training.{" "}
             <span className="ip-lp-inways"><Ways {...ways} /></span>
           </h1>
-          <p className="ip-lp-lede">Lifting, cardio, mobility and stretching, planned together and run with you set by set. Free, and saved to a sheet only you own.</p>
+          <p className="ip-lp-lede">Lifting, cardio, mobility and stretching, planned together and run with you set by set. Every choice comes with a reason, so you learn how to train, not just what to do. Free, and saved to a sheet only you own.</p>
           {sessionEnded && <div className="ip-lp-banner"><Callout tone="caution">Your session ended after 12 hours. Sign in again to carry on.</Callout></div>}
         </div>
       </header>
 
-      <Section n={1} kick="Tracks" title="One week, everything in it." also={["Mobility every morning", "Zone 2 on rest days", "Stretching after lifting"]}
-        text="Pick the tracks you want: strength, cardio, mobility, stretching, and a warm-up built for each day's lifts. Choose their days and IronPulse fits them around each other.">
+      <Section n={1} kick="Learn" title="Know why, not just what." also={["Why this exercise, and why these numbers", "A glossary built into every page", "Form checks with your own AI"]}
+        text="The AI builds your plan, and IronPulse explains every part of it. You see why each exercise is there, which muscles it works, by name, and why those sets, reps and rest. Ask the coach about anything in your plan, and tap any gym word to learn it.">
+        <LearnPiece />
+      </Section>
+      <Section n={2} kick="Tracks" title="One week, everything in it." also={["Mobility every morning", "Zone 2 on rest days", "Stretching after lifting"]}
+        text="Pick the tracks you want, from strength, cardio, mobility and stretching to a warm-up built for each day's lifts. Choose their days and IronPulse fits them around each other.">
         <WeekPiece />
       </Section>
-      <Section n={2} kick="Plan" title="Twelve weeks that build, peak and ease off." also={["8 goals, from strength to rehab", "Full gym or just bands", "Rehab moves for sore joints"]}
+      <Section n={3} kick="Plan" title="Twelve weeks that build, peak and ease off." also={["8 goals, from strength to rehab", "Full gym or just bands", "Rehab moves for sore joints"]}
         text="Tell it your goal, your gear, your level and anything that hurts. Each phase changes your sets and reps, then two lighter weeks let you recover before the next block.">
         <PlanPiece />
       </Section>
-      <Section n={3} kick="Train" title="Every set comes with a reason." also={["Swap a lift when the gym's busy", "Form demos and form checks", "Tap any gym word to learn it"]}
-        text="Open today's session and it walks you through it, with a target for every set and a timer for every rest. Wondering why it's there? It tells you.">
+      <Section n={4} kick="Train" title="Run it set by set." also={["Swap a lift when the gym's busy", "Form demos", "Move a day you can't make"]}
+        text="Open today's session and it walks you through it, with a target for every set and a timer for every rest. Every movement has its reasons one tap away.">
         <SetPiece />
       </Section>
-      <Section n={4} kick="Recover" title="Know when to push, and when to wait."
+      <Section n={5} kick="Recover" title="Know when to push, and when to wait."
         text="Before each session it shows how rested the muscles you're about to train are. Add your Apple Watch data for sleep, resting heart rate and HRV. It's read on your phone and never leaves it.">
         <ReadyPiece />
       </Section>
-      <Section n={5} kick="Progress" title="Test days show what changed." also={["Strength and fitness tests", "Weigh-ins and measurements", "Sets per muscle each week"]}
+      <Section n={6} kick="Progress" title="Test days show what changed." also={["Strength and fitness tests", "Weigh-ins and measurements", "Sets per muscle each week"]}
         text="Your lifts and volume, week by week. Add test days to your plan, and each one is compared with your first, so you can see how far you've come.">
         <ProgressPiece />
       </Section>
-      <Section n={6} kick="Coach" title="Ask, and it knows your plan."
-        text="A coach that answers from your own plan, sets and injuries. It runs on your own Gemini or OpenRouter key.">
+      <Section n={7} kick="Coach" title="Ask why, and it answers from your plan."
+        text="Ask about any exercise, number or sore joint. The coach answers from your own plan, sets and injuries, in plain words. It runs on your own Gemini or OpenRouter key.">
         <CoachPiece />
       </Section>
-      <Section n={7} kick="Yours" title="Kept in your sheet, not ours."
+      <Section n={8} kick="Yours" title="Kept in your sheet, not ours."
         text="Everything you log goes to a Google Sheet in your own account. There's no IronPulse server and no account with us. Your AI key stays in your sheet's script.">
         <SheetPiece />
       </Section>
@@ -140,6 +144,7 @@ export function Landing({
 
       <section className="ip-lp-close">
         <h2 className="ip-lp-h2">Start your twelve weeks.</h2>
+        <p className="ip-lp-close-sub">Finish knowing how you train.</p>
         <div className="ip-lp-ways"><Ways {...ways} large /></div>
       </section>
 
@@ -187,7 +192,7 @@ export function LandingNav({ onHome, onBlog, onSignIn, active }: {
 export function LandingFoot({ onBlog }: { onBlog: () => void }) {
   return (
     <footer className="ip-lp-foot">
-      <span>IronPulse, a free gym coach by Welladino. Not medical advice: train within your limits.</span>
+      <span>IronPulse, a free gym coach by Welladino. Not medical advice, so train within your limits.</span>
       <nav>
         <button type="button" onClick={onBlog}>Blog</button>
         <a href="/privacy.html">Privacy</a>
@@ -243,6 +248,23 @@ function PlanPiece() {
   );
 }
 
+/** A "Why this exercise" card as the app shows it (planning/rationale.ts), with the glossary entry for a term opened. */
+function LearnPiece() {
+  return (
+    <div className="ip-lp-panel">
+      <div className="ip-lp-eye">Why this exercise</div>
+      <div className="ip-lp-ph is-tight">External Rotation with Cable</div>
+      <div className="ip-lp-rx">2 × 12 · 30 s rest · after the pressing</div>
+      <ul className="ip-lp-reasons">
+        <li>Works your <span className="ip-lp-term">rotator cuff</span>, mainly the <b>infraspinatus and teres minor</b>.</li>
+        <li><b>Light and slow:</b> small stabilising muscles respond to control.</li>
+        <li><b>To progress:</b> more reps first, then a little more weight.</li>
+      </ul>
+      <div className="ip-lp-why"><b>Rotator cuff</b>Four small muscles that keep the ball of your upper arm centred while bigger muscles press and pull.</div>
+    </div>
+  );
+}
+
 function SetPiece() {
   return (
     <div className="ip-lp-panel">
@@ -251,7 +273,7 @@ function SetPiece() {
       {[true, true, false].map((done, i) => (
         <div key={i} className={done ? "ip-lp-set is-done" : "ip-lp-set"}><span>{i + 1}</span><span>62.5 kg</span><span>8 reps</span><i /></div>
       ))}
-      <div className="ip-lp-why"><b>Why</b>First lift of the day, while you're fresh. 8 reps in the Build phase, 2.5 kg up on last week.</div>
+      <div className="ip-lp-timer">Rest <b>1:42</b></div>
     </div>
   );
 }
@@ -288,8 +310,8 @@ function ProgressPiece() {
 function CoachPiece() {
   return (
     <div className="ip-lp-panel ip-lp-chat">
-      <div className="ip-lp-q is-me">Shoulder's tight on bench. Skip it?</div>
-      <div className="ip-lp-q">Keep it, but switch to a neutral-grip dumbbell press this week at 7 out of 10 effort. Add band pull-aparts to your warm-up.</div>
+      <div className="ip-lp-q is-me">Why do I have face pulls after rows?</div>
+      <div className="ip-lp-q">They train your rear shoulders and the rotator cuff muscles that turn your arm outward. After a week of pressing, they keep your shoulders balanced. Keep them light: 15 reps with a few in the tank.</div>
     </div>
   );
 }
