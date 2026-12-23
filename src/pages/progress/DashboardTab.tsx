@@ -39,7 +39,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const history = profile.workoutHistory;
   const activePhase = getPhaseForWeek(profile.quarterPlan, profile.quarterPlan.currentWeek);
 
-  // KPIs. Volume is weight × reps over every set, so it runs into the thousands: tonnes (or thousands of lb) read better.
+  // KPIs. The week is counted in sets done, the way the plan counts it (weekly sets). Volume (weight × reps over every
+  // set) runs into the thousands, so it's only a note, in tonnes (or thousands of lb).
   const stats = useMemo(() => {
     const now = Date.now();
     const sevenDaysMs = 7 * 86400000;
@@ -47,8 +48,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       (w) => now - new Date(w.date).getTime() <= sevenDaysMs
     ).length;
 
-    const totalVolume = history.reduce((acc, w) => acc + (w.totalVolume || 0), 0);
-    const weekVolume = history.filter((w) => now - new Date(w.date).getTime() <= sevenDaysMs).reduce((acc, w) => acc + (w.totalVolume || 0), 0);
+    const thisWeek = history.filter((w) => now - new Date(w.date).getTime() <= sevenDaysMs);
+    const weekSets = thisWeek.reduce((acc, w) => acc + w.exercises.reduce((n, e) => n + e.sets.filter((x) => x.completed).length, 0), 0);
+    const weekVolume = thisWeek.reduce((acc, w) => acc + (w.totalVolume || 0), 0);
 
     // Compute streak (consecutive days/sessions with <= 4 days gap from most recent)
     let streak = 0;
@@ -76,7 +78,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       flared: history.filter((w) => w.jointComfort === "Flared Up").length,
     };
 
-    return { workoutsThisWeek, totalVolume, weekVolume, streak, comfortCounts };
+    return { workoutsThisWeek, weekSets, weekVolume, streak, comfortCounts };
   }, [history]);
 
 
@@ -94,7 +96,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           />
         </InfoSection>
         <InfoSection label="What this page is for">
-          <p>How your training is going: sessions and volume in the last 7 days (volume is weight times reps over every set, in tonnes), your streak, how many sessions were pain-free, and a year of training days. Darker days had more sets.</p>
+          <p>How your training is going: sessions and sets done in the last 7 days (the note under it is volume, weight times reps over every set, in tonnes), your streak, how many sessions were pain-free, and a year of training days. Darker days had more sets.</p>
           <p>Trends shows volume and strength. Open History to review or edit workouts, Test days to compare results, or Watch to manage Apple Watch data.</p>
         </InfoSection>
         {history.length === 0 && (
@@ -111,7 +113,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {!view && <>
         <Tiles>
           <StatTile label="Sessions · 7 days" value={stats.workoutsThisWeek} note={`${history.length} logged in total`} />
-          <StatTile label="Volume · 7 days" value={bigWeight(stats.weekVolume, profile.unit).value} unit={bigWeight(stats.weekVolume, profile.unit).unit} note={`${bigWeight(stats.totalVolume, profile.unit).text} in all workouts`} />
+          <StatTile label="Sets · 7 days" value={stats.weekSets} unit={stats.weekSets === 1 ? "set" : "sets"} note={stats.weekVolume > 0 ? `Volume ${bigWeight(stats.weekVolume, profile.unit).text}` : "Sets you ticked as done"} />
           <StatTile label="Active streak" value={stats.streak} unit={stats.streak === 1 ? "session" : "sessions"} note="Up to 4 days apart" />
           <StatTile
             label="Pain-free sessions"

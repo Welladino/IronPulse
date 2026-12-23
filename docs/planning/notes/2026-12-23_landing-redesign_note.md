@@ -49,3 +49,9 @@
   - There are now eight numbered sections.
 - **Hero curve fix:** the dot curve read its colour once, on mount, and React runs a child's effects before its parent's, so it ran before Welcome switched the page to Night. With the app on Sun it drew near-black dots on the dark page. Welcome now sets Night in a layout effect (before paint and before the pages' effects), and `HeroCurve` reads `--ink` as it draws.
 - **Checks:** typecheck, build and tests. Not checked in a browser.
+
+## Follow-up, 23 Dec: weekly sets on Progress
+
+- **Why:** the demo's 7-day tile read "15.2 t". The sum was right (two lifting sessions, the leg press alone 4.8 t), but tonnes read like weight carried, and the rest of the app counts training in weekly sets.
+- **Decision (user):** show weekly sets. The tile is now "Sets · 7 days" (completed sets), with the week's volume as its note (`src/pages/progress/DashboardTab.tsx`). Runbook `04-features/progress-and-apple-watch.md` updated.
+- **Checks:** typecheck, build and tests. Not checked in a browser.
