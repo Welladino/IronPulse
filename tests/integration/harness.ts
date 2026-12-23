@@ -128,11 +128,15 @@ export function save(name: string, data: unknown) {
 }
 
 export function describeCall(c: GeminiCall) {
-  const u = c.usage ?? {};
+  // Gemini's names (usageMetadata) or OpenRouter's (usage: prompt_tokens, completion_tokens, reasoning inside it, cost).
+  const u = (c.usage ?? {}) as Record<string, unknown>;
+  const n = (...keys: string[]) => keys.map((k) => u[k]).find((v) => typeof v === "number") as number | undefined;
+  const thinking = n("thoughtsTokenCount") ?? (u.completion_tokens_details as { reasoning_tokens?: number } | undefined)?.reasoning_tokens ?? 0;
+  const cost = typeof u.cost === "number" ? ` · cost $${u.cost.toFixed(5)}` : "";
   return [
     `HTTP ${c.status} · ${(c.ms / 1000).toFixed(1)} s · model ${c.model}`,
     `finishReason: ${c.finishReason ?? "—"}`,
-    `tokens: prompt ${u.promptTokenCount ?? "?"} · answer ${u.candidatesTokenCount ?? "?"} · thinking ${u.thoughtsTokenCount ?? 0} · total ${u.totalTokenCount ?? "?"} (cap ${scriptConstants.MAX_OUTPUT_TOKENS} for answer + thinking)`,
+    `tokens: prompt ${n("promptTokenCount", "prompt_tokens") ?? "?"} · answer ${n("candidatesTokenCount", "completion_tokens") ?? "?"} (thinking ${thinking}) · total ${n("totalTokenCount", "total_tokens") ?? "?"}${cost} (cap ${scriptConstants.MAX_OUTPUT_TOKENS} for answer + thinking)`,
     `request size: ${c.requestChars.toLocaleString()} chars`,
   ].join("\n  ");
 }

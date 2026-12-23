@@ -100,3 +100,14 @@
   - Reason wording no longer refers to trials or research.
   - The coach prompt carries the glossary definitions instead of the studies, and is told not to cite studies, papers or authors. The swap prompt has the same rule.
 - **Checks:** `npm test` passes, including a test that every principle points to a real glossary term and that the coach prompt has the glossary and no study references. Coach AI test on DeepSeek V4.1 Flash, asked why bench comes before flyes and why rest 3 minutes, with research: it explained using the glossary terms and said it wouldn't invent studies.
+
+## Follow-up: real muscle names and specific reasons (2026-12-23)
+- **Why:** the reasons only named the broad groups ("Trains your rotator cuff directly", "deep core") and gave every exercise the muscle-building rep and rest lines, even rotator cuff work and timed holds.
+- **Changes:**
+  - New `src/catalogue/anatomy.ts`: the anatomical muscles in each of the 30 groups and what each group does, plus name rules that narrow a group for a movement (external rotation → infraspinatus and teres minor, incline press → upper chest, seated calf raise → soleus, hammer curl → brachialis and brachioradialis, and so on).
+  - `prescriptionReasons` lists the muscles worked directly, the helpers and the stabilisers with those names, and explains stabilising groups ("Your deep core is the transversus abdominis, pelvic floor, diaphragm and multifidus. Their job is to…").
+  - Stability-only exercises get light, slow reps, a short rest and progression by reps and tempo before weight. Timed holds get a hold line and progress by seconds. Big lifts under 2 minutes' rest no longer get the "smaller exercise" line.
+  - Warm-up drills name the first lift they prepare for.
+  - Two glossary terms, Rotator cuff and Deep core, so the words link to a definition. The coach prompt carries the glossary, so it now has these two as well.
+- **Checks:** typecheck, build, `npm test` (331, with four new tests). The AI tests weren't run.
+- **Follow-up still open:** timed holds use the hold line whatever the exercise (planks, wall sits); the narrowing rules cover common names only, and other movements show the whole group's muscles.

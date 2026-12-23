@@ -5,6 +5,7 @@ import type { ExerciseDBItem, MuscleFocus, PlannedExercise, QuarterPhase, Routin
 import { TARGETS, targetsFor, muscleTarget, effectiveSets, focusOf, priorityMuscles, weeklyLoad, DEFAULT_FOCUS } from "./coverage";
 import { STABILITY_MUSCLES, muscleLabel, muscleUse, type Muscle, type MuscleUse } from "../catalogue/muscles";
 import { exerciseTags } from "../catalogue/tags";
+import { ANATOMY, anatomyList, forMovement } from "../catalogue/anatomy";
 import { hasOwnDays, isAddon, trackDays } from "./schedule";
 import { progressionOf, PROGRESSIONS } from "./phases";
 
@@ -135,7 +136,18 @@ export function orderReason(day: RoutineDay, index: number, exerciseMap: Map<str
   const ex = exerciseMap.get(e.exerciseId);
   const use = ex ? muscleUse(ex) : undefined;
   const section = e.section ?? "main";
-  if (section === "warmup") return { text: "In the warm-up: it gets your joints and muscles ready, so the first working sets feel better and go better.", principle: "warmup" };
+  if (section === "warmup") {
+    // Name the lift it prepares for: the first main exercise that uses the same muscles.
+    const mine = use ? [...use.direct, ...use.indirect] : [];
+    for (const x of day.exercises.filter((y) => (y.section ?? "main") === "main")) {
+      const xe = exerciseMap.get(x.exerciseId);
+      if (!xe) continue;
+      const u = muscleUse(xe);
+      const shared = mine.filter((m) => u.direct.includes(m) || u.indirect.includes(m));
+      if (shared.length) return { text: `In the warm-up: it gets your ${muscles(shared)} moving before ${x.exerciseName}, which uses them, so your first working sets feel better and go better.`, principle: "warmup" };
+    }
+    return { text: "In the warm-up: it gets your joints and muscles ready, so the first working sets feel better and go better.", principle: "warmup" };
+  }
   if (!use) return { text: "Added by hand, so the app doesn't know enough about it to say why it's here.", principle: "corePractice" };
   if (section === "finisher" || PREP.includes(use.pattern)) {
     if (PREP.includes(use.pattern)) return { text: "At the end: long stretches and holds right before lifting can sap a little strength, so they come after.", principle: "stretchLast" };
@@ -194,38 +206,80 @@ export function repTop(reps: string): number | null {
   return nums.length ? Math.max(...nums) : null;
 }
 
-/** Why this exercise, and why its sets, reps and rest, given the week it sits in. */
+/** "rotator cuff (infraspinatus and teres minor)": a group with the real muscles a movement works in it. */
+const named = (ms: Muscle[], ex?: ExerciseDBItem) => list(ms.map((m) => `${lower(muscleLabel(m))} (${anatomyList(m, ex)})`));
+
+/** What a lesser-known group is and does, e.g. the deep core: the real muscles in it, which of them this movement
+ *  mainly works, and their job. */
+function groupExplainer(m: Muscle, ex?: ExerciseDBItem): string {
+  const all = ANATOMY[m].muscles;
+  const here = forMovement(m, ex);
+  const label = lower(muscleLabel(m));
+  const several = all.length > 1;
+  const job = `${several ? "Their" : "Its"} job is to ${here.does}.`;
+  if (!several) return `The ${label}'s job is to ${here.does}.`;
+  const full = anatomyList(m);
+  return here.muscles === all
+    ? `Your ${label} is the ${full}. ${job}`
+    : `Your ${label} is the ${full}; this works mainly the ${anatomyList(m, ex)}. ${here.muscles.length > 1 ? "Their" : "Its"} job is to ${here.does}.`;
+}
+
+/** Why this exercise, and why its sets, reps and rest, given the week it sits in. Says which real muscles it works,
+ *  and treats small stabilising muscles and timed holds differently from lifts for strength and size. */
 export function prescriptionReasons(e: PlannedExercise, week: RoutineDay[], exerciseMap: Map<string, ExerciseDBItem>, phase?: QuarterPhase, p?: UserProfile): Reason[] {
   const ex = exerciseMap.get(e.exerciseId);
   const out: Reason[] = [];
   const use: MuscleUse | undefined = ex ? muscleUse(ex) : undefined;
-  if (use && !PREP.includes(use.pattern)) {
-    const helps = use.indirect.length ? ` and helps your ${muscles(use.indirect)}` : "";
-    const steadies = use.stabilisers.length ? `, while your ${muscles(use.stabilisers.slice(0, 3))} hold${use.stabilisers.length === 1 ? "s" : ""} you steady` : "";
-    out.push({ text: `Trains your ${muscles(use.direct)} directly${helps}${steadies}.`, principle: "selection" });
-  }
+  const lifting = !!use && !PREP.includes(use.pattern);
   const top = repTop(e.targetReps);
-  if (top !== null && use && !PREP.includes(use.pattern)) {
-    if (top <= 6) out.push({ text: `${e.targetReps} reps: heavy sets close to your limit build the most maximum strength.`, principle: "loadReps" });
+  const timed = top === null && /\d+\s*s\b|sec|min/i.test(e.targetReps);
+  // Only small stabilising muscles (rotator cuff, deep core, glute medius…): trained for control, not for size.
+  const stability = !!use && use.direct.length > 0 && use.direct.every((m) => STABILITY_MUSCLES.includes(m));
+
+  // What it works, with the real muscles' names.
+  if (use && use.direct.length) {
+    if (!lifting) out.push({ text: `Moves your ${named(use.direct, ex)}.`, principle: "selection" });
+    else {
+      out.push({ text: `Works your ${named(use.direct, ex)} directly.`, principle: "selection" });
+      if (use.indirect.length) out.push({ text: `Helped by your ${named(use.indirect, ex)}.`, principle: "selection" });
+      if (use.stabilisers.length) out.push({ text: `Held steady by your ${named(use.stabilisers.slice(0, 3), ex)}.`, principle: "selection" });
+      for (const m of use.direct.filter((d) => STABILITY_MUSCLES.includes(d)).slice(0, 2)) out.push({ text: groupExplainer(m, ex), principle: "stability" });
+    }
+  }
+
+  // Reps, or how long to hold.
+  if (lifting && top !== null) {
+    if (stability) out.push({ text: `${e.targetReps} reps with a light weight or band: small stabilising muscles respond to control and endurance, so move slowly and stop each set with about 3 reps left.`, principle: "stability" });
+    else if (top <= 6) out.push({ text: `${e.targetReps} reps: heavy sets close to your limit build the most maximum strength.`, principle: "loadReps" });
     else if (top <= 15) out.push({ text: `${e.targetReps} reps: moderate weights for enough reps build muscle well, as long as each set ends with only 1 to 3 reps left.`, principle: "loadReps" });
     else out.push({ text: `${e.targetReps} reps: lighter weights for more reps still build muscle when sets are hard, and are easier on joints.`, principle: "loadReps" });
   }
-  if (use && !PREP.includes(use.pattern) && use.direct.length) {
+  if (lifting && timed) out.push({ text: `Holds of ${e.targetReps}: long enough to practise keeping the position while you breathe normally. End the set when your form slips, not when the clock says so.`, principle: "stability" });
+
+  if (lifting && use!.direct.length) {
     const load = weeklyLoad(week, exerciseMap, phase?.setsDelta);
-    const m: Muscle = use.direct[0];
+    const m: Muscle = use!.direct[0];
     const total = effectiveSets(load[m]);
     const target = muscleTarget(m, p ? focusOf(p) : DEFAULT_FOCUS, p ? targetsFor(p, phase) : TARGETS);
     out.push({
-      text: `${Math.max(1, e.targetSets + (phase?.setsDelta ?? 0))} sets here. Across the week your ${lower(muscleLabel(m))} gets about ${Number.isInteger(total) ? total : total.toFixed(1)} sets${!target ? "" : total >= target ? `, at or above the ${target} it aims for` : `, under the ${target} it aims for`}${phase && phase.setsDelta < 0 ? ". This is a lighter phase, so one set fewer than usual" : ""}.`,
+      text: `${Math.max(1, e.targetSets + (phase?.setsDelta ?? 0))} sets here. Across the week your ${lower(muscleLabel(m))} ${/s$/.test(muscleLabel(m)) ? "get" : "gets"} about ${Number.isInteger(total) ? total : total.toFixed(1)} sets${!target ? "" : total >= target ? `, at or above the ${target} aimed for` : `, under the ${target} aimed for`}${phase && phase.setsDelta < 0 ? ". This is a lighter phase, so one set fewer than usual" : ""}.`,
       principle: "volume",
     });
   }
+
+  // Rest.
   if (e.restSeconds >= 120) out.push({ text: `${Math.round(e.restSeconds / 6) / 10} minutes' rest: longer rests let you lift heavier on the next set, which builds more strength.`, principle: "restLong" });
-  else if (use && !PREP.includes(use.pattern)) out.push({ text: `${e.restSeconds} seconds' rest: enough for a smaller exercise, and it keeps the session moving.`, principle: "restShort" });
-  if (top !== null && use && !PREP.includes(use.pattern)) {
+  else if (lifting && (stability || timed)) out.push({ text: `${e.restSeconds} seconds' rest: light work on small muscles recovers quickly, so a short rest is enough.`, principle: "restShort" });
+  else if (lifting && BIG.includes(use!.pattern)) out.push({ text: `${e.restSeconds} seconds' rest: enough to keep the next set strong while the session keeps moving. Rest a little longer if your reps drop by more than two.`, principle: "restShort" });
+  else if (lifting) out.push({ text: `${e.restSeconds} seconds' rest: enough for a smaller exercise, and it keeps the session moving.`, principle: "restShort" });
+
+  // How to progress.
+  if (lifting && top !== null) {
     const range = (e.targetReps.match(/\d+/g) ?? []).map(Number);
-    out.push({ text: range.length > 1 ? `To progress: when you get ${Math.max(...range)} reps on every set with a rep or two left, add a little weight and start again at ${Math.min(...range)}.` : `To progress: when every set feels like it had 2 or more reps left, add a little weight.`, principle: "progression" });
+    if (stability) out.push({ text: "To progress: add reps up to about 15 to 20, then slow the lowering to 3 seconds, and only then use a slightly heavier weight or a stronger band.", principle: "progression" });
+    else out.push({ text: range.length > 1 ? `To progress: when you get ${Math.max(...range)} reps on every set with a rep or two left, add a little weight and start again at ${Math.min(...range)}.` : `To progress: when every set feels like it had 2 or more reps left, add a little weight.`, principle: "progression" });
   }
+  if (lifting && timed) out.push({ text: "To progress: add 5 to 10 seconds a hold once every set stays steady to the end, then make the position a little harder.", principle: "progression" });
   return out;
 }
 

@@ -78,6 +78,39 @@ describe("exercise order and prescription", () => {
   });
 });
 
+describe("which muscles, by name", () => {
+  const cuff = ex("External Rotation with Cable", 2, "12", 30);
+  const brace = { uid: "b", exerciseId: "ip_brace", exerciseName: "Supine Abdominal Brace", block: "Core", targetSets: 3, targetReps: "30s", restSeconds: 40, transitionRestSeconds: 60, section: "main" } as PlannedExercise;
+  const braceItem = { id: "ip_brace", name: "Supine Abdominal Brace", primaryMuscles: ["abdominals"], secondaryMuscles: [], training: { direct: ["deep-core"], indirect: [], stabilisers: [], family: "core", measure: "time", joints: ["back"] } } as unknown as ExerciseDBItem;
+  const withBrace = new Map([...map, ["ip_brace", braceItem]]);
+  const textOf = (e: PlannedExercise, m = map) => prescriptionReasons(e, [day([e])], m).map((r) => r.text).join(" ");
+
+  it("names the rotator cuff muscles an external rotation works, and treats it as stability work", () => {
+    const t = textOf(cuff);
+    assert.match(t, /rotator cuff \(infraspinatus and teres minor\)/);
+    assert.match(t, /supraspinatus, infraspinatus, teres minor and subscapularis/);
+    assert.match(t, /light weight or band/);
+    assert.doesNotMatch(t, /build muscle/);
+  });
+
+  it("explains the deep core and treats a timed hold as a hold", () => {
+    const t = textOf(brace, withBrace);
+    assert.match(t, /transversus abdominis/);
+    assert.match(t, /like a corset/);
+    assert.match(t, /Holds of 30s/);
+    assert.match(t, /add 5 to 10 seconds/);
+  });
+
+  it("narrows to the muscle a movement mainly works", () => {
+    assert.match(textOf(ex("Seated Calf Raise", 3, "12-15", 45)), /calves \(soleus\)/);
+  });
+
+  it("names the lift a warm-up drill gets you ready for", () => {
+    const d = day([ex("Arm Circles", 2, "12", 20, "warmup"), ex("Barbell Bench Press - Medium Grip", 4, "5-6", 180)]);
+    assert.match(orderReason(d, 0, map).text, /before Barbell Bench Press/);
+  });
+});
+
 describe("what a swap changes", () => {
   it("calls a like-for-like swap the same", () => {
     assert.equal(swapImpact(byName("Barbell Bench Press - Medium Grip"), byName("Dumbbell Bench Press")).match, "same");

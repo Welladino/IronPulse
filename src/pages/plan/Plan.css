@@ -177,9 +177,9 @@ span.ip-pl-cal-c.is-now { background: var(--now-hl); }
 .ip-pl-trow { display: flex; align-items: center; gap: var(--space-3); padding: 0 12px 0 0; }
 .ip-pl-trow + .ip-pl-trow { border-top: 1px solid var(--line); }
 .ip-pl-trow-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0 10px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-/* The focus ring goes round the whole row, not just its button (the row has room on the right for the arrow). */
+/* No outline on a focused row (it stayed after a pop-up closed): keyboard focus shows as a light fill instead. */
 .ip-pl-trow-open:focus-visible { outline: none; }
-.ip-pl-trow:has(> .ip-pl-trow-open:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.ip-pl-trow:has(> .ip-pl-trow-open:focus-visible) { background: var(--surface-2); }
 .ip-pl-trow-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .ip-pl-trow-main b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-pl-trow-main > span { font-size: 13px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
