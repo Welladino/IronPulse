@@ -125,4 +125,4 @@
 
 ## Update (2026-12-23): Google sign-in dropped
 
-Built and tried on the preview, then removed at the user's request. Sign-in stays on the sheet's own page; the privacy policy and terms are kept. See [the note](../notes/2026-12-22_google-signin_note.md).
+Built and tried on the preview, then removed at the user's request. Sign-in stays on the sheet's own page; the privacy policy and terms are kept. See [the note](2026-12-22_google-signin_note.md).

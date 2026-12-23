@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Timer } from "lucide-react";
 import { RoutineDay } from "../../types";
 import { WEEKDAYS, dayInWeek, shortDayName, weekOrder } from "../../planning/weeks";
-import { WeekAction, WeekSchedule, changeWeek, checkWeek, dayGroup } from "../../planning/weekChange";
+import { WeekAction, WeekSchedule, changeWeek, checkWeek, dayGroup, pushedOff } from "../../planning/weekChange";
 import { Button, Modal } from "../../components/ui";
 import { cx } from "../../components/ui/utils";
 
@@ -103,10 +103,13 @@ export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, da
     skip: isToday ? "Skip today" : "Skip it",
   }[action];
   const swapName = to !== undefined ? ordered(dayGroup(schedule, doneIds, to)).map(nameOf)[0] : undefined;
+  // A push skips what was on the last day: say which.
+  const dropped = action === "push" ? pushedOff(schedule, after) : [];
+  const droppedNames = [...new Set(dropped.map(nameOf))].join(" and ");
   const message = {
     move: `${name} moved to ${to === today ? "today" : target}`,
     swap: swapName ? `${name} and ${swapName} swapped` : `${name} moved to ${target}`,
-    push: "Rest of the week pushed back a day",
+    push: dropped.length ? `Rest of the week pushed back a day; ${L[6]}'s ${droppedNames} skipped` : "Rest of the week pushed back a day",
     skip: `${name} skipped this week`,
   }[action];
   const ready = !picking || (to !== undefined && (action === "move" ? canMoveTo(to) : canSwapWith(to)));
@@ -175,6 +178,10 @@ export function MoveSessionModal({ open, onClose, days, schedule: scheduleWd, da
         <span className="ip-select-label">Your week after this</span>
         <div className="ip-mv-strip">{days7.map((p) => tile(p, after, "after"))}</div>
       </div>
+
+      {dropped.length > 0 && (
+        <p className="ip-pl-hint">{L[6]}'s {droppedNames} {dropped.length > 1 ? "have" : "has"} no day left this week, so {dropped.length > 1 ? "they're" : "it's"} skipped.</p>
+      )}
 
       {action !== "skip" && ready && (
         <div className={cx("ip-mv-check", check.ok ? "is-ok" : "is-warn")} role="status">

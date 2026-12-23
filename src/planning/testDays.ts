@@ -438,15 +438,6 @@ export function testHistory(records: TestDayRecord[], id: string): { date: strin
   return records.filter((rec) => hasResult(rec.results[id])).map((rec) => ({ date: rec.date, week: rec.week, r: rec.results[id] }));
 }
 
-export function areaSummary(area: TestArea, base: TestDayRecord, latest: TestDayRecord) {
-  const out = { better: 0, same: 0, worse: 0 };
-  for (const def of TESTS.filter((t) => t.area === area)) {
-    const c = compare(def, base.results[def.id], latest.results[def.id]).change;
-    if (c) out[c]++;
-  }
-  return out;
-}
-
 export const MOVEMENT_TESTS = TESTS.filter((t) => t.area === "movement");
 
 /** The newest movement results, per check: from the Profile step's own check or a test day. */

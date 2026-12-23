@@ -4,7 +4,7 @@
 - watch-shortcut
 
 ## What changed
-- A Watch shortcut that runs a session one tap per set, from the research brief [2026-12-22_watch-shortcuts_research.md](../research/2026-12-22_watch-shortcuts_research.md). The user chose this over "mark the day done", and over a mockup ("no need for mockup").
+- A Watch shortcut that runs a session one tap per set, from the research brief [2026-12-22_watch-shortcuts_research.md](2026-12-22_watch-shortcuts_research.md). The user chose this over "mark the day done", and over a mockup ("no need for mockup").
 - Script (`apps-script/Code.gs`, bridge version 5): `watchkey` (signed in) makes or replaces `SHORTCUT_KEY`; `watch` (shortcut key only) runs the steps; hidden WatchState tab for the session, Watch tab with each set; a finished session is saved as a workout with `source: "watch"`; `push_` keeps it for 15 minutes so a device that hasn't pulled yet doesn't delete it.
 - App: `training/watchPlan.ts` builds `profile.watchPlan` (this and next week's days left, planned sets via `sessionFromDay`) when `profile.watchShortcut` is on, kept in step in `App.tsx`. Settings → Watch shortcut (`components/WatchShortcut/WatchShortcutView.tsx`). History marks "Logged on Watch". `BRIDGE_VERSION` 5.
 - The shortcut file is generated, not hand-built: `scripts/watch-shortcut.ts` writes the plist (35 actions: a thin loop that shows what the script replies), checks it with `plutil` and signs it with `shortcuts sign --mode anyone`. Output: `public/shortcuts/IronPulse.shortcut`, served by the site.

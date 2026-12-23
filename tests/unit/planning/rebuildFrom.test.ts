@@ -39,6 +39,21 @@ describe("rebuild from the next session", () => {
     assert.deepEqual(routineForWeek(qp, next.routineDays, 6).map((d) => d.dayName), ["Build Push"]);
   });
 
+  it("keeps a later week's own hand edits when asked to, on the new days", () => {
+    const p = plan();
+    const own = [day("m8", "Push", 0, "Bench"), { ...day("w8", "Pull", 2, "Row"), exercises: [...day("w8", "Pull", 2, "Row").exercises, { uid: "h", exerciseId: "Curl", exerciseName: "Curl", targetSets: 3, targetReps: "10", restSeconds: 60, transitionRestSeconds: 60, byHand: true }] }] as RoutineDay[];
+    p.quarterPlan = { ...p.quarterPlan, weekRoutines: { "8": own } };
+    const kept = rebuildFromNextSession(p, p.quarterPlan.phases, fresh, true);
+    // Week 8 is in Build: its new Monday session, with nothing from Wednesday's hand edit moved into it.
+    assert.deepEqual(routineForWeek(kept.quarterPlan, kept.routineDays, 8).map((d) => d.exercises.map((e) => e.exerciseId)), [["Press"]]);
+    const twoDays = (i: number) => (i === 0 ? fresh(0) : [day("x", "Build Push", 0, "Press"), day("y", "Build Pull", 2, "Chin-up")]);
+    const withPull = rebuildFromNextSession(p, p.quarterPlan.phases, twoDays, true);
+    assert.deepEqual(routineForWeek(withPull.quarterPlan, withPull.routineDays, 8).map((d) => d.exercises.map((e) => e.exerciseId)), [["Press"], ["Chin-up", "Curl"]]);
+    // Without "keep", the week follows its phase.
+    const plain = rebuildFromNextSession(p, p.quarterPlan.phases, twoDays, false);
+    assert.equal(plain.quarterPlan.weekRoutines?.["8"], undefined);
+  });
+
   it("leaves earlier phases alone", () => {
     const p = plan();
     p.quarterPlan = { ...p.quarterPlan, currentWeek: 6 };

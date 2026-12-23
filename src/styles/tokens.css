@@ -1,4 +1,4 @@
-/* IronPulse design tokens: generated from the design system's tokens.json. Sun (white with a hint of blue) is the default; Night is near-black. */
+/* IronPulse design tokens: generated from the design system's tokens.json. Sun (white, with neutral greys) is the default; Night is near-black. */
 :root,
 [data-theme="sun"] {
   color-scheme: light;
@@ -32,23 +32,23 @@
   --bp-lg: 1024px;
   --bp-xl: 1280px;
   --bp-2xl: 1536px;
-  --bg: #eef2f8;
-  --surface-1: #eef2f8;
-  --surface-2: #e4e9f2;
-  --surface-3: #d6dde9;
-  --row-surface: #eef1f5;
-  --card: #f8fafd;
+  --bg: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #f3f3f1;
+  --surface-3: #e6e6e3;
+  --row-surface: #f6f6f4;
+  --card: #ffffff;
   --card-raised: #ffffff; /* cards that need to stand off the page, e.g. Workout day cards */
-  --card-hover: #fcfdfe;
-  --shade: #c3ccdb;
+  --card-hover: #fafaf9;
+  --shade: #d2d2ce;
   --highlight: #ffffff;
-  --line: #d5dce8;
-  --line-strong: #6e798c;
-  --glass: #eef2f8b8;
-  --scrim: #18223447;
-  --ink: #111722;
-  --ink-muted: #454f61;
-  --ink-faint: #576174;
+  --line: #e3e3df;
+  --line-strong: #6f706c;
+  --glass: #ffffffb8;
+  --scrim: #1a1a1a47;
+  --ink: #15161a;
+  --ink-muted: #474a50;
+  --ink-faint: #5a5d63;
   --volt: #c9f53b;
   --volt-edge: #6a860a;
   --volt-ink: #435b00;
@@ -63,8 +63,9 @@
   --danger: #b3232a;
   --on-danger: #ffffff;
   --danger-soft: #fae2e3;
-  /* Plain buttons (not primary or danger): raised on the page colour. */
-  --btn-surface: var(--surface-1);
+  /* Plain buttons (not primary or danger): white, raised, with a hairline edge so they show on the page and on cards. */
+  --btn-surface: #ffffff;
+  --btn-edge: inset 0 0 0 1px #dededa;
   --btn-ink: var(--ink);
   --btn-ink-muted: var(--ink-muted);
   --btn-danger-ink: var(--danger);
@@ -75,11 +76,11 @@
   /* Headings inside a Tip, whose box is the opposite of the page (dark in Sun, light in Night). */
   --tip-accent: #d4ff3a;
   --focus-ring: #435b00;
-  --shadow-raised: -6px -6px 16px #ffffffe6, 6px 6px 16px #c3ccdb;
-  --shadow-raised-sm: -3px -3px 8px #ffffffe6, 3px 3px 8px #c3ccdb;
-  --shadow-inset: inset 3px 3px 7px #c3ccdb, inset -3px -3px 7px #ffffffcc;
-  --shadow-float: 0 24px 64px #1c2a4a33, -4px -4px 12px #ffffff99;
-  --shadow-glow: -6px -6px 16px #ffffffe6, 6px 6px 16px #c3ccdb, 0 0 0 2px #6a860a;
+  --shadow-raised: -6px -6px 16px #ffffffe6, 6px 6px 16px #d2d2ce;
+  --shadow-raised-sm: -3px -3px 8px #ffffffe6, 3px 3px 8px #d2d2ce;
+  --shadow-inset: inset 3px 3px 7px #d2d2ce, inset -3px -3px 7px #ffffffcc;
+  --shadow-float: 0 24px 64px #1a1a1a26, -4px -4px 12px #ffffff99;
+  --shadow-glow: -6px -6px 16px #ffffffe6, 6px 6px 16px #d2d2ce, 0 0 0 2px #6a860a;
 }
 
 [data-theme="night"] {
@@ -117,6 +118,7 @@
   --danger-soft: #ff6b7024;
   /* Plain buttons are white at night, with dark text, so they stand out from the dark page. */
   --btn-surface: #eef1f4;
+  --btn-edge: 0 0 #0000;
   --btn-ink: #121418;
   --btn-ink-muted: #3d434d;
   --btn-danger-ink: #c62f36;

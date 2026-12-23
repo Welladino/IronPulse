@@ -15,7 +15,8 @@ export function dayGroup(schedule: WeekSchedule, done: Set<string>, at: number):
 }
 
 /** The week after the change. `from` is where the day is now; `to` is where it goes (move) or which day it trades
- *  places with (swap). Push moves every day from `from` on a day later, and a day already on the last day stays. */
+ *  places with (swap). Push moves every day from `from` on a day later; what was on the last day has nowhere to go
+ *  in this week, so it's skipped rather than piled onto another session (pushedOff lists it). */
 export function changeWeek(schedule: WeekSchedule, done: Set<string>, from: number, action: WeekAction, to?: number): WeekSchedule {
   const next = { ...schedule };
   const group = dayGroup(schedule, done, from);
@@ -25,9 +26,14 @@ export function changeWeek(schedule: WeekSchedule, done: Set<string>, from: numb
     for (const id of dayGroup(schedule, done, to)) next[id] = from;
     for (const id of group) next[id] = to;
   } else if (action === "push") {
-    for (const [id, at] of Object.entries(schedule)) if (at !== "skip" && at >= from && !done.has(id)) next[id] = Math.min(6, at + 1);
+    for (const [id, at] of Object.entries(schedule)) if (at !== "skip" && at >= from && !done.has(id)) next[id] = at >= 6 ? "skip" : at + 1;
   }
   return next;
+}
+
+/** Sessions a push skipped because they were already on the week's last day. */
+export function pushedOff(before: WeekSchedule, after: WeekSchedule): string[] {
+  return Object.keys(after).filter((id) => after[id] === "skip" && before[id] === 6);
 }
 
 // Small muscles and the core are trained often and recover fast: they don't count as "the same muscles".

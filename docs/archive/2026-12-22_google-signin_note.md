@@ -4,7 +4,7 @@
 - google-signin
 
 ## What changed
-- **Sign in with Google**, from the research brief [2026-12-22_feedback-issues-and-firebase-auth_research.md](../research/2026-12-22_feedback-issues-and-firebase-auth_research.md).
+- **Sign in with Google**, from the research brief [2026-12-22_feedback-issues-and-firebase-auth_research.md](2026-12-22_feedback-issues-and-firebase-auth_research.md).
   - The app (`data/googleSignIn.ts`, `components/GoogleSignIn/GoogleSignInModal.tsx`) shows Google's button in a Sign in pop-up, used on the welcome page, the setup page, "Open on your phone" links and the "session ended" banner. The sheet's own sign-in page stays as a link in the pop-up.
   - The script (`googleSignIn_` in `Code.gs`, bridge version 5) checks the ID token with Google's tokeninfo endpoint: IronPulse's client ID, Google as issuer, not expired, verified email equal to the owner. Then it gives the usual 12-hour session.
 - Google Cloud: project `ironpulse-prod-1`, OAuth web client `1015530083915-ir4isksu5osricbodf7fqk55kemm5hsr.apps.googleusercontent.com`, consent screen External and published, basic scopes only.

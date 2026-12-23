@@ -1,6 +1,7 @@
 /* "From your next session on": a rebuild that leaves what's done alone. Finished weeks keep the days they were trained
  * with, this week keeps the sessions already logged, and the current phase and every phase after it get the new days.
- * Used after something changes mid-quarter, like a new injury. */
+ * A week with its own version keeps its hand edits when the rebuild keeps them. Used after something changes
+ * mid-quarter, like a new injury. */
 import type { RoutineDay, UserProfile } from "../types";
 import type { QuarterPlanConfig } from "../types";
 import { doneInWeek, keepHandEdits, routineForWeek } from "./weeks";
@@ -43,11 +44,27 @@ export function rebuildFromNextSession(prev: UserProfile, phases: QuarterPlanCon
     phaseRoutines[ph.id] = keep && before.length ? keepHandEdits(before, days) : days;
   });
 
+  // This week and later weeks with their own version (a week edited on its own, or imported): with "keep", each
+  // gets the new days of its phase plus its own hand edits, so those edits aren't lost; without, it follows its phase.
+  const phaseOf = (w: number) => phases.find((ph) => w >= ph.startWeek && w <= ph.endWeek);
+  const newDaysFor = (w: number) => {
+    const ph = phaseOf(w);
+    return ph ? phaseRoutines[ph.id] ?? [] : [];
+  };
+  if (keep) {
+    for (const [k, own] of Object.entries(qp.weekRoutines ?? {})) {
+      const w = Number(k);
+      if (w < week || !own.length || !own.some((d) => d.exercises.some((e) => e.byHand))) continue;
+      const days = newDaysFor(w);
+      if (days.length) weekRoutines[k] = keepHandEdits(own, days);
+    }
+  }
+
   // This week: sessions already logged stay as they were, the rest are new.
   const thisWeek = routineForWeek(qp, prev.routineDays, week);
   const done = thisWeek.filter((d) => doneInWeek(history, week, d.dayName, since));
   if (done.length) {
-    const next = [...(phaseRoutines[phases[from].id] ?? [])];
+    const next = [...(weekRoutines[String(week)] ?? phaseRoutines[phases[from].id] ?? [])];
     for (const d of done) {
       const at = sameSession(next, d, thisWeek.indexOf(d));
       if (at >= 0) next[at] = d;

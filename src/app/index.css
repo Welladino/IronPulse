@@ -63,14 +63,14 @@
 /* Bright fills that read in both themes, plus one mid-tone for zinc-700. */
 :root,
 [data-theme="sun"] {
-  --shade-strong: #c3ccdb;
+  --shade-strong: #d2d2ce;
   --danger-fill: #e5484d;
   --warning-fill: #f2a93b;
   --success-fill: #2fbf71;
   --carbs-fill: #4c86f0;
   --protein-fill: #1fb5a6;
   --fiber-fill: #9b7bf0;
-  --paper: #f8fafd;
+  --paper: #ffffff;
 }
 [data-theme="night"] {
   --shade-strong: #2a2e35;

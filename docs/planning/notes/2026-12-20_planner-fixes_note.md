@@ -185,6 +185,7 @@ The Rehab ("Mobility") and Stretching tracks offered the same methods, tempo wor
 
 ### Follow-up: saved Yoga tracks crashed the Plan page (21 Dec)
 On the first preview build, the user's own saved plan still had a track of type "Yoga & Flexibility". `methodsOf` looked that type up in a table that no longer has it and threw ("Cannot read properties of undefined (reading 'includes')"), and the track showed with a strength icon. This revises the "no conversion" decision above for track types only: `normalizeProfile` now loads a track of any unknown type as a Stretching track, keeping its name and days (`knownTrackType` in `data/storage.ts`); `methodsOf` and `stylesOf` then drop the yoga method and style. Saved routines with yoga poses are still not converted: Rebuild routine replaces them. Test in `tests/unit/data/blankProfile.test.ts`.
+Replaced on 23 Dec: such tracks are now dropped with their sessions; see the [drop Yoga tracks note](2026-12-23_drop-yoga-tracks_note.md).
 
 ### Follow-up: Profile and track pop-up tidy-ups (21 Dec)
 - **Appetite removed.** The Body and build pop-up no longer asks about weight gain or appetite; `BodyProfile.appetite`, its notes in `buildNotes` and the demo values are gone (no conversion: saved values are ignored).

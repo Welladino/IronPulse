@@ -28,8 +28,6 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Brief | Status |
 |---|---|---|
-| 2026-12-22 | [Feedback to GitHub issues; Firebase sign-in](research/2026-12-22_feedback-issues-and-firebase-auth_research.md) | Decided: a dropped; Google sign-in built, then dropped on 2026-12-23 ([note](notes/2026-12-22_google-signin_note.md)); manual sign-in stays; Firebase and direct-to-Sheets ruled out |
-| 2026-12-22 | [Watch and iPhone shortcuts](research/2026-12-22_watch-shortcuts_research.md) | Dropped: Watch shortcut built, then removed (shortcut file format too hard to get right; [note](notes/2026-12-22_watch-shortcut_note.md)) |
 | 2026-12-21 | [Mobility and yoga tracks](research/2026-12-21_mobility-and-yoga-tracks_research.md) | Decided and built: yoga dropped, Yoga track is now Stretching, 10 band mobility moves added |
 | 2026-12-18 | [Exercise selection and weekly rotation](research/2026-12-18_exercise-selection-and-rotation_research.md) | Decided: all 5 steps built (whole list, tags, filtered list, weekly rotation, timed sets) |
 | 2026-12-17 | [Top row layout for Workout and Plan](research/2026-12-17_top-row-layout_research.md) | Replaced: built as Plan overview and Workout day cards |
@@ -39,10 +37,9 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Note | Topic |
 |---|---|---|
+| 2026-12-23 | [Drop saved Yoga tracks and their sessions](notes/2026-12-23_drop-yoga-tracks_note.md) | drop-yoga-tracks |
 | 2026-12-23 | [Landing page redesign: minimal, always Night, FAQ kept](notes/2026-12-23_landing-redesign_note.md) | landing-redesign |
-| 2026-12-22 | [Sign in with Google (dropped)](notes/2026-12-22_google-signin_note.md) | google-signin |
 | 2026-12-22 | [Move and swap sessions](notes/2026-12-22_move-and-swap-sessions_note.md) | move-and-swap-sessions |
-| 2026-12-22 | [Watch shortcut: built, then dropped](notes/2026-12-22_watch-shortcut_note.md) | watch-shortcut |
 | 2026-12-20 | [Exercise education: reasons and checked sources](notes/2026-12-20_exercise-education_note.md) | exercise-education |
 | 2026-12-20 | [Muscle focus, finer muscles and coverage](notes/2026-12-20_muscle-focus_note.md) | muscle-focus |
 | 2026-12-20 | [Planner fixes: splits, rehab placement, test days, routine check](notes/2026-12-20_planner-fixes_note.md) | planner-fixes |
@@ -76,3 +73,7 @@ Where we record what we look into and what we decide while building IronPulse.
 
 | Date | Document | Why archived |
 |---|---|---|
+| 2026-12-23 | [Feedback to GitHub issues; Firebase sign-in](../archive/2026-12-22_feedback-issues-and-firebase-auth_research.md) | Google sign-in built, then removed; manual sign-in stays ([note](../archive/2026-12-22_google-signin_note.md)) |
+| 2026-12-23 | [Sign in with Google (dropped)](../archive/2026-12-22_google-signin_note.md) | Feature removed on 2026-12-23 |
+| 2026-12-23 | [Watch and iPhone shortcuts](../archive/2026-12-22_watch-shortcuts_research.md) | Watch shortcut built, then removed (shortcut file format too hard to get right) |
+| 2026-12-23 | [Watch shortcut: built, then dropped](../archive/2026-12-22_watch-shortcut_note.md) | Feature removed on 2026-12-22 |

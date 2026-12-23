@@ -53,9 +53,6 @@
 .ip-checkbox input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .ip-modal-error { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); font-size: 14px; }
 .ip-modal-error svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
-.ip-pick-list { display: grid; }
-.ip-pick-list > .ip-pick { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
-.ip-pick-list > .ip-pick:last-child { border-bottom: 0; }
 .ip-pick { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ip-pick-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .ip-pick-main b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -148,7 +145,6 @@
 .ip-lib-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: 100%; min-height: 0; }
 .ip-lib-filters { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5) var(--space-5) var(--space-8) var(--space-8); border-right: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; }
 .ip-lib-main { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-8) var(--space-8) var(--space-6); display: grid; align-content: start; gap: var(--space-4); }
-.ip-lib-group { display: grid; gap: var(--space-2); }
 .ip-lib-sec { border-bottom: 1px solid var(--line); padding-bottom: var(--space-3); }
 .ip-lib-sec > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; cursor: pointer; }
 .ip-lib-sec > summary::-webkit-details-marker { display: none; }

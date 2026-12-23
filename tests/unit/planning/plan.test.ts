@@ -70,5 +70,14 @@ describe("routine for a week", () => {
     // Not doubled when the AI picked it too.
     assert.equal(keepHandEdits(before, [day("d", ["mine"])])[0].exercises.length, 1);
   });
+
+  it("puts hand edits back in the same session, not the one at the same place in the list", () => {
+    const at = (d: RoutineDay, weekday: number, track: string) => ({ ...d, weekday, track });
+    const before = [at(day("m", ["bench"]), 0, "Strength"), at(day("w", ["hip"], true), 2, "Strength")];
+    // A Cardio session on Monday now sits second.
+    const after = [at(day("m2", ["press"]), 0, "Strength"), at(day("c", ["bike"]), 0, "Cardio"), at(day("w2", ["row"]), 2, "Strength")];
+    const kept = keepHandEdits(before, after);
+    assert.deepEqual(kept.map((d) => d.exercises.map((e) => e.exerciseId)), [["press"], ["bike"], ["row", "hip"]]);
+  });
 });
 

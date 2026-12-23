@@ -28,10 +28,6 @@
 .ip-wk-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ip-wk-sheet-head b { font-size: 15px; }
 .ip-wk-sheet p { margin: 0; font-size: 13px; color: var(--ink-muted); }
-.ip-wk-field { display: flex; gap: var(--space-2); }
-.ip-wk-field input { flex: 1; min-width: 0; height: 46px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--card); padding: 0 14px; font-size: 14px; }
-.ip-wk-msg { font-size: 13px; color: var(--success); }
-.ip-wk-msg.is-err { color: var(--danger); }
 .ip-wk-choice { display: grid; gap: var(--space-2); }
 .ip-wk-choice button { text-align: left; border: 0; background: var(--surface-1); box-shadow: var(--shadow-raised-sm); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; font: inherit; color: inherit; }
 .ip-wk-choice button span { font-size: 13px; color: var(--ink-muted); }

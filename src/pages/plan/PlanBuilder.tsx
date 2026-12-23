@@ -230,7 +230,7 @@ export function PlanBuilder({ profile, step, onStep, exercises, exerciseMap, onU
         const list = built.phaseDays[phaseIndexOf(phaseId)] ?? [];
         const fresh = oneDay ? list[0] : list[i] ?? list[0];
         if (!fresh) throw new Error("The AI didn't return the day. Your routine has not changed.");
-        setDays((cur) => cur.map((d, n) => (n === i ? { ...d, dayName: fresh.dayName, focus: fresh.focus, exercises: keep ? keepHandEdits([d], [fresh])[0].exercises : fresh.exercises } : d)));
+        setDays((cur) => cur.map((d, n) => (n === i ? { ...d, dayName: fresh.dayName, focus: fresh.focus, exercises: keep ? keepHandEdits([d], [{ ...fresh, weekday: d.weekday, track: d.track }])[0].exercises : fresh.exercises } : d)));
         setDayIdx(i);
       } else {
         const weeks = scope === "week" ? [req!.week] : [1, 2, 3, 4].map((k) => req!.month * 4 + k).filter((w) => w >= qp.currentWeek);

@@ -61,4 +61,3 @@ This is a second opinion, not a replacement for a coach.`);
   return p;
 }
 
-export const formPrompt = (input: FormPromptInput) => formPromptParts(input).map((x) => x.text).join("");

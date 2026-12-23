@@ -78,4 +78,4 @@ The user chose to start with the Watch shortcut, running a whole session set by 
 
 ## Outcome
 
-- Built, then dropped on 2026-12-22. See [the note](../notes/2026-12-22_watch-shortcut_note.md).
+- Built, then dropped on 2026-12-22. See [the note](2026-12-22_watch-shortcut_note.md).

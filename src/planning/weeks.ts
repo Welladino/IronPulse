@@ -118,10 +118,24 @@ export function blankDays(p: UserProfile): RoutineDay[] {
   }));
 }
 
-/** Carry movements added or swapped by hand into the matching new day. */
+/** The old day that is the same session as a new one: same weekday and track, else the same place in the list if
+ *  it's for the same track. -1 when there's none, so an edit never lands in another track's session. */
+function matchingDay(oldDays: RoutineDay[], d: RoutineDay, i: number, used: Set<number>): number {
+  const track = (x: RoutineDay) => x.track ?? "";
+  const at = oldDays.findIndex((x, k) => !used.has(k) && x.weekday !== undefined && x.weekday === d.weekday && track(x) === track(d));
+  if (at >= 0) return at;
+  const same = oldDays[i];
+  return same && !used.has(i) && track(same) === track(d) && (same.weekday === undefined || d.weekday === undefined || same.weekday === d.weekday) ? i : -1;
+}
+
+/** Carry movements added or swapped by hand into the same session in the new days (planning/rebuildFrom.ts, Plan page). */
 export function keepHandEdits(oldDays: RoutineDay[], newDays: RoutineDay[]): RoutineDay[] {
+  const used = new Set<number>();
   return newDays.map((d, i) => {
-    const kept = (oldDays[i]?.exercises ?? []).filter((e) => e.byHand && !d.exercises.some((n) => n.exerciseId === e.exerciseId));
+    const k = matchingDay(oldDays, d, i, used);
+    if (k < 0) return d;
+    used.add(k);
+    const kept = oldDays[k].exercises.filter((e) => e.byHand && !d.exercises.some((n) => n.exerciseId === e.exerciseId));
     return kept.length ? { ...d, exercises: [...d.exercises, ...kept] } : d;
   });
 }

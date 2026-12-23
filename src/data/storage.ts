@@ -173,10 +173,17 @@ const LEGACY_DIET_KEYS = new Set(["dietaryPreference", "foodLogs", "savedDietPla
 
 const TRACK_TYPES: TrainingTrack["type"][] = ["Strength & Conditioning", "Stretching & Flexibility", "Stamina & Cardio", "Injury Rehab & Mobility", "Session Warm-up"];
 
-/** A saved track of a kind that no longer exists (the Yoga track, dropped 21 Dec 2026) loads as a Stretching track,
- *  keeping its name and days, so the Plan page never meets a track type it doesn't know. */
-function knownTrackType(t: TrainingTrack): TrainingTrack {
-  return TRACK_TYPES.includes(t.type) ? t : { ...t, type: "Stretching & Flexibility" };
+/** Saved tracks of a kind that no longer exists (the Yoga track, dropped 21 Dec 2026) are dropped on load, with no
+ *  notice, so the Plan page never meets a track type it doesn't know. dropRetiredSessions removes what they built. */
+const isKnownTrack = (t: TrainingTrack) => TRACK_TYPES.includes(t.type);
+
+/** Takes a dropped track's sessions and warm-ups or finishers out of a routine. A session left with nothing in it goes too. */
+function dropRetiredSessions(days: RoutineDay[], gone: Set<string>): RoutineDay[] {
+  if (gone.size === 0) return days;
+  return days
+    .filter((d) => !(d.track && gone.has(d.track)))
+    .map((d) => (d.exercises ?? []).some((e) => e.track && gone.has(e.track)) ? { ...d, exercises: d.exercises.filter((e) => !(e.track && gone.has(e.track))) } : d)
+    .filter((d) => (d.exercises ?? []).length > 0);
 }
 
 export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoal }): UserProfile {
@@ -188,6 +195,10 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
     : [];
 
   const defaultTracks = createDefaultTrainingTracks(goals);
+  const savedTracks = Array.isArray(raw.quarterPlan?.tracks) ? raw.quarterPlan.tracks : [];
+  const keptTracks = savedTracks.filter(isKnownTrack);
+  // By name, as sessions point at their track by name; a kept track with the same name keeps its sessions.
+  const goneTracks = new Set(savedTracks.filter((t) => !isKnownTrack(t) && !keptTracks.some((k) => k.name === t.name)).map((t) => t.name));
 
   const quarterPlan: QuarterPlanConfig = raw.quarterPlan?.phases?.length
     ? {
@@ -205,10 +216,7 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
           raw.quarterPlan.trainingMethods.length > 0
             ? raw.quarterPlan.trainingMethods
             : ["Traditional Straight Sets", "PNF Stretching (Contract-Relax)"],
-        tracks:
-          Array.isArray(raw.quarterPlan.tracks) && raw.quarterPlan.tracks.length > 0
-            ? raw.quarterPlan.tracks.map(knownTrackType)
-            : defaultTracks,
+        tracks: keptTracks.length > 0 ? keptTracks : defaultTracks,
         phases: raw.quarterPlan.phases,
       }
     : {
@@ -223,13 +231,14 @@ export function normalizeProfile(raw: Partial<UserProfile> & { goal?: FitnessGoa
 
 
   // Plans built before the 5-minute rule: steady-cardio warm-ups of a minute become 5 minutes.
+  // Tracks dropped above take their sessions, warm-ups and finishers with them.
   const mapDays = <T extends Record<string, RoutineDay[]> | undefined>(rec: T): T =>
-    rec ? (Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, Array.isArray(v) ? lengthenWarmupCardio(v) : v])) as T) : rec;
+    rec ? (Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, Array.isArray(v) ? lengthenWarmupCardio(dropRetiredSessions(v, goneTracks)) : v])) as T) : rec;
   quarterPlan.phaseRoutines = mapDays(quarterPlan.phaseRoutines);
   quarterPlan.weekRoutines = mapDays(quarterPlan.weekRoutines);
 
   const routineDays: RoutineDay[] = lengthenWarmupCardio(Array.isArray(raw.routineDays)
-    ? raw.routineDays.map((d) => ({
+    ? dropRetiredSessions(raw.routineDays, goneTracks).map((d) => ({
         ...d,
         exercises: (d.exercises || []).map((ex) => ({
           ...ex,

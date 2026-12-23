@@ -2,7 +2,7 @@
  * and the recovery check only speaks up about problems the change makes. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { changeWeek, checkWeek, dayGroup, hardMuscles } from "../../../src/planning/weekChange";
+import { changeWeek, checkWeek, dayGroup, hardMuscles, pushedOff } from "../../../src/planning/weekChange";
 import type { ExerciseDBItem, RoutineDay } from "../../../src/types";
 
 // Mon push + stretch, Wed pull + stretch, Thu zone 2, Fri lower, Sat rehab. Positions are days from the week's start.
@@ -40,6 +40,15 @@ describe("changing a week", () => {
     const pushed = changeWeek(week, done, 0, "push");
     assert.equal(pushed.push, 0);
     assert.equal(pushed.rehab, 6);
+  });
+
+  it("pushing back skips what was on the last day instead of stacking it", () => {
+    const w = { push: 4, lift: 5, cardio: 6 };
+    const next = changeWeek(w, none, 5, "push");
+    assert.deepEqual([next.push, next.lift, next.cardio], [4, 6, "skip"]);
+    assert.deepEqual(pushedOff(w, next), ["cardio"]);
+    // Nothing on the last day: nothing skipped.
+    assert.deepEqual(pushedOff(week, changeWeek(week, none, 2, "push")), []);
   });
 
   it("skips the whole day", () => {

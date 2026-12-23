@@ -1,5 +1,5 @@
 /* --- Button: raised, sinks when pressed --- */
-.ip-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-md); border: 0; background: var(--btn-surface); color: var(--btn-ink); box-shadow: var(--shadow-raised-sm); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: box-shadow 140ms, transform 140ms; }
+.ip-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-md); border: 0; background: var(--btn-surface); color: var(--btn-ink); box-shadow: var(--shadow-raised-sm), var(--btn-edge, 0 0 #0000); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: box-shadow 140ms, transform 140ms; }
 .ip-btn:hover { transform: translateY(-1px); }
 .ip-btn:active, .ip-btn[aria-pressed="true"] { box-shadow: var(--shadow-inset); transform: none; }
 /* Primary: lime, raised like the rest. A light top edge and a soft shade underneath, no dark ring. */

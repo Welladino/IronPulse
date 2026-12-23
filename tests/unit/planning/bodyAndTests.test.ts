@@ -3,7 +3,7 @@ import "../../helpers/browser";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bodyFatNavy, bodyNumbers, buildNotes, estimated1RM, latestBody, waistToHeight } from "../../../src/training/body";
-import { TESTS, areaSummary, athleteNotes, compare, formatResult, hasResult, isLimited, latestMovement, nextTestWeek, parseTime, recordFromSession, testById, testWeeks, withTestDay, DEFAULT_TESTING, FALLBACK_TEST_DAYS, isTestDay, testHistory, testPlanFor } from "../../../src/planning/testDays";
+import { TESTS, athleteNotes, compare, formatResult, hasResult, isLimited, latestMovement, nextTestWeek, parseTime, recordFromSession, testById, testWeeks, withTestDay, DEFAULT_TESTING, FALLBACK_TEST_DAYS, isTestDay, testHistory, testPlanFor } from "../../../src/planning/testDays";
 import { dayNumbers, dayOffset } from "../../../src/planning/weeks";
 import { createBlankProfile } from "../../../src/data/storage";
 import type { TestDayRecord } from "../../../src/types";
@@ -135,10 +135,9 @@ describe("test days", () => {
     assert.equal(isLimited(ankle, { left: 11, right: 10 }), false);
   });
 
-  it("summarises an area and lists limits for the AI", () => {
+  it("lists limits for the AI", () => {
     const base: TestDayRecord = { id: "a", date: "2026-10-01", week: 1, results: { squat5: { weight: 80, reps: 5 }, press5: { weight: 60, reps: 5 } } };
     const latest: TestDayRecord = { id: "b", date: "2026-11-01", week: 4, results: { squat5: { weight: 85, reps: 5 }, press5: { weight: 60, reps: 5 }, thomas: { passLeft: false, passRight: true } } };
-    assert.deepEqual(areaSummary("strength", base, latest), { better: 1, same: 1, worse: 0 });
     const p = createBlankProfile("T");
     p.testDays = [base, latest];
     assert.ok(athleteNotes(p).some((n) => n.includes("Thomas test")));

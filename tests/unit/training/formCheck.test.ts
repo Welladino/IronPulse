@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FAMILIES, LIFT_CUES, familyOf, formChecksFor, formGuide, parseFormReply, type FamilyId } from "../../../src/training/formCheck";
-import { formPrompt } from "../../../src/ai/prompts/formCheck";
+import { formPromptParts } from "../../../src/ai/prompts/formCheck";
+
+const formPrompt = (input: Parameters<typeof formPromptParts>[0]) => formPromptParts(input).map((x) => x.text).join("");
 import { createBlankProfile } from "../../../src/data/storage";
 import type { ExerciseDBItem, LoggedWorkout } from "../../../src/types";
 
